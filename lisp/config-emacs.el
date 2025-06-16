@@ -95,14 +95,14 @@ The DWIM behaviour of this command is as follows:
   :config
   (electric-indent-mode)
 
-
   (when (>= emacs-major-version 26)
     (add-hook 'prog-mode-hook 'display-line-numbers-mode))
 
   (when (boundp 'pixel-scroll-precision-mode)
     (pixel-scroll-precision-mode))
 
-  (save-place-mode 1)
+  (when (fboundp 'save-place-mode)
+    (save-place-mode 1))
 
   (column-number-mode 1)
   (setq-default indent-tabs-mode nil)
@@ -162,7 +162,10 @@ The DWIM behaviour of this command is as follows:
   (secondary-selection
    ((default . (:foreground unspecified
                 :background unspecified
-                :inverse-video t))))
+                :extend t))
+    (((type t)) . (:italic t
+                   :inherit sol-superlight-background))
+    (((type nil)) . (:inverse-video t))))
   (fringe
    ((default . (:foreground unspecified
                 :background unspecified
@@ -367,9 +370,10 @@ The DWIM behaviour of this command is as follows:
   :ensure nil
   :if (>= emacs-major-version 27)
   :custom
-  (display-fill-column-indicator-character nil))
-  ;; :config
-  ;; (global-display-fill-column-indicator-mode))
+  (display-fill-column-indicator-character nil)
+  :config
+  (when (display-graphic-p)
+    (global-display-fill-column-indicator-mode)))
 
 (cl-defun --kill-buffer-path ()
   (interactive)
@@ -944,6 +948,13 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package remember
   :ensure nil
   :after evil
+  :general
+  (remember-mode-map
+   [remap evil-save-and-close]          'remember-finalize
+   [remap evil-save-modified-and-close] 'remember-finalize
+   [remap evil-quit]                    'remember-destroy)
+  :custom
+  (remember-time-format "%F %H:%M:%S %z %a %b")
   :init
   (evil-ex-define-cmd "rem" #'remember))
 

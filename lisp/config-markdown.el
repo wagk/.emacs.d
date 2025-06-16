@@ -13,6 +13,7 @@
   :after config-theme
   :commands (markdown-mode)
   :custom
+  (markdown-indent-on-enter 'indent-and-new-item)
   (markdown-asymmetric-header t)
   (markdown-code-block-braces nil)
   (markdown-enable-highlighting-syntax t)
@@ -262,8 +263,8 @@ Return nil if the front matter does not exist, or incorrectly delineated by
 '---'.  The front matter is required to be at the beginning of the file."
   (save-excursion
     (goto-char (point-min))
-    (when-let ((startpoint (re-search-forward "\\(^---\\)" 4 t 1))
-               (endpoint (re-search-forward "\\(^---\\)" nil t 1)))
+    (when-let* ((startpoint (re-search-forward "\\(^---\\)" 4 t 1))
+                (endpoint (re-search-forward "\\(^---\\)" nil t 1)))
       (buffer-substring-no-properties startpoint (- endpoint 3)))))
 
 ;; I want to stick this inside `completion-extra-properties'
@@ -839,18 +840,18 @@ should prepopulate."
 
 ;; Personal notes and the like
 (use-package consult-notes
-  :after (markdown-mode config-evil)
+  :after (config-evil)
   :custom
   (consult-notes-default-format 'org-mode)
   ;; (consult-notes-file-dir-sources
   ;;  `(("obsidian" ?o ,config-markdown-active-vault)))
-  :commands
-  (consult-notes
-   consult-notes-search-in-all-notes)
+  ;; :commands
+  ;; (consult-notes
+  ;;  consult-notes-search-in-all-notes)
   :init
-  (evil-ex-define-cmd "nn" #'consult-notes)
-  (evil-ex-define-cmd "nr" #'consult-notes-search-in-all-notes)
-  (evil-ex-define-cmd "nf" "nr"))
+  (--evil-define-splits "nn" #'consult-notes)
+  (--evil-define-splits "nr" #'consult-notes-search-in-all-notes)
+  (--evil-define-splits "nf" "nr"))
 
 ;; (use-package consult-notes
 ;;   :disabled t

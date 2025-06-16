@@ -1,4 +1,4 @@
-;;; init.el --- Bootstrap further configurations -*- no-byte-compile: t; lexical-binding: nil; -*- 
+;;; init.el --- Bootstrap further configurations -*- no-byte-compile: t; lexical-binding: nil; -*-
 ;;; Commentary:
 ;;; Code:
 (setq package-enable-at-startup nil)
@@ -53,6 +53,7 @@
   (interactive)
   (let ((sarasa-mono (font-spec :family "Sarasa Mono J" :size --default-font-size))
         (iosevka (font-spec :family "Iosevka" :size --default-font-size))
+        ;; serif-ed iosevka is pretty nice to look at
         (iosevka-slab (font-spec :family "Iosevka Slab" :size --default-font-size))
         (iosevka-etoile (font-spec :family "Iosevka Etoile" :size --default-font-size))
         (iosevka-aile (font-spec :family "Iosevka Aile" :size --default-font-size))
@@ -68,7 +69,8 @@
       (custom-set-faces `(fixed-pitch ((default . (:font ,iosevka-slab))))
                         `(variable-pitch ((default . (:font ,iosevka-slab))))
                         `(fixed-pitch-serif ((default . (:font ,iosevka-slab))))))
-     ((and (not (find-font iosevka-slab)) (find-font iosevka))
+     ((and (not (find-font iosevka-slab))
+           (find-font iosevka))
       (set-frame-font iosevka nil t t)
       (custom-set-faces `(fixed-pitch ((default . (:font ,iosevka))))
                         `(variable-pitch ((default . (:font ,iosevka))))

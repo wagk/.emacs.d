@@ -241,6 +241,10 @@
   (add-to-list 'completion-at-point-functions #'cape-history)
   (add-to-list 'completion-at-point-functions #'cape-keyword)
   (add-to-list 'completion-at-point-functions #'cape-line)
-  (add-to-list 'completion-at-point-functions #'cape-dict))
+  (add-to-list 'completion-at-point-functions #'cape-dict)
+  (with-eval-after-load 'evil
+    (customize-set-value 'evil-complete-next-line-func
+          #'(lambda (_arg)
+              (cape-line t)))))
 
 (provide 'config-completions)

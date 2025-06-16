@@ -9,33 +9,7 @@
   (vterm-mode-hook . with-editor-export-editor)
   (term-mode-hook . with-editor-export-editor)
   (shell-mode-hook . with-editor-export-editor)
-  (eshell-mode-hook . with-editor-export-editor)
-  :config
-  (cl-defun --maybe-rebind-with-editor-keys-if-jjdescription ()
-    (when (string-equal (file-name-extension (buffer-file-name))
-                        "jjdescription")
-      (general-define-key
-       :keymaps 'local
-       :states 'normal
-        [remap evil-save-and-close]          #'with-editor-finish
-        [remap evil-save-modified-and-close] #'with-editor-finish
-        [remap evil-quit]                    #'with-editor-cancel
-        "C-c C-c"                            #'with-editor-finish
-        "C-c C-k"                            #'with-editor-cancel)
-      (with-eval-after-load 'fill-column-indicator
-        (display-fill-column-indicator-mode))
-
-      ;; since this is a JJ buffer we can do some font-locking
-      (font-lock-add-keywords
-       nil
-       `(,(rx line-start "JJ:" (0+ any)) 0 'font-lock-comment-face prepend))
-
-      ;; bit of a hack, but turn on aggressive fill paragraph here,
-      ;; since we're going to be typing a commit message
-      (with-eval-after-load 'aggressive-fill-paragraph
-        (aggressive-fill-paragraph-mode))))
-
-  (add-hook 'find-file-hook #'--maybe-rebind-with-editor-keys-if-jjdescription))
+  (eshell-mode-hook . with-editor-export-editor))
 
 (use-package cond-let
   :ensure (:host github :repo "tarsius/cond-let" :branch "main"))
@@ -598,6 +572,48 @@ assume # starts a comment."
 (use-package vc-jj
   :disabled t
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
+
+(defface --jj-comment-line
+  `((default . (:slant unspecified
+                :extend t
+                :inherit font-lock-comment-face)))
+  ""
+  :group 'personal)
+
+(cl-defun --maybe-rebind-with-editor-keys-if-jjdescription ()
+  "When editing `.jjdescription' files, do the following:"
+  (when (string-equal (file-name-extension (buffer-file-name))
+                      "jjdescription")
+    (general-define-key
+     :keymaps 'local
+     :states 'normal
+      [remap evil-save-and-close]          #'with-editor-finish
+      [remap evil-save-modified-and-close] #'with-editor-finish
+      [remap evil-quit]                    #'with-editor-cancel
+      "C-c C-c"                            #'with-editor-finish
+      "C-c C-k"                            #'with-editor-cancel)
+
+    (with-eval-after-load 'fill-column-indicator
+      (display-fill-column-indicator-mode))
+
+    ;; (require 'git-commit nil t)
+    ;; (with-eval-after-load 'git-commit
+    ;;   (git-commit-setup-font-lock))
+
+    (markdown-mode)
+
+    ;; since this is a JJ buffer we can do some font-locking
+    (font-lock-add-keywords
+     nil
+     `((,(rx line-start "JJ:" (0+ any)) . '--jj-comment-line)
+       (,(rx buffer-start (not (any "JJ: ")) (0+ any)) . 'sol-strong-foreground)))
+
+    ;; bit of a hack, but turn on aggressive fill paragraph here,
+    ;; since we're going to be typing a commit message
+    (with-eval-after-load 'aggressive-fill-paragraph
+      (aggressive-fill-paragraph-mode))))
+
+(add-hook 'find-file-hook #'--maybe-rebind-with-editor-keys-if-jjdescription)
 
 ;; (use-package jujutsu
 ;;   :ensure (:host github :repo "bennyandresen/jujutsu.el" :branch "trunk"))

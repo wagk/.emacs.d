@@ -425,6 +425,7 @@
   (global-tree-sitter-mode))
 
 (use-package tree-sitter-langs
+  :if (eq system-type 'windows-nt)
   :after tree-sitter)
 
 ;; dice rolling and the like

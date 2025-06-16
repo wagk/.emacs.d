@@ -272,11 +272,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                               (message "Querying %s with \"%s\"" sql-buffer command)
                               (sql-redirect sql-buffer command (current-buffer))
                               (concat (string-trim-right (buffer-string))
-                                      "\n\n-- eval-at: " (format-time-string "%F %T%z")))))
+                                      "\n\n-- eval-at: " (format-time-string "%F %T %z")))))
           (org-babel-insert-result result))))
 
     (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
-
 
 (with-eval-after-load 'org-persist
   (require 'f)
@@ -488,7 +487,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :after org
   :custom
   (org-clock-clocked-in-display 'both)
-  (org-clock-persist 'history)
+  ;; (org-clock-persist 'history)
+  (org-clock-persist nil)
   (org-clock-mode-line-total 'current)
   (org-clock-out-remove-zero-time-clocks t)
   (org-clock-history-length 35)

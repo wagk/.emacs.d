@@ -300,8 +300,15 @@
    "K" '--ddg-search))
 
 (use-package persistent-scratch
+  :hook
+  (after-init-hook . persistent-scratch-setup-default)
   :config
-  (persistent-scratch-setup-default)
+  (with-eval-after-load 'evil
+    (general-define-key
+     :keymaps 'persistent-scratch-mode-map
+     :states 'normal
+     [remap evil-write] 'persistent-scratch-save
+     [remap revert-file] 'persistent-scratch-restore))
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
       :doc "Scratch buffer operations."
@@ -368,9 +375,14 @@
   (highlight-indent-guides-auto-enabled nil)
   :custom-face
   (highlight-indent-guides-character-face
-   ((default . (:inherit sol-superlight-foreground)))))
-  ;; :hook
-  ;; ((prog-mode-hook . highlight-indent-guides-mode)))
+   ((default . (:inherit sol-superlight-foreground))))
+  :init
+  (cl-defun --maybe-highlight-indent-guides-mode ()
+    (when (display-graphic-p)
+      (require 'highlight-indent-guides)
+      (highlight-indent-guides-mode)))
+  :hook
+  ((prog-mode-hook . --maybe-highlight-indent-guides-mode)))
 
 (use-package fill-function-arguments
   :ensure (:host github :repo "davidshepherd7/fill-function-arguments")
@@ -627,6 +639,7 @@
    ((default . (:inherit sol-light-background-i)))))
 
 (use-package k8s-mode
+  :commands k8s-mode
   :ensure (:host github :repo "TxGVNN/emacs-k8s-mode" :branch "master"))
 
 ;; (use-package kubernetes-evil
@@ -638,6 +651,7 @@
   :commands plz)
 
 (use-package casual-suite
+  :disabled t ;; load time reasons
   :ensure t)
 
 (provide 'config-qol)
