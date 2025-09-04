@@ -265,6 +265,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
         (when-let* ((sql-buffer (get-buffer sql-buffer))
                     ;; join into a single string to prevent funny repl prompt printing
                     (command (--> (org-element-property :value (org-element-at-point))
+                                  ;; sql /* block comments */, though this regex is broken
+                                  ;; (replace-regexp-in-string "/\\*[[:s-char:][:non-s-char:]]*?\\*/" "" it)
+                                  ;; regular sql comments, line and trailing
+                                  (replace-regexp-in-string "--.*" "" it)
                                   (replace-regexp-in-string "[[:space:]]+" " " it)
                                   (string-trim-right it)
                                   (if (string-suffix-p ";" it) it (concat it ";"))))
