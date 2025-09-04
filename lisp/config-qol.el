@@ -563,12 +563,17 @@
                     (gptel-send))
    "C-c RET" nil)
   :hook
-  (gptel-mode-hook . (lambda ()
-                       (require 'visual-fill-column)
-                       (visual-line-fill-column-mode 1)))
+  (gptel-mode-hook . visual-line-mode)
+  ;; (gptel-mode-hook . (lambda ()
+  ;;                      (require 'visual-fill-column)
+  ;;                      (visual-line-fill-column-mode 1)))
   :init
-  (evil-ex-define-cmd "gptt" #'gptel-menu)
-  (--evil-define-splits "gpt" 'gptel))
+  (evil-ex-define-cmd "gm" #'gptel-menu)
+  (--evil-define-splits "gpt" 'gptel)
+  (evil-ex-define-cmd "ga" #'(lambda ()
+                               (interactive)
+                               (when-let* ((path (buffer-file-name)))
+                                 (gptel-add-file path)))))
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
   ;;   "Refer to `gptel' for argument list."
