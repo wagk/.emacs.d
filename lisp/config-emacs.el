@@ -734,7 +734,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                               :box nil
                               :italic nil
                               :underline t
-                              :inherit sol-error))
+                              :inherit sol-warning))
                   (((type nil)) . (:underline nil))))
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
@@ -1285,7 +1285,8 @@ Returns a string, or nil if there is no path associated with the buffer."
                 :inherit sol-warning))))
   (compilation-error
    ((default . (:foreground unspecified
-                :inherit sol-error))))
+                :underline t
+                :inherit sol-warning))))
   (compilation-line-number
    ((default . (:foreground unspecified
                 :background unspecified
@@ -1597,7 +1598,31 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
       ("d c" "Diff upper/lower" smerge-diff-upper-lower :transient t)]
      ["???? What are these commands"
       ("m" "Combine with Next" smerge-combine-with-next)]])
-  (evil-ex-define-cmd "smerge" #'--smerge))
+  (evil-ex-define-cmd "smerge" #'--smerge)
+  :hook
+  (after-save-hook . smerge-auto-leave))
+
+(use-package rst
+  :ensure nil
+  :custom-face
+  (rst-level-1
+   ((default . (:background unspecified
+                :inherit outline-1))))
+  (rst-level-2
+   ((default . (:background unspecified
+                :inherit outline-2))))
+  (rst-level-3
+   ((default . (:background unspecified
+                :inherit outline-3))))
+  (rst-level-4
+   ((default . (:background unspecified
+                :inherit outline-4))))
+  (rst-level-5
+   ((default . (:background unspecified
+                :inherit outline-5))))
+  (rst-level-6
+   ((default . (:background unspecified
+                :inherit outline-6)))))
 
 (use-package term
   :ensure nil
