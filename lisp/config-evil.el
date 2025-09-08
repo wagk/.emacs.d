@@ -210,6 +210,25 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
 
   (evil-ex-define-cmd "vb[uffer]" 'my-evil-vsplit-buffer)
 
+  (evil-define-command --rename-file (&optional new-name)
+    (interactive "<a>")
+    (let ((old-name (buffer-file-name)))
+      (unless old-name
+        (user-error "Buffer %s is not visiting a file" (buffer-name)))
+      ;; Expand NEW-NAME relative to the old file's directory, if it is not absolute
+      (setq new-name (expand-file-name new-name (file-name-directory old-name)))
+      (when (file-exists-p new-name)
+        (user-error "File %s already exists" new-name))
+      ;; Do the rename on disk
+      (rename-file old-name new-name)
+      ;; Tell Emacs that this buffer is now visiting the new file
+      (set-visited-file-name new-name nil t)
+      ;; Rename the buffer to match the new file name
+      (rename-buffer (file-name-nondirectory new-name) t)
+      (message "Renamed %s → %s" old-name new-name)))
+
+  (evil-ex-define-cmd "rename" #'--rename-file)
+
   ;; (defcustom --evil-write-typo-filenames '("'" "[" "]" "\"")
   ;;   "Filenames that commonly get created when I mash `:w'.")
 
