@@ -23,6 +23,13 @@
                                (unless (featurep 'gcmh)
                                  (setq gc-cons-threshold 800000))))
 
+(defconst user-early-local-file
+  (locate-user-emacs-file "early-local.el")
+  "Points to early-local.el.")
+
+(when (file-exists-p user-early-local-file)
+  (load-file user-early-local-file))
+
 ;; (when (and (fboundp 'native-comp-available-p)
 ;;            (native-comp-available-p))
 ;;   (setq native-comp-async-report-warnings-errors 'silent)
@@ -85,3 +92,4 @@
 
 ;; (add-hook 'after-init-hook #'--find-and-set-fonts)
 (add-hook 'server-after-make-frame-hook #'--find-and-set-fonts)
+

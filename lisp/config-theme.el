@@ -75,8 +75,6 @@
   ;; :config
   ;; (load-theme 'solarized t))
 
-(customize-set-variable 'frame-background-mode 'nil)
-
 (defface sol-background
   `((((background light)) . (:background ,sol-base3))
     (((background dark)) . (:background ,sol-base03)))

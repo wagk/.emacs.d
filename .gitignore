@@ -4,6 +4,7 @@
 *~
 .#*
 local.el
+early-local.el
 .emacs.desktop
 .emacs.desktop.lock
 .tutor/*
