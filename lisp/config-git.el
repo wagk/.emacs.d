@@ -100,7 +100,7 @@
   (evil-ex-define-cmd "glf"     'magit-log-buffer-file)
   (evil-ex-define-cmd "glb"    "glf")
   ;; (evil-ex-define-cmd "gll"     'magit-log-current)
-  (evil-ex-define-cmd "gp"      'magit-push)
+  ;; (evil-ex-define-cmd "gp"      'magit-push)
   (evil-ex-define-cmd "gz"      'magit-stash)
   (cl-defun --update-git-commit-comment-info ()
     "Markdown-mode sets the comments to HTML comments, but git commit messages
@@ -584,6 +584,7 @@ assume # starts a comment."
   "When editing `.jjdescription' files, do the following:"
   (when (string-equal (file-name-extension (buffer-file-name))
                       "jjdescription")
+
     (general-define-key
      :keymaps 'local
      :states 'normal

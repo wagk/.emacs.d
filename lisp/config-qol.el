@@ -568,12 +568,13 @@
   ;;                      (require 'visual-fill-column)
   ;;                      (visual-line-fill-column-mode 1)))
   :init
-  (evil-ex-define-cmd "gm" #'gptel-menu)
-  (--evil-define-splits "gpt" 'gptel)
-  (evil-ex-define-cmd "ga" #'(lambda ()
-                               (interactive)
-                               (when-let* ((path (buffer-file-name)))
-                                 (gptel-add-file path)))))
+  (--evil-define-splits "us" 'gptel)
+  (evil-ex-define-cmd "uu" #'gptel-menu) ;; trial
+  (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
+  (evil-ex-define-cmd "ua" #'(lambda ()
+                                (interactive)
+                                (when-let* ((path (buffer-file-name)))
+                                  (gptel-add-file path)))))
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
   ;;   "Refer to `gptel' for argument list."
@@ -594,12 +595,11 @@
    ((default . (:foreground ,sol-green)))))
 
 (use-package aidermacs
-  :disabled t
   :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
   :commands (aidermacs-transient-menu aidermacs-run)
   :after config-evil
-  :config
-  (evil-ex-define-cmd "ai" #'aidermacs-transient-menu))
+  :init
+  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
 
 (use-package restart-emacs
   :if (not (eq system-type 'darwin))
