@@ -164,7 +164,8 @@
     (evil-ex-define-cmd "pss" #'(lambda () (interactive)
                                   (if (project-current)
                                       (project-async-shell-command)
-                                    (command-execute #'async-shell-command)))))
+                                    (command-execute #'async-shell-command))))
+    (evil-ex-define-cmd "psh" "pss"))
 
   (with-eval-after-load 'config-evil-helpers
     (--evil-define-splits "readme" #'--project-find-readme)
