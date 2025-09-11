@@ -571,10 +571,8 @@
   (--evil-define-splits "us" 'gptel)
   (evil-ex-define-cmd "uu" #'gptel-menu) ;; trial
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
-  (evil-ex-define-cmd "ua" #'(lambda ()
-                                (interactive)
-                                (when-let* ((path (buffer-file-name)))
-                                  (gptel-add-file path)))))
+  (evil-ex-define-cmd "ua" #'gptel-context-add))
+
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
   ;;   "Refer to `gptel' for argument list."
