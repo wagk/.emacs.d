@@ -588,9 +588,11 @@
   :defer t
   :custom-face
   (gptel-context-deletion-face
-   ((default . (:foreground ,sol-red))))
+   ((default . (:foreground unspecified
+                :underline ,sol-red))))
   (gptel-context-highlight-face
-   ((default . (:foreground ,sol-green)))))
+   ((default . (:foreground unspecified
+                :underline ,sol-green)))))
 
 (use-package aidermacs
   :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
@@ -656,5 +658,31 @@
 (use-package casual-suite
   :disabled t ;; load time reasons
   :ensure t)
+
+(use-package buffer-box
+  :after evil
+  :ensure (:host github :repo "rougier/buffer-box" :branch "master")
+  :commands buffer-box
+  :custom-face
+  (buffer-box-face-active
+   ((default . (:foreground unspecified
+                :background unspecified
+                :inherit sol-light-foreground))))
+  (buffer-box-face-inactive
+   ((default . (:foreground unspecified
+                :background unspecified
+                :inherit sol-light-foreground))))
+  :init
+  (evil-ex-define-cmd "bbox" #'buffer-box)
+  :hook
+  (vterm-mode-hook . buffer-box-on)
+  (gptel-mode-hook . buffer-box-on)
+  (with-editor-mode-hook . buffer-box-on))
+
+(use-package idle-highlight-mode
+  :ensure t
+  :custom-face
+  (idle-highlight
+   ((default . (:inherit sol-superlight-background)))))
 
 (provide 'config-qol)

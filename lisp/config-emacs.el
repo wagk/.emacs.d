@@ -185,15 +185,16 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-foreground-i))))
   (vertical-border
    ((default . (:foreground unspecified
-                :inherit sol-superlight-foreground))))
+                ;; :inherit sol-superlight-foreground))))
+                :inherit sol-foreground-i))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
                 :inverse-video nil
                 :inherit sol-superlight-box))))
   (mode-line-active
-   ((default . (:inherit (sol-light-foreground
-                          sol-superlight-box)))))
+   ((default . (:inherit (sol-light-foreground)))))
+                          ;; sol-superlight-box)))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -208,8 +209,8 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-superlight-box
-                          sol-superlight-foreground)))))
+                :inherit (sol-superlight-foreground)))))
+                          ;; sol-superlight-box)))))
   (header-line
    ((default . (:underline nil
                 :inverse-video nil
