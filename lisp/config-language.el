@@ -163,6 +163,7 @@ Lisp function does not specify a special indentation."
 ;; refer to eglot for rust-analyzer config
 (use-package rust-ts-mode
   :demand t
+  :if (not (eq system-type 'windows-nt))
   :ensure nil
   :general
   (:keymaps 'rust-ts-mode-map
@@ -570,6 +571,9 @@ Lisp function does not specify a special indentation."
 ;; npm install -g @mermaid-js/mermaid-cli
 ;; ```
 (use-package mermaid-mode
+  :ensure (:host github
+           :repo "abrochard/mermaid-mode"
+           :branch "master")
   :if (and (bound-and-true-p --mermaid-cli-bin)
            (f-exists-p --mermaid-cli-bin))
   :custom

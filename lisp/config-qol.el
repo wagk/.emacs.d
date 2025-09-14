@@ -217,9 +217,11 @@
 
 ;; whitespace
 (use-package ws-butler
-  :ensure (:host github :repo "emacs-straight/ws-butler")
   :blackout t
-  :ensure (:host github :repo "lewang/ws-butler" :branch "master")
+  :ensure (:host github
+           :repo "lewang/ws-butler"
+           :branch "master"
+           :url "https://github.com/lewang/ws-butler")
   :custom
   (ws-butler-global-exempt-modes '())
   :config
