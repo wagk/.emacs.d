@@ -559,6 +559,7 @@
   ;; prompts are under `gptel-directives'
   ;; (gptel-model "gpt-4-1106-preview")
   (gptel-display-buffer-action '(display-buffer-same-window))
+  (gptel-expert-commands t)
   :general
   (gptel-mode-map
    "C-<return>" #'(lambda () (interactive)
@@ -574,7 +575,7 @@
   (--evil-define-splits "us" 'gptel)
   (evil-ex-define-cmd "uu" #'gptel-menu) ;; trial
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
-  (evil-ex-define-cmd "ua" #'gptel-context-add))
+  (evil-ex-define-cmd "ua" #'gptel-add))
 
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
@@ -592,10 +593,10 @@
   :custom-face
   (gptel-context-deletion-face
    ((default . (:foreground unspecified
-                :underline ,sol-red))))
+                :underline unspecified))))
   (gptel-context-highlight-face
    ((default . (:foreground unspecified
-                :underline ,sol-green)))))
+                :underline unspecified)))))
 
 (use-package aidermacs
   :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
