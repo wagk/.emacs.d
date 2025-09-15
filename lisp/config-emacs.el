@@ -1193,6 +1193,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (evil-ex-define-cmd "tabd[etach]" 'tab-detach)
   :config
   (tab-bar-mode)
+  (tab-bar-history-mode)
   ;; (cl-defun --tab-bar-tab-name-fn ()
   ;;   (require 'project)
   ;;   (let ((buffer-name (-> (minibuffer-selected-window)
