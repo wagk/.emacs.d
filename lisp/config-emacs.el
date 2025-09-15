@@ -1771,4 +1771,9 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
                                 vc-ignore-dir-regexp
                                 tramp-file-name-regexp)))
 
+(use-package winner
+  :ensure nil
+  :config
+  (winner-mode))
+
 (provide 'config-emacs)
