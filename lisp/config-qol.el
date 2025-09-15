@@ -680,6 +680,8 @@
   (evil-ex-define-cmd "bbox" #'buffer-box)
   :hook
   (vterm-mode-hook . buffer-box-on)
+  (compilation-mode-hook . buffer-box-on)
+  (sql-interactive-mode-hook . buffer-box-on)
   (gptel-mode-hook . buffer-box-on)
   (with-editor-mode-hook . buffer-box-on))
 
