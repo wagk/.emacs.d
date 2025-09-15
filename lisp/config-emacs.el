@@ -186,7 +186,8 @@ The DWIM behaviour of this command is as follows:
   (vertical-border
    ((default . (:foreground unspecified
                 ;; :inherit sol-superlight-foreground))))
-                :inherit sol-foreground-i))))
+                :inherit sol-foreground-i))
+    (((type nil)) . (:inherit (sol-background sol-foreground-i)))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
@@ -1238,7 +1239,6 @@ Returns a string, or nil if there is no path associated with the buffer."
                                     (if (file-remote-p default-directory)
                                         #'grep
                                       #'consult-grep)))))))
-
 
 (use-package autorevert
   :ensure nil
