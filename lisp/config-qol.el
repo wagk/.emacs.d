@@ -437,6 +437,7 @@
     :preface
     (setq vterm-always-compile-module t)
     :custom
+    (vterm-environment '("INSIDE_EMACS=true"))
     (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
     (vterm-always-compile-module t)
     :config
