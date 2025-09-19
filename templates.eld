@@ -59,25 +59,26 @@ rust-mode rust-ts-mode
 (l "|" p "|" q)
 
 ;; docstrings
+(C "/// " q)
 (d "/// " q)
 (D "//! " q)
 
 ;; asserts
 (as  "assert!(" p ");" q)
-(asn "assert_ne!(" p "," p ");" q)
-(ase "assert_eq!(" p "," p ");" q)
+(an "assert_ne!(" p "," p ");" q)
+(ae "assert_eq!(" p "," p ");" q)
 
-(matches "matches!(" p "," (s pattern) ")" q)
+(ma "matches!(" p "," (s pattern) ")" q)
 
 (print "// DEBUG (pangt): " > n>
        "println!(\"" q "\");" >)
 
-(todo "todo!()" q)
+(to "todo!()" q)
 
 (dbg "// DEBUG (pangt): " > n>
      "dbg!(" q ");" >)
 
-(impl "impl " p " {" > n> q > n "}" >)
+(i "impl " p " {" > n> q > n "}" >)
 
 ;; functions
 (f "fn " (p "foo")  "(" p ") " p "{"
