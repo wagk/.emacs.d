@@ -137,12 +137,11 @@ The DWIM behaviour of this command is as follows:
   (success
    ((default . (:foreground ,sol-green))))
   (error
-   ((default . (:foreground unspecified
+   ((default . (:foreground ,sol-orange
+                :background unspecified
                 :bold t
-                :background ,sol-red
                 :inverse-video nil
-                :inherit sol-foreground-i
-                :background ,sol-red))
+                :inherit sol-foreground))
     (((supports (:bold)))) . (:bold t)))
   (minibuffer-prompt
    ((default . (:foreground ,sol-green))))
