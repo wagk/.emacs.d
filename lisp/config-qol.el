@@ -559,7 +559,6 @@
   ;; prompts are under `gptel-directives'
   ;; (gptel-model "gpt-4-1106-preview")
   (gptel-display-buffer-action '(display-buffer-same-window))
-  (gptel-expert-commands t)
   :general
   (gptel-mode-map
    "C-<return>" #'(lambda () (interactive)
@@ -575,7 +574,10 @@
   (--evil-define-splits "us" 'gptel)
   (evil-ex-define-cmd "uu" #'gptel-menu) ;; trial
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
-  (evil-ex-define-cmd "ua" #'gptel-add))
+  (evil-ex-define-cmd "ua" #'gptel-add)
+  (evil-ex-define-cmd "uf" #'gptel-add-file)
+  :config
+  (setq gptel-expert-commands t))
 
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
@@ -598,12 +600,23 @@
    ((default . (:foreground unspecified
                 :underline unspecified)))))
 
+(use-package gptel-quick
+  :after (evil gptel)
+  :ensure (:host github :repo "karthink/gptel-quick" :branch "master")
+  :custom
+  (gptel-quick-display nil)
+  (gptel-quick-word-count 23)
+  :commands gptel-quick
+  :init
+  (evil-ex-define-cmd "uq" #'gptel-quick))
+
 (use-package aidermacs
   :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
   :commands (aidermacs-transient-menu aidermacs-run)
   :after config-evil
   :init
-  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
+  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu)
+  (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
 
 (use-package restart-emacs
   :if (not (eq system-type 'darwin))
