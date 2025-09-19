@@ -451,7 +451,7 @@ assume # starts a comment."
   (git-link-open-in-browser nil)
   :init
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "gh" #'git-link-dispatch))
+    (evil-ex-define-cmd "gld" #'git-link-dispatch))
   (with-eval-after-load 'magit
     (general-define-key
      :states 'normal

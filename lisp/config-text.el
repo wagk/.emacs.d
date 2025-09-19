@@ -147,6 +147,7 @@
                             :foreground ,sol-orange
                             :background unspecified))))
   (tempel-default ((default . (:inherit sol-light-foreground
+                               :box t
                                :foreground unspecified
                                :background unspecified))))
   :general

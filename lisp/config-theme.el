@@ -196,7 +196,7 @@
 
 (defface sol-warning
   `((default . (:italic nil
-                :foreground ,sol-orange
+                :foreground ,sol-violet
                 :inherit (sol-strong-foreground))))
   "Global default for warnings."
   :group 'personal)

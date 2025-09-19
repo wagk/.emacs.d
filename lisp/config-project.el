@@ -3,6 +3,7 @@
 (use-package project
   :ensure nil
   :init
+  (cl-defun --is-project-p () (project-current))
   (advice-add 'evil-make :before
               #'(lambda (&rest _) (require 'project)))
   :config

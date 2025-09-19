@@ -684,7 +684,7 @@
   (buffer-box-face-active
    ((default . (:foreground unspecified
                 :background unspecified
-                :inherit sol-light-foreground))))
+                :inherit sol-foreground))))
   (buffer-box-face-inactive
    ((default . (:foreground unspecified
                 :background unspecified
@@ -693,11 +693,11 @@
   (evil-ex-define-cmd "bbox" #'buffer-box)
   :hook
   (vterm-mode-hook . buffer-box-on)
-  (compilation-mode-hook . buffer-box-on)
+  ;; (compilation-mode-hook . buffer-box-on)
   (sql-interactive-mode-hook . buffer-box-on)
-  (gptel-mode-hook . buffer-box-on)
-  (with-editor-mode-hook . buffer-box-on)
-  (comint-mode-hook . buffer-box-on))
+  (gptel-mode-hook . buffer-box-on))
+  ;; (with-editor-mode-hook . buffer-box-on))
+  ;; (comint-mode-hook . buffer-box-on))
 
 (use-package idle-highlight-mode
   :ensure t

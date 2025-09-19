@@ -110,9 +110,11 @@
   (evil-set-command-property #'consult-line-multi  :jump t)
   (evil-set-command-property #'consult-info        :jump t)
   (evil-set-command-property #'consult-ripgrep     :jump t)
+  (evil-set-command-property #'consult-mark        :jump t)
 
   (--evil-define-splits "mb" #'consult-bookmark)
   (--evil-define-splits "fb" #'consult-buffer)
+  (--evil-define-splits "fm" #'consult-mark)
   (--evil-define-splits "bb" "fb")
   (--evil-define-splits "fd" #'(lambda () (interactive)
                                  (if (project-current) (project-find-file)
@@ -136,7 +138,7 @@
   (evil-ex-define-cmd "fl" '(lambda () (interactive)
                               (consult-line (thing-at-point 'symbol))))
   (evil-ex-define-cmd "fa"  'consult-line-multi)
-  (--evil-define-splits "fc"  'consult-compile-error)
+  (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "foc" 'consult-focus-lines)
 
   (advice-add 'repeat-complex-command :override #'consult-complex-command)

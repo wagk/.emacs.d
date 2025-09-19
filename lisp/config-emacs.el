@@ -133,7 +133,8 @@ The DWIM behaviour of this command is as follows:
                 :inverse-video nil
                 :inherit sol-superlight-background))))
   (warning
-   ((default . (:foreground ,sol-orange))))
+   ((default . (:foreground unspecified
+                :inherit sol-warning))))
   (success
    ((default . (:foreground ,sol-green))))
   (error
@@ -141,7 +142,7 @@ The DWIM behaviour of this command is as follows:
                 :background unspecified
                 :bold t
                 :inverse-video nil
-                :inherit sol-foreground))
+                :inherit sol-err))
     (((supports (:bold)))) . (:bold t)))
   (minibuffer-prompt
    ((default . (:foreground ,sol-green))))

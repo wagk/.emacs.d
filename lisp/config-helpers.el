@@ -69,8 +69,8 @@ Finally, concatenate the results."
       (s-join join-separator it)))
 
 ;; The best feature of notepad
-(defun --make-iso-8601-timestamp (with-hours)
-  (insert (format-time-string (if with-hours "%FT%H%M" "%F"))))
+(defun --make-iso-8601-timestamp (precise)
+  (insert (format-time-string (if precise "%F %T %z" "%F"))))
 
 (with-eval-after-load 'general
   (general-define-key
