@@ -683,7 +683,8 @@
   (compilation-mode-hook . buffer-box-on)
   (sql-interactive-mode-hook . buffer-box-on)
   (gptel-mode-hook . buffer-box-on)
-  (with-editor-mode-hook . buffer-box-on))
+  (with-editor-mode-hook . buffer-box-on)
+  (comint-mode-hook . buffer-box-on))
 
 (use-package idle-highlight-mode
   :ensure t
