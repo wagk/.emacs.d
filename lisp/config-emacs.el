@@ -468,7 +468,10 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package elec-pair
   :ensure nil
   :config
-  (electric-pair-mode))
+  (electric-pair-mode)
+  :hook
+  (prog-mode-hook . (lambda ()
+                      (add-to-list 'electric-pair-pairs '(?< . ?>)))))
 
 (use-package eww
   :ensure nil
