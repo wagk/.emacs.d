@@ -629,4 +629,10 @@ assume # starts a comment."
 ;;       (async-shell-command command buffer-name)))
 ;;   (evil-ex-define-cmd "jj" #'--evil-async-jj-command))
 
+(defun --delete-git-lock-file ()
+  (interactive)
+  (when (project-current)
+    (delete-file (file-name-concat
+                  (project-root (project-current)) ".git" "index.lock"))))
+
 (provide 'config-git)
