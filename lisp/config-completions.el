@@ -114,7 +114,12 @@
 
   (--evil-define-splits "mb" #'consult-bookmark)
   (--evil-define-splits "fb" #'consult-buffer)
-  (--evil-define-splits "fm" #'consult-mark)
+
+  (with-eval-after-load 'evil-collection-consult
+    (evil-collection-consult-setup)
+    (--evil-define-splits "fm" #'evil-collection-consult-mark)
+    (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
+
   (--evil-define-splits "bb" "fb")
   (--evil-define-splits "fd" #'(lambda () (interactive)
                                  (if (project-current) (project-find-file)
@@ -126,7 +131,7 @@
     ;; use `:pt' for project level todos
     (--evil-define-splits "ft" #'consult-todo))
   (evil-ex-define-cmd "mr"  'consult-recent-file)
-  (evil-ex-define-cmd "fn"  'consult-goto-line)
+  ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
     ;; :fo is currently used by focus-mode, and I sort of like it that way right
     ;; now.
     ;; (evil-ex-define-cmd "fout"  'consult-outline)
