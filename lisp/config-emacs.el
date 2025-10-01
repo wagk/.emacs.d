@@ -10,6 +10,7 @@
   :demand t
   :ensure nil
   :custom
+  (case-fold-search t)
   (create-lockfiles nil)
   (confirm-kill-emacs nil)
   (confirm-kill-processes nil)
@@ -110,6 +111,9 @@ The DWIM behaviour of this command is as follows:
   (if (version<= emacs-version "28")
       (fset 'yes-or-no-p 'y-or-n-p)
     (setopt use-short-answers t))
+
+  (with-eval-after-load 'evil
+    (evil-ex-define-cmd "diff" #'diff-buffer-with-file))
 
   (unless (featurep 'no-littering)
     (setq backup-directory-alist
