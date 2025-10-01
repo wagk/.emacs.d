@@ -273,6 +273,7 @@
   :init
   (with-eval-after-load 'evil
     (evil-ex-define-cmd "fe" #'consult-flycheck)
+    (evil-ex-define-cmd "fq" "fe")
     (evil-ex-define-cmd "feb" #'flycheck-list-errors)))
 
 (use-package engine-mode

@@ -777,7 +777,8 @@ Returns a string, or nil if there is no path associated with the buffer."
     (evil-ex-define-cmd "feb" #'flymake-show-buffer-diagnostics)
     (evil-ex-define-cmd "leb" "feb")
     (with-eval-after-load 'consult
-      (evil-ex-define-cmd "fe" #'consult-flymake)))
+      (evil-ex-define-cmd "fe" #'consult-flymake)
+      (evil-ex-define-cmd "fq" "fe")))
   :config
   (push '(before-string . nil) (get :note 'flymake-overlay-control))
   (push '(before-string . nil) (get :warning 'flymake-overlay-control))
