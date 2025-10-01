@@ -292,12 +292,7 @@ The DWIM behaviour of this command is as follows:
   :after config-theme
   :custom-face
   (font-lock-warning-face
-   ;; ((default . (:foreground ,sol-orange))
-   ((default . (:inherit sol-strong-foreground))
-    ;; fallback to error
-    (((type nil)) . (:inherit sol-foreground))))
-    ;; (((supports (:bold)) (supports (:italic))) .
-    ;;  (:bold nil :italic t))))
+   ((default . (:inherit sol-strong-foreground))))
   (font-lock-operator-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
@@ -307,7 +302,8 @@ The DWIM behaviour of this command is as follows:
   (font-lock-constant-face
    ((default . (:foreground unspecified))))
   (font-lock-function-name-face
-   ((default . (:foreground ,sol-cyan))))
+   ((default . (:foreground ,sol-cyan))
+    (((type nil)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-function-call-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
@@ -318,13 +314,15 @@ The DWIM behaviour of this command is as follows:
    ((default . (:foreground unspecified))))
   (font-lock-variable-name-face
    ((default . (:foreground ,sol-cyan
-                :inherit sol-foreground))))
+                :inherit sol-foreground))
+    (((type nil)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-variable-use-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
   (font-lock-property-name-face
    ((default . (:foreground ,sol-cyan
-                :inherit sol-foreground))))
+                :inherit sol-foreground))
+    (((type nil)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-property-use-face
    ((default . (:inherit sol-foreground))))
   (font-lock-comment-face
@@ -342,7 +340,8 @@ The DWIM behaviour of this command is as follows:
                 :italic nil
                 :inherit (sol-foreground font-lock-comment-face)))))
   (font-lock-type-face
-   ((default . (:foreground ,sol-yellow))))
+   ((default . (:foreground ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow))))
   (font-lock-preprocessor-face
    ((default . (:foreground unspecified))))
   (font-lock-string-face
@@ -502,7 +501,8 @@ Returns a string, or nil if there is no path associated with the buffer."
               :distant-foreground unspecified
               :inverse-video nil
               :foreground ,sol-orange))
-    (((type nil)) (:underline t)))))
+    (((type nil)) (:underline t
+                   :foreground ,sol-termcol-orange)))))
 
 (use-package re-builder
   :ensure nil
@@ -1638,28 +1638,44 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :custom-face
   (term-color-red
    ((default . (:foreground ,sol-red
-                :background ,sol-red))))
+                :background ,sol-red))
+    (((type nil)) . (:foreground ,sol-red
+                     :background ,sol-red))))
   (term-color-green
    ((default . (:foreground ,sol-green
-                :background ,sol-green))))
+                :background ,sol-green))
+    (((type nil)) . (:foreground ,sol-termcol-green
+                     :background ,sol-termcol-green))))
   (term-color-yellow
    ((default . (:foreground ,sol-yellow
-                :background ,sol-yellow))))
+                :background ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow
+                     :background ,sol-termcol-yellow))))
   (term-color-green
    ((default . (:foreground ,sol-green
-                :background ,sol-green))))
+                :background ,sol-green))
+    (((type nil)) . (:foreground ,sol-termcol-green
+                     :background ,sol-termcol-green))))
   (term-color-blue
    ((default . (:foreground ,sol-blue
-                :background ,sol-blue))))
+                :background ,sol-blue))
+    (((type nil)) . (:foreground ,sol-termcol-blue
+                     :background ,sol-termcol-blue))))
   (term-color-magenta
    ((default . (:foreground ,sol-magenta
-                :background ,sol-magenta))))
+                :background ,sol-magenta))
+    (((type nil)) . (:foreground ,sol-termcol-magenta
+                     :background ,sol-termcol-magenta))))
   (term-color-cyan
    ((default . (:foreground ,sol-cyan
-                :background ,sol-cyan))))
+                :background ,sol-cyan))
+    (((type nil)) . (:foreground ,sol-termcol-cyan
+                     :background ,sol-termcol-cyan))))
   (term-color-white
    ((default . (:foreground ,sol-base2
-                :background ,sol-base2)))))
+                :background ,sol-base2))
+    (((type nil)) . (:foreground ,sol-termcol-base2
+                     :background ,sol-termcol-base2)))))
 
 ;; this is done primarily for vterm, so if we're not using vterm these
 ;; values might be wrong
@@ -1669,49 +1685,79 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :custom-face
   (ansi-color-bright-black
    ((default . (:foreground ,sol-base03
-                :background ,sol-base03))))
+                :background ,sol-base03))
+    (((type nil)) . (:foreground ,sol-termcol-base03
+                     :background ,sol-termcol-base03))))
   (ansi-color-black
    ((default . (:foreground ,sol-base02
-                :background ,sol-base02))))
+                :background ,sol-base02))
+    (((type nil)) . (:foreground ,sol-termcol-base02
+                     :background ,sol-termcol-base02))))
   (ansi-color-bright-blue
    ((default . (:foreground ,sol-base0
-                :background ,sol-base0))))
+                :background ,sol-base0))
+    (((type nil)) . (:foreground ,sol-termcol-base0
+                     :background ,sol-termcol-base0))))
   (ansi-color-blue
    ((default . (:foreground ,sol-blue
-                :background ,sol-blue))))
+                :background ,sol-blue))
+    (((type nil)) . (:foreground ,sol-termcol-blue
+                     :background ,sol-termcol-blue))))
   (ansi-color-bright-cyan
    ((default . (:foreground ,sol-base1
-                :background ,sol-base1))))
+                :background ,sol-base1))
+    (((type nil)) . (:foreground ,sol-termcol-base1
+                     :background ,sol-termcol-base1))))
   (ansi-color-cyan
    ((default . (:foreground ,sol-cyan
-                :background ,sol-cyan))))
+                :background ,sol-cyan))
+    (((type nil)) . (:foreground ,sol-termcol-cyan
+                     :background ,sol-termcol-cyan))))
   (ansi-color-bright-green
    ((default . (:foreground ,sol-base01
-                :background ,sol-base01))))
+                :background ,sol-base01))
+    (((type nil)) . (:foreground ,sol-termcol-base01
+                     :background ,sol-termcol-base01))))
   (ansi-color-green
    ((default . (:foreground ,sol-green
-                :background ,sol-green))))
+                :background ,sol-green))
+    (((type nil)) . (:foreground ,sol-termcol-green
+                     :background ,sol-termcol-green))))
   (ansi-color-bright-magenta
    ((default . (:foreground ,sol-violet
-                :background ,sol-violet))))
+                :background ,sol-violet))
+    (((type nil)) . (:foreground ,sol-termcol-violet
+                     :background ,sol-termcol-violet))))
   (ansi-color-magenta
    ((default . (:foreground ,sol-magenta
-                :background ,sol-magenta))))
+                :background ,sol-magenta))
+    (((type nil)) . (:foreground ,sol-termcol-magenta
+                     :background ,sol-termcol-magenta))))
   (ansi-color-bright-red
    ((default . (:foreground ,sol-orange
-                :background ,sol-orange))))
+                :background ,sol-orange))
+    (((type nil)) . (:foreground ,sol-termcol-orange
+                     :background ,sol-termcol-orange))))
   (ansi-color-red
    ((default . (:foreground ,sol-red
-                :background ,sol-red))))
+                :background ,sol-red))
+    (((type nil)) . (:foreground ,sol-termcol-red
+                     :background ,sol-termcol-red))))
   (ansi-color-bright-white
    ((default . (:foreground ,sol-base3
-                :background ,sol-base3))))
+                :background ,sol-base3))
+    (((type nil)) . (:foreground ,sol-termcol-base3
+                     :background ,sol-termcol-base3))))
   (ansi-color-bright-yellow
    ((default . (:foreground ,sol-base00
-                :background ,sol-base00))))
+                :background ,sol-base00))
+    (((type nil)) . (:foreground ,sol-termcol-base00
+                     :background ,sol-termcol-base00))))
   (ansi-color-yellow
    ((default . (:foreground ,sol-yellow
-                :background ,sol-yellow)))))
+                :background ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow
+                     :background ,sol-termcol-yellow)))))
 
 (use-package xref
   :ensure nil

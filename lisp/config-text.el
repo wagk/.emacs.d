@@ -503,20 +503,25 @@
   (avy-timeout-seconds 0.3)
   :custom-face
   (avy-background-face
-   ((default . (:inherit match))))
+   ((default . (:foreground unspecified
+                :inherit match))))
   (avy-goto-char-timer-face
    ((default . (:inherit avy-background-face))))
   (avy-lead-face
    ((default . (:foreground unspecified
+                :background unspecified
                 :inherit (highlight avy-background-face)))))
   (avy-lead-face-0
    ((default . (:foreground unspecified
+                :background unspecified
                 :inherit (highlight avy-background-face)))))
   (avy-lead-face-1
    ((default . (:foreground unspecified
+                :background unspecified
                 :inherit (highlight avy-background-face)))))
   (avy-lead-face-2
    ((default . (:foreground unspecified
+                :background unspecified
                 :inherit (highlight avy-background-face))))))
 
 (use-package ace-window
