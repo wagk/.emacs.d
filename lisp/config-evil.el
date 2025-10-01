@@ -225,7 +225,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
       (set-visited-file-name new-name nil t)
       ;; Rename the buffer to match the new file name
       (rename-buffer (file-name-nondirectory new-name) t)
-      (message "Renamed %s → %s" old-name new-name)))
+      (message "Renamed %s →  %s" old-name new-name)))
 
   (evil-ex-define-cmd "rename" #'--rename-file)
 
@@ -235,6 +235,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   (define-advice evil-fill (:after (&rest args) --move-cursor-to-end-column)
     (evil-scroll-end-column))
 
+  (evil-ex-define-cmd "ow" "w") ;; ease up on typos
   (define-advice evil-write (:before-while (&rest args) --reject-typo-filenames)
     "When calling :w I want to reject weird typo filenames"
     (let ((save-name (nth 3 args)))

@@ -376,10 +376,10 @@
     (general-define-key
      :states 'normal
      :keymaps 'evil-collection-unimpaired-mode-map
-      "]f" #'(lambda () (interactive)
-               (evil-textobj-tree-sitter-goto-textobj "function.outer"))
-      "[f" #'(lambda () (interactive)
-               (evil-textobj-tree-sitter-goto-textobj "function.outer" t)))))
+      "] f" #'(lambda () (interactive)
+                (evil-textobj-tree-sitter-goto-textobj "function.outer"))
+      "[ f" #'(lambda () (interactive)
+                (evil-textobj-tree-sitter-goto-textobj "function.outer" t)))))
 
 (use-package treesit-auto
   :after treesit

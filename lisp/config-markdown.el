@@ -363,7 +363,7 @@ Return nil if the front matter does not exist, or incorrectly delineated by
       " ~"))
   (add-to-list 'marginalia-prompt-categories
                '("\\<markdown\\>" . markdown))
-  (add-to-list 'marginalia-annotator-registry
+  (add-to-list 'marginalia-annotators
                '(markdown config-markdown-marginalia-annotator none)))
 
 (cl-defun config-markdown-select-file-name (vault)

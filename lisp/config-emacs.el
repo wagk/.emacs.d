@@ -235,9 +235,22 @@ The DWIM behaviour of this command is as follows:
    ((default . (:inherit sol-superlight-foreground))))
   (line-number-current-line
    ((default . (:inherit sol-light-foreground))))
+  ;; (line-number-major-tick
+  ;;  ((default . (:background unspecified
+  ;;               :weight regular
+  ;;               :inherit sol-superlight-foreground))))
+  ;; (line-number-minor-tick
+  ;;  ((default . (:foreground unspecified
+  ;;               :background unspecified
+  ;;               :weight regular
+  ;;               :inherit sol-superlight-foreground))))
   (window-divider
    ((default . (:foreground unspecified
                 :background unspecified)))))
+
+;; ;; debug
+;; (setq display-line-numbers-major-tick 5
+;;       display-line-numbers-minor-tick 1)
 
 (use-package wid-edit
   :ensure nil
@@ -513,13 +526,21 @@ Returns a string, or nil if there is no path associated with the buffer."
   :after config-theme
   :custom-face
   (reb-match-0
-   ((default . (:foreground ,sol-cyan))))
+   ((default . (:foreground ,sol-cyan
+                :background unspecified))
+    (((type nil)) . (:foreground ,sol-termcol-cyan))))
   (reb-match-1
-   ((default . (:foreground ,sol-blue))))
+   ((default . (:foreground ,sol-blue
+                :background unspecified))
+    (((type nil)) . (:foreground ,sol-termcol-blue))))
   (reb-match-2
-   ((default . (:foreground ,sol-violet))))
+   ((default . (:foreground ,sol-violet
+                :background unspecified))
+    (((type nil)) . (:foreground ,sol-termcol-violet))))
   (reb-match-3
-   ((default . (:foreground ,sol-magenta)))))
+   ((default . (:foreground ,sol-magenta
+                :background unspecified))
+    (((type nil)) . (:foreground ,sol-termcol-magenta)))))
 
 (use-package table
   :ensure nil

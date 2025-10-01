@@ -585,6 +585,8 @@ assume # starts a comment."
   (when (string-equal (file-name-extension (buffer-file-name))
                       "jjdescription")
 
+    (display-buffer (current-buffer))
+
     (general-define-key
      :keymaps 'local
      :states 'normal
