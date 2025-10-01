@@ -616,6 +616,7 @@ assume # starts a comment."
     (with-eval-after-load 'aggressive-fill-paragraph
       (aggressive-fill-paragraph-mode))))
 
+
 (add-hook 'find-file-hook #'--maybe-rebind-with-editor-keys-if-jjdescription)
 
 ;; (use-package jujutsu

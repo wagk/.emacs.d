@@ -1349,8 +1349,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   :general
   (compilation-mode-map
    :states 'normal
-   "]]" 'compilation-next-error
-   "[[" 'compilation-previous-error)
+   "] ]" #'compilation-next-error
+   "[ [" #'compilation-previous-error)
   :hook
   ;; (compilation-filter-hook . my-colorize-completion-buffer)
   (compilation-mode-hook . hl-line-mode)

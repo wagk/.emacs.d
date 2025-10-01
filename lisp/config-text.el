@@ -340,6 +340,7 @@
   (rg-define-search --rg-search-dir
     :files "everything"
     :dir current
+    :query ask
     ;; :query (funcall #'--thing-at-point-or-region-or-user-input)
     :menu ("Search" "d" "Directory"))
   (with-eval-after-load 'hl-todo

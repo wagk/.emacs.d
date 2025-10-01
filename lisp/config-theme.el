@@ -249,8 +249,9 @@
   :group 'personal)
 
 (defface sol-info
-  `((default . (:italic t
-                :inherit sol-light-foreground)))
+  `((default . (:italic nil
+                :underline t
+                :inherit sol-foreground)))
   "Global default for notes."
   :group 'personal)
 
