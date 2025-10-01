@@ -646,7 +646,8 @@
   :commands kubernetes-dispatch
   :after evil
   :init
-  (evil-ex-define-cmd "k8s" #'kubernetes-dispatch)
+  (evil-ex-define-cmd "k" #'kubernetes-dispatch)
+  (evil-ex-define-cmd "k8s" "k")
   (evil-ex-define-cmd "kube" "k8s"))
 
 (use-package kubernetes-vars
@@ -657,7 +658,7 @@
    ((default . (:foreground ,sol-green))))
   (kubernetes-json-key
    ((default . (:bold t
-                      :inherit sol-foreground))))
+                :inherit sol-foreground))))
   (kubernetes-selector
    ((default . (:inherit sol-light-background-i)))))
 
