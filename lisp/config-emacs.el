@@ -1451,6 +1451,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (add-to-list 'display-buffer-alist '("\\*shell\\*" . (display-buffer-same-window . nil)))
   :hook
   (shell-mode-hook . shell-dirtrack-mode)
+  (shell-mode-hook . ansi-color-for-comint-mode-on)
   :config
   (with-eval-after-load 'org
    (org-babel-do-load-languages 'org-babel-load-languages '((shell . t)))))

@@ -560,12 +560,17 @@
   ;; prompts are under `gptel-directives'
   ;; (gptel-model "gpt-4-1106-preview")
   (gptel-display-buffer-action '(display-buffer-same-window))
+  (gptel-prompt-prefix-alist
+   '((markdown-mode . "## ") (org-mode . "** ") (text-mode . "## ")))
   :general
   (gptel-mode-map
    "C-<return>" #'(lambda () (interactive)
                     (goto-char (point-max))
                     (gptel-send))
    "C-c RET" nil)
+  (gptel-mode-map
+   :states 'normal
+    "q" #'quit-window)
   :hook
   (gptel-mode-hook . visual-line-mode)
   ;; (gptel-mode-hook . (lambda ()
@@ -573,7 +578,7 @@
   ;;                      (visual-line-fill-column-mode 1)))
   :init
   (--evil-define-splits "us" 'gptel)
-  (evil-ex-define-cmd "uu" #'gptel-menu) ;; trial
+  (--evil-define-splits "uu" #'gptel-menu) ;; trial
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
   (evil-ex-define-cmd "ua" #'gptel-add)
   (evil-ex-define-cmd "uf" #'gptel-add-file)
@@ -679,6 +684,7 @@
   :ensure t)
 
 (use-package buffer-box
+  :disabled t
   :after evil
   :ensure (:host github :repo "rougier/buffer-box" :branch "master")
   :commands buffer-box
