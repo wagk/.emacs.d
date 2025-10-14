@@ -596,7 +596,7 @@ assume # starts a comment."
       "C-c C-c"                            #'with-editor-finish
       "C-c C-k"                            #'with-editor-cancel)
 
-    (with-eval-after-load 'fill-column-indicator
+    (with-eval-after-load 'display-fill-column-indicator
       (display-fill-column-indicator-mode))
 
     ;; (require 'git-commit nil t)
@@ -613,9 +613,8 @@ assume # starts a comment."
 
     ;; bit of a hack, but turn on aggressive fill paragraph here,
     ;; since we're going to be typing a commit message
-    (with-eval-after-load 'aggressive-fill-paragraph
+    (when (fboundp 'aggressive-fill-paragraph-mode)
       (aggressive-fill-paragraph-mode))))
-
 
 (add-hook 'find-file-hook #'--maybe-rebind-with-editor-keys-if-jjdescription)
 
