@@ -55,6 +55,11 @@
   :blackout t
   :config
   (global-hl-todo-mode)
+  (with-eval-after-load 'evil
+    (evil-ex-define-cmd "it" #'(lambda ()
+                                 (interactive)
+                                 (command-execute #'hl-todo-insert)
+                                 (evil-insert-state))))
   :hook ((prog-mode-hook  . hl-todo-mode)
          (yaml-mode-hook  . hl-todo-mode))
   :custom
@@ -582,6 +587,7 @@
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
   (evil-ex-define-cmd "ua" #'gptel-add)
   (evil-ex-define-cmd "uf" #'gptel-add-file)
+  (evil-ex-define-cmd "uf" #'gptel-add-file)
   :config
   (setq gptel-expert-commands t))
 
@@ -593,6 +599,17 @@
   ;;     (unless (s-contains-p (format "<")))
   ;;     (setq name (format "*<%s>%s*" gptel-model name))
   ;;     (list name a b c))))
+
+(use-package gptel-autocomplete
+  :ensure (:host github :repo "JDNdeveloper/gptel-autocomplete" :branch "main")
+  :after gptel
+  :commands (gptel-complete
+             gptel-accept-completion))
+
+(use-package gptel-watch
+  :after gptel
+  :config
+  (gptel-watch-global-mode))
 
 (use-package gptel-context
   :ensure nil
@@ -606,7 +623,20 @@
    ((default . (:foreground unspecified
                 :underline unspecified)))))
 
+(use-package gptel-rewrite
+  :ensure nil
+  :after (gptel config-theme evil)
+  :defer t
+  :commands gptel-rewrite
+  :init
+  (evil-ex-define-cmd "ur" #'gptel-rewrite)
+  :custom-face
+  (gptel-rewrite-highlight-face
+   ((default . (:foreground ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow)))))
+
 (use-package gptel-quick
+  :disabled t
   :after (evil gptel)
   :ensure (:host github :repo "karthink/gptel-quick" :branch "master")
   :custom
