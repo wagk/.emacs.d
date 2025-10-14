@@ -30,6 +30,7 @@
   (org-src-mode-map
    "C-c C-'" 'org-src-edit-exit)
   :custom
+  (org-imenu-depth 4)
   (org-edit-src-content-indentation 0 "Don't indent code blocks")
   (org-list-description-max-indent
    5 "Ideally we should familiarize ourselves with adding a newline

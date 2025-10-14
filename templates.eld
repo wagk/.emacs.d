@@ -125,10 +125,13 @@ rust-mode rust-ts-mode
 
 org-mode
 
-(src "#+begin_src " > q n> "#+end_src")
-(elisp "#+begin_src emacs-lisp" n> q n> "#+end_src")
+(src "#+begin_src " > q
+     n> "#+end_src")
 
+;; specific src blocks
+(elisp "#+begin_src emacs-lisp" n> q n> "#+end_src")
 (sql "#+begin_src sql" n> q n> "#+end_src")
+(sqlx "#+begin_src sql" n> q n> "#+end_src")
 
 ;; not _actually_ an org quote block, but feels more natural to me
 (quote "#+begin_example " > q n> "#+end_example")

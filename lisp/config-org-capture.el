@@ -45,7 +45,9 @@
                         (org-contextualize-keys org-capture-templates-contexts)))
         (funcall #'org-capture nil (car (split-string (--completing-read "Capture template: " it
                                                                          :require-match t)))))))
+
   (evil-ex-define-cmd "cc" '--org-capture-completing-read)
+
   :config
   (cl-defun --select-org-agenda-file ()
     (require 'org-agenda)
@@ -155,9 +157,9 @@ this assumption."
             :after-finalize
             ,#'--HACK-discard-last-stored-marker)))))
 
-(with-eval-after-load 'evil
-  (evil-ex-define-cmd "ss" #'(lambda () (interactive)
-                               (require 'org-capture)
-                               (org-capture nil "scratch"))))
+;; (with-eval-after-load 'evil
+;;   (evil-ex-define-cmd "ss" #'(lambda () (interactive)
+;;                                (require 'org-capture)
+;;                                (org-capture nil "scratch"))))
 
 (provide 'config-org-capture)

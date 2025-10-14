@@ -606,10 +606,10 @@
   :commands (gptel-complete
              gptel-accept-completion))
 
-(use-package gptel-watch
-  :after gptel
-  :config
-  (gptel-watch-global-mode))
+;; (use-package gptel-watch
+;;   :after gptel
+;;   :config
+;;   (gptel-watch-global-mode))
 
 (use-package gptel-context
   :ensure nil

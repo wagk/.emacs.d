@@ -577,7 +577,7 @@ Returns nil if it belongs to no vault."
          (consult-imenu)))
       ("f a" "File diary"
        (lambda () (interactive)
-         (assert config-markdown-directories
+         (cl-assert config-markdown-directories
                  t "markdown notes directory not set!")
          (find-file (config-markdown--find-files-named
                      "Diary"
@@ -784,7 +784,7 @@ should prepopulate."
             :function
             ,#'(lambda ()
                  (interactive)
-                 (assert config-markdown-directories
+                 (cl-assert config-markdown-directories
                          t "markdown notes directory not set!")
                  (find-file (config-markdown--find-files-named
                              "Diary"
@@ -800,7 +800,7 @@ should prepopulate."
   (evil-ex-define-cmd "nd" #'(lambda () (interactive)
                                (require 'org-capture)
                                (require 'config-org-capture)
-                               (assert config-markdown-directories
+                               (cl-assert config-markdown-directories
                                        t "markdown notes directory not set!")
                                (find-file (config-markdown--find-files-named
                                            "Diary"

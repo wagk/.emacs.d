@@ -484,7 +484,7 @@
   :commands focus-mode
   :after (evil-ex config-theme)
   :init
-  (evil-ex-define-cmd "focus" 'focus-mode)
+  (evil-ex-define-cmd "foc[us]" 'focus-mode)
   ;; (evil-ex-define-cmd "fou" 'focus-unpin)
   ;; (evil-ex-define-cmd "fop" 'focus-pin)
   ;; (with-eval-after-load 'embark

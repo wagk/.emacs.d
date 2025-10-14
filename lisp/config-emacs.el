@@ -772,16 +772,18 @@ Returns a string, or nil if there is no path associated with the buffer."
                                           :inherit (sol-light-foreground
                                                     sol-superlight-background)))))
   (flymake-note ((default . (:underline t
-                             :inherit sol-note))))
+                             :inherit sol-light-foreground))))
   (flymake-note-echo ((default . (:inherit flymake-note))))
   (flymake-note-echo-at-eol ((default . (:height 0.8
-                                         :inherit sol-light-foreground))))
+                                         :underline nil
+                                         :inherit flymake-note))))
   (flymake-warning ((default . (:foreground unspecified
                                 :underline t
                                 :bold nil
                                 :inherit sol-warning))))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
+                                      :foreground ,sol-termcol-violet
                                       :inherit sol-foreground))))
   :custom
   (flymake-mode-line-format nil)
@@ -841,12 +843,12 @@ Returns a string, or nil if there is no path associated with the buffer."
                 :bold t
                 :inherit sol-strong-foreground))))
   :hook
-  ((eglot-managed-mode-hook . (lambda ()
-                                "Disable inlay hints by default"
-                                (eglot-inlay-hints-mode -1)))
-   (eglot-managed-mode-hook . (lambda ()
-                                (when (eglot-managed-p)
-                                  (add-hook 'before-save-hook #'eglot-format-buffer nil t)))))
+  (eglot-managed-mode-hook . (lambda ()
+                               "Disable inlay hints by default"
+                               (eglot-inlay-hints-mode -1)))
+  (eglot-managed-mode-hook . (lambda ()
+                               (when (eglot-managed-p)
+                                 (add-hook 'before-save-hook #'eglot-format-buffer nil t))))
   :config
   (setf (plist-get eglot-events-buffer-config :size) 0)
   :general
@@ -980,7 +982,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package remember
   :ensure nil
-  :after evil
+  :after (config-evil-helpers)
   :general
   (remember-mode-map
    [remap evil-save-and-close]          'remember-finalize
@@ -988,8 +990,14 @@ Returns a string, or nil if there is no path associated with the buffer."
    [remap evil-quit]                    'remember-destroy)
   :custom
   (remember-time-format "%F %H:%M:%S %z %a %b")
+  (remember-notes-initial-major-mode 'org-mode)
+  :hook
+  (remember-mode-hook . evil-insert-state)
   :init
-  (evil-ex-define-cmd "rem" #'remember))
+  (evil-ex-define-cmd "rem" #'remember)
+  (--evil-define-splits "remf" #'remember-notes))
+  ;; (evil-ex-define-cmd "cc" #'remember)
+  ;; (--evil-define-splits "cf" #'remember-notes))
 
 (use-package diff
   :ensure nil
