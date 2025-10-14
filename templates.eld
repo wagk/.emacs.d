@@ -65,10 +65,10 @@ rust-mode rust-ts-mode
 
 ;; asserts
 (as  "assert!(" p ");" q)
-(an "assert_ne!(" p "," p ");" q)
-(ae "assert_eq!(" p "," p ");" q)
+(an "assert_ne!(" p ", " p ");" q)
+(ae "assert_eq!(" p ", " p ");" q)
 
-(ma "matches!(" p "," (s pattern) ")" q)
+(ma "matches!(" p ", " (s pattern) ")" q)
 
 (print "// DEBUG (pangt): " > n>
        "println!(\"" q "\");" >)
