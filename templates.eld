@@ -73,7 +73,7 @@ rust-mode rust-ts-mode
 (print "// DEBUG (pangt): " > n>
        "println!(\"" q "\");" >)
 
-(to "todo!()" q)
+(todo "todo!(" q ")")
 
 (dbg "// DEBUG (pangt): " > n>
      "dbg!(" q ");" >)
