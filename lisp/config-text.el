@@ -321,7 +321,10 @@
   ;;                              (--rg-search-file)))
   (--evil-define-splits "rd" #'(lambda () (interactive)
                                  (require 'rg)
-                                 (--rg-search-dir)))
+                                 (--rg-search-dir (read-string "Regex: "))))
+  (--evil-define-splits "rf" #'(lambda () (interactive)
+                                 (require 'rg)
+                                 (--rg-search-file (read-string "Regex: "))))
   ;; (evil-ex-define-cmd "prg" 'rg-project)
   :config
   (rg-enable-menu)
