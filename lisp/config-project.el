@@ -183,6 +183,10 @@
       (--evil-define-splits "ps" #'--multi-vterm-project))
     (evil-ex-define-cmd "pc" #'--compile-command-completing-read)
     (evil-ex-define-cmd "pcd" #'--compile-command-delete)
+    (with-eval-after-load 'refine
+      (evil-ex-define-cmd "pcd" #'(lambda ()
+                                    (interactive)
+                                    (refine 'compile-history))))
     (evil-ex-define-cmd "pck" #'kill-compilation)
     (--evil-define-splits "pcb"
                           #'(lambda () (interactive)

@@ -743,4 +743,25 @@
   (idle-highlight
    ((default . (:inherit sol-superlight-background)))))
 
+(use-package refine
+  :ensure t
+  :general
+  (refine-mode-map
+   :states 'normal
+    "q" #'(lambda () (interactive) (kill-current-buffer))
+    "g r" #'refine-update
+
+    "e" #'refine-edit
+    "RET" #'refine-edit
+
+    "d d" #'refine-delete
+
+    "a" #'refine-insert-after
+    "i" #'refine-insert
+
+    "j" #'refine-next
+    "k" #'refine-previous
+    "M-j" #'refine-next
+    "M-k" #'refine-previous))
+
 (provide 'config-qol)
