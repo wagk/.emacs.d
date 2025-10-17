@@ -501,7 +501,7 @@
 (use-package avy
   :after config-theme
   :custom
-  (avy-timeout-seconds 0.3)
+  (avy-timeout-seconds 0.5)
   :custom-face
   (avy-background-face
    ((default . (:foreground unspecified

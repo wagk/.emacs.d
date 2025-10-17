@@ -36,9 +36,9 @@
    ((default . (:foreground ,sol-blue))))
   :hook
   (evil-local-mode-hook . turn-on-undo-tree-mode)
-  :general
-  (:states 'normal
-   "U"     'undo-tree-visualize)
+  ;; :general
+  ;; (:states 'normal
+  ;;  "U"     'undo-tree-visualize) ;; evil-integration sets this to `:ul'
   :config
   (require 'track-changes nil :noerror) ;; if present, load track-changes
   (global-undo-tree-mode)
@@ -355,8 +355,8 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
     (general-define-key
      :states 'normal
       "g /" #'evil-avy-goto-char-timer))
-  (evil-ex-define-cmd "jj" #'evil-avy-goto-char-2)
-  (evil-ex-define-cmd "jf" #'evil-avy-goto-char-timer)
+  (evil-ex-define-cmd "jc" #'evil-avy-goto-char-2)
+  (evil-ex-define-cmd "jj" #'evil-avy-goto-char-timer)
   (evil-ex-define-cmd "js" #'evil-avy-goto-symbol-1))
 
 (with-eval-after-load 'evil
