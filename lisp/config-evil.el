@@ -350,6 +350,17 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
    "i" 'evil-indent-plus-i-indent-up
    "I" 'evil-indent-plus-a-indent-up))
 
+(use-package evil-numbers
+  :after evil
+  :ensure t
+  :general
+  ;; the g * binds match vim's behavior, which is unfortunate
+  (:states 'normal
+   "g C-a" #'evil-numbers/inc-at-pt-incremental
+   "g +"   #'evil-numbers/inc-at-pt
+   "g C-x" #'evil-numbers/dec-at-pt-incremental
+   "g -"   #'evil-numbers/dec-at-pt))
+
 (with-eval-after-load 'evil-integration
   (with-eval-after-load 'general
     (general-define-key

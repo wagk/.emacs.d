@@ -176,14 +176,12 @@ Lisp function does not specify a special indentation."
   (rust-ts-mode-hook . (lambda ()
                          "Use /// instead of /**/"
                          (setq-local block-comment-start nil
-                                     block-comment-end nil))))
-  ;; :config
-  ;; (with-eval-after-load 'hl-todo
-  ;;   (add-hook 'rust-ts-mode-hook
-  ;;             #'(lambda ()
-  ;;                 (make-local-variable 'hl-todo-keyword)
-  ;;                 (add-to-list 'hl-todo-keyword-faces
-  ;;                              '("todo!" . sol-strong-foreground))))))
+                                     block-comment-end nil)))
+  :config
+  (with-eval-after-load 'evil-numbers
+    (add-hook 'rust-ts-mode-hook
+              #'(lambda ()
+                  (setq-local evil-numbers-separator-chars "_")))))
 
 (use-package cargo
   :ensure (:host github :repo "kwrooijen/cargo.el")
