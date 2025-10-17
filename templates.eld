@@ -64,7 +64,7 @@ rust-mode rust-ts-mode
 (D "//! " q)
 
 ;; asserts
-(as  "assert!(" p ");" q)
+(as "assert!(" p ");" q)
 (an "assert_ne!(" p ", " p ");" q)
 (ae "assert_eq!(" p ", " p ");" q)
 
