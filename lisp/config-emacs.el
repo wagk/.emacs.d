@@ -313,9 +313,10 @@ The DWIM behaviour of this command is as follows:
   (font-lock-operator-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
+  (font-lock-builtin-face
+   ((default . (:foreground unspecified))))
   (font-lock-keyword-face
-   ((default . (:foreground unspecified
-                :inherit sol-strong-foreground))))
+   ((default . (:foreground unspecified))))
   (font-lock-constant-face
    ((default . (:foreground unspecified))))
   (font-lock-function-name-face
@@ -324,9 +325,6 @@ The DWIM behaviour of this command is as follows:
   (font-lock-function-call-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (font-lock-builtin-face
-   ((default . (:foreground unspecified
-                :inherit sol-strong-foreground))))
   (font-lock-escape-face
    ((default . (:foreground unspecified))))
   (font-lock-variable-name-face
@@ -776,11 +774,11 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-note-echo ((default . (:inherit flymake-note))))
   (flymake-note-echo-at-eol ((default . (:height 0.8
                                          :underline nil
-                                         :inherit flymake-note))))
-  (flymake-warning ((default . (:foreground unspecified
+                                         :inherit flymake-note)
+
                                 :underline t
                                 :bold nil
-                                :inherit sol-warning))))
+                                :inherit sol-warning)))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
                                       :foreground ,sol-termcol-violet
