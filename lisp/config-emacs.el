@@ -1491,7 +1491,17 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (separator-line ((default . (:underline nil
                                :foreground unspecified))))
+  :hook
+  (find-file-hook . --easy-quit-shell-command-output-buffer)
   :config
+  (cl-defun --easy-quit-shell-command-output-buffer ()
+    (when (or (string-equal shell-command-buffer-name (buffer-name))
+              (string-equal shell-command-buffer-name-async (buffer-name)))
+      (general-define-key
+       :keymaps 'local
+       :states 'normal
+       "q" #'kill-current-buffer)))
+
   ;; not a thing in older emacs versions
   (when (facep 'blink-matching-paren-offscreen)
     (custom-set-faces
