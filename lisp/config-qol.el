@@ -447,6 +447,8 @@
     (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
     (vterm-always-compile-module t)
     :config
+    (with-eval-after-load 'with-editor
+      (add-hook 'vterm-mode-hook #'with-editor-export-editor))
     (with-eval-after-load 'undo-tree
       (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
     (--evil-define-splits "term" #'(lambda () (interactive)
