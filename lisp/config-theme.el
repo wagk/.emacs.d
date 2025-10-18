@@ -57,28 +57,28 @@
                (sol-blue            . "#268bd2")
                (sol-cyan            . "#2aa198")
                (sol-green           . "#859900")
-               (sol-termcol-base03  . "bright black")
-               (sol-termcol-base02  . "black")
-               (sol-termcol-base01  . "bright green")
-               (sol-termcol-base00  . "bright yellow")
-               (sol-termcol-base0   . "bright blue")
-               (sol-termcol-base1   . "bright cyan")
-               (sol-termcol-base2   . "white")
-               (sol-termcol-base3   . "bright white")
-               (sol-termcol-yellow  . "yellow")
-               (sol-termcol-orange  . "bright red")
-               (sol-termcol-red     . "red")
-               (sol-termcol-magenta . "magenta")
-               (sol-termcol-violet  . "bright magenta")
-               (sol-termcol-blue    . "blue")
-               (sol-termcol-cyan    . "cyan")
-               (sol-termcol-green   . "green")))
+               (sol-termcol-base03  . sol-base03)
+               (sol-termcol-base02  . sol-base02)
+               (sol-termcol-base01  . sol-base01)
+               (sol-termcol-base00  . sol-base00)
+               (sol-termcol-base0   . sol-base0)
+               (sol-termcol-base1   . sol-base1)
+               (sol-termcol-base2   . sol-base2)
+               (sol-termcol-base3   . sol-base3)
+               (sol-termcol-yellow  . sol-yellow)
+               (sol-termcol-orange  . sol-orange)
+               (sol-termcol-red     . sol-red)
+               (sol-termcol-magenta . sol-magenta)
+               (sol-termcol-violet  . sol-violet)
+               (sol-termcol-blue    . sol-blue)
+               (sol-termcol-cyan    . sol-cyan)
+               (sol-termcol-green   . sol-green)))
   ;; TODO: set documentation string
   ;; configure faces like this if and only if it's not already defined
   ;; in `local.el'
   (if (boundp (car col))
       (message "color %s is already bound to %s" (car col) (cdr col))
-    (set (car col) (cdr col))))
+    (set (car col) (eval (cdr col)))))
 
 ;; NOTE (pangt): Some of the themeing configs are at `early-init.el'
 
@@ -269,17 +269,20 @@
   "Global default for errors."
   :group 'personal)
 
-;; Update standard faces
-(custom-set-faces
- ;; sol-foreground
- `(default ((((background light) (type nil)) .
-             (:foreground ,sol-termcol-base00 :background ,sol-termcol-base3))
-            (((background dark) (type nil)) .
-             (:foreground ,sol-termcol-base0 :background ,sol-termcol-base03))
-            (((background light)) .
-             (:foreground ,sol-base00 :background ,sol-base3))
-            (((background dark)) .
-             (:foreground ,sol-base0 :background ,sol-base03)))))
+(defun --set-default-face ()
+  ;; Update standard faces
+  (custom-set-faces
+   ;; sol-foreground
+   `(default ((((background light) (type nil)) .
+               (:foreground ,sol-termcol-base00 :background ,sol-termcol-base3))
+              (((background dark) (type nil)) .
+               (:foreground ,sol-termcol-base0 :background ,sol-termcol-base03))
+              (((background light)) .
+               (:foreground ,sol-base00 :background ,sol-base3))
+              (((background dark)) .
+               (:foreground ,sol-base0 :background ,sol-base03))))))
+
+(--set-default-face)
 
 ;; Replaces the default arrows you see in the left and right fringe
 ;; with a nicer-looking bitmap. There's no really good place to put
