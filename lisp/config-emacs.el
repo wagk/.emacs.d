@@ -774,11 +774,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-note-echo ((default . (:inherit flymake-note))))
   (flymake-note-echo-at-eol ((default . (:height 0.8
                                          :underline nil
-                                         :inherit flymake-note)
-
-                                :underline t
+                                         :inherit flymake-note))))
+  (flymake-warning ((default . (:underline t
                                 :bold nil
-                                :inherit sol-warning)))
+                                :inherit sol-warning))))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
                                       :foreground ,sol-termcol-violet
