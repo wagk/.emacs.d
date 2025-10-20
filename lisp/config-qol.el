@@ -766,4 +766,12 @@
     "M-j" #'refine-next
     "M-k" #'refine-previous))
 
+(use-package claude-code
+  :if (executable-find "claude")
+  :after evil
+  :ensure t
+  :commands (claude-code-transient)
+  :init
+  (evil-ex-define-cmd "claude" #'claude-code-transient))
+
 (provide 'config-qol)
