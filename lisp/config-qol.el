@@ -772,6 +772,15 @@
   :ensure t
   :commands (claude-code-transient)
   :init
-  (evil-ex-define-cmd "claude" #'claude-code-transient))
+  (evil-ex-define-cmd "claude" #'claude-code-transient)
+  ;; handle `with-editor-export-editor' so that the claude buffer
+  ;; isn't polluted
+  (with-eval-after-load 'with-editor
+    (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
+    (add-hook 'vterm-mode-hook
+              #'(lambda ()
+                  (unless (string-equal (buffer-name)
+                                        (claude-code-buffer-name))
+                    (with-editor-export-editor))))))
 
 (provide 'config-qol)
