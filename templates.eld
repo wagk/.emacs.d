@@ -136,3 +136,7 @@ org-mode
 ;; not _actually_ an org quote block, but feels more natural to me
 (quote "#+begin_example " > q n> "#+end_example")
 (ex "#+begin_example " > q n> "#+end_example")
+
+sh-mode bash-ts-mode
+
+(if "if [ " p " ]; then" n> p n "fi")
