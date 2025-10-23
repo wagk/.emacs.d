@@ -775,6 +775,7 @@
   (evil-ex-define-cmd "claude" #'claude-code-transient)
   ;; handle `with-editor-export-editor' so that the claude buffer
   ;; isn't polluted
+  :config
   (with-eval-after-load 'with-editor
     (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
     (add-hook 'vterm-mode-hook
