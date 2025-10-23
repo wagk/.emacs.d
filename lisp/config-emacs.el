@@ -751,12 +751,24 @@ Returns a string, or nil if there is no path associated with the buffer."
   :ensure (:host github :repo "emacs-straight/flymake" :branch "master")
   :after config-theme
   :init
-  (cl-defun --maybe-flymake-mode ()
-    (if (buffer-file-name)
-        (flymake-mode 1)
-      (flymake-mode -1)))
+  (push '(before-string . nil) (get :note 'flymake-overlay-control))
+  (push '(before-string . nil) (get :warning 'flymake-overlay-control))
+  (push '(before-string . nil) (get :error 'flymake-overlay-control))
+  ;; (cl-defun --maybe-flymake-mode ()
+  ;;   (if (buffer-file-name)
+  ;;       (flymake-mode 1)
+  ;;     (flymake-mode -1)))
   ;; :hook
   ;; (prog-mode-hook . --maybe-flymake-mode)
+  :config
+  (when (fboundp 'flymake--highlight-line)
+    (define-advice flymake--highlight-line (:around (orig-fun &rest args) remove-before-string-prop)
+      "Remove `before-string' from the overlay returned by `flymake--highlight-line'."
+      ;; `flymake-overlay-control' didn't seem to be working.
+      (let ((overlay (apply orig-fun args)))
+        (when (overlayp overlay)
+          (overlay-put overlay 'before-string nil))
+        overlay)))
   :custom-face
   (flymake-error ((default . (:foreground unspecified
                               :box nil
@@ -793,7 +805,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-margin-indicators-string '((error "")
                                       (warning "")
                                       (note "")))
-  (flymake-show-diagnostics-at-end-of-line t)
+  (flymake-show-diagnostics-at-end-of-line 'short)
   :init
   (with-eval-after-load 'evil
     (evil-ex-define-cmd "fly[make]" #'(lambda () (interactive)
@@ -802,11 +814,7 @@ Returns a string, or nil if there is no path associated with the buffer."
     (evil-ex-define-cmd "leb" "feb")
     (with-eval-after-load 'consult
       (evil-ex-define-cmd "fe" #'consult-flymake)
-      (evil-ex-define-cmd "fq" "fe")))
-  :config
-  (push '(before-string . nil) (get :note 'flymake-overlay-control))
-  (push '(before-string . nil) (get :warning 'flymake-overlay-control))
-  (push '(before-string . nil) (get :error 'flymake-overlay-control)))
+      (evil-ex-define-cmd "fq" "fe"))))
   ;; :init
   ;; ;; solve the overlay problem
   ;; (setq flymake-overlay-control
