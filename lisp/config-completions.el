@@ -124,6 +124,10 @@
   (--evil-define-splits "fd" #'(lambda () (interactive)
                                  (if (project-current) (project-find-file)
                                    (command-execute #'find-file))))
+  (--evil-define-splits "fdn" #'(lambda () (interactive)
+                                  (if (project-current) (project-find-file)
+                                    (command-execute #'find-file))
+                                  (consult-goto-line)))
   (--evil-define-splits "fdd" #'(lambda () (interactive)
                                   (if (project-current) (project-find-dir)
                                     (command-execute #'dired))))
@@ -134,7 +138,7 @@
   ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
     ;; :fo is currently used by focus-mode, and I sort of like it that way right
     ;; now.
-    ;; (evil-ex-define-cmd "fout"  'consult-outline)
+  (--evil-define-splits "fol" 'consult-outline)
   (--evil-define-splits "fi"  'consult-imenu)
   (--evil-define-splits "ii"  'consult-imenu-multi)
   (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste

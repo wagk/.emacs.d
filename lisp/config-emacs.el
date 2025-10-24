@@ -199,7 +199,7 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-superlight-box))))
   (mode-line-active
    ((default . (:inherit (sol-light-foreground)))
-    (((type nil)) . (:inherit sol-foreground))))
+    (((type nil)) . (:inherit sol-light-foreground))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -215,7 +215,7 @@ The DWIM behaviour of this command is as follows:
                 :underline unspecified
                 :box unspecified
                 :inherit (sol-superlight-foreground)))
-    (((type nil)) . (:inherit sol-light-foreground))))
+    (((type nil)) . (:inherit sol-superlight-foreground))))
   (header-line
    ((default . (:underline nil
                 :inverse-video nil
@@ -879,16 +879,13 @@ Returns a string, or nil if there is no path associated with the buffer."
   (evil-ex-define-cmd "le" #'eglot-code-action-extract)
   (evil-ex-define-cmd "li" #'eglot-code-action-inline)
   (evil-ex-define-cmd "lr" #'eglot-rename)
-  ;; (evil-ex-define-cmd "lw" #'eglot-code-action-rewrite)
-  ;; (evil-ex-define-cmd "lx" #'eglot-code-action-extract)
-  ;; (evil-ex-define-cmd "li" #'eglot-code-action-inline)
-  ;; (evil-ex-define-cmd "lc" #'eglot-code-action-quickfix)
   (evil-ex-define-cmd "lm" #'eglot-inlay-hints-mode)
   (evil-ex-define-cmd "lo" #'eglot-code-action-organize-imports)
   :config
   (define-advice eglot-rename (:after (&rest _) --save-renamed-files)
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
     (save-some-buffers t #'save-some-buffers-root))
+
   (add-to-list 'eglot-server-programs
                '((rust-ts-mode rust-mode) .
                  ("rust-analyzer" :initializationOptions
