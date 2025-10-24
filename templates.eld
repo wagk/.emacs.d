@@ -76,7 +76,7 @@ rust-mode rust-ts-mode
 (todo "todo!(" q ")")
 
 (dbg "// DEBUG (pangt): " > n>
-     "dbg!(" q ");" >)
+     "dbg!(" r ");" > q)
 
 (i "impl " p " {" > n> q > n "}" >)
 
@@ -134,8 +134,8 @@ org-mode
 (sqlx "#+begin_src sql" n> q n> "#+end_src")
 
 ;; not _actually_ an org quote block, but feels more natural to me
-(quote "#+begin_example " > q n> "#+end_example")
-(ex "#+begin_example " > q n> "#+end_example")
+(quote "#+begin_example " > n q n> "#+end_example")
+(ex "#+begin_example " > n q n> "#+end_example")
 
 sh-mode bash-ts-mode
 
