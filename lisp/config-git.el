@@ -9,7 +9,8 @@
   (vterm-mode-hook . with-editor-export-editor)
   (term-mode-hook . with-editor-export-editor)
   (shell-mode-hook . with-editor-export-editor)
-  (eshell-mode-hook . with-editor-export-editor))
+  (eshell-mode-hook . with-editor-export-editor)
+  (with-editor-post-finish-hook . delete-window))
 
 (use-package cond-let
   :ensure (:host github :repo "tarsius/cond-let" :branch "main"))
