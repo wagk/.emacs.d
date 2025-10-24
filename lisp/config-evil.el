@@ -181,6 +181,13 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
     ":h window-tag"
     (interactive)
     (--evil-do-in-split #'evil-jump-to-tag :vsplit))
+  (with-eval-after-load 'xref
+    (cl-defun --evil-window-xref-references ()
+      (interactive)
+      (--evil-do-in-split #'xref-find-references :vsplit))
+    (general-define-key
+     :keymaps 'evil-window-map
+     "M-?" #'--evil-window-xref-references))
   ;; Back to our regularly scheduled programming
   (evil-select-search-module 'evil-search-module 'evil-search)
 
