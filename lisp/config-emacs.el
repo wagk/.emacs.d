@@ -886,6 +886,9 @@ Returns a string, or nil if there is no path associated with the buffer."
   (evil-ex-define-cmd "lm" #'eglot-inlay-hints-mode)
   (evil-ex-define-cmd "lo" #'eglot-code-action-organize-imports)
   :config
+  (define-advice eglot-rename (:after (&rest _) --save-renamed-files)
+    "`eglot-rename' doesn't automatically save all files it edited. Change that."
+    (save-some-buffers t #'save-some-buffers-root))
   (add-to-list 'eglot-server-programs
                '((rust-ts-mode rust-mode) .
                  ("rust-analyzer" :initializationOptions
