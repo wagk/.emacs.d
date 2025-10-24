@@ -117,13 +117,20 @@
   :after config-theme
   :custom-face
   (transient-key-exit
-   ((default . (:foreground ,sol-red))))
+   ((default . (:foreground ,sol-red))
+    (((type nil)) . (:foreground ,sol-termcol-red))))
+  (transient-key-recurse
+   ((default . (:foreground ,sol-violet))
+    (((type nil)) . (:foreground ,sol-termcol-violet))))
   (transient-key-return
-   ((default . (:foreground ,sol-yellow))))
+   ((default . (:foreground ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow))))
   (transient-key-stay
-   ((default . (:foreground ,sol-blue))))
+   ((default . (:foreground ,sol-blue))
+    (((type nil)) . (:foreground ,sol-termcol-blue))))
   (transient-key-stack
-   ((default . (:foreground ,sol-cyan)))))
+   ((default . (:foreground ,sol-cyan))
+    (((type nil)) . (:foreground ,sol-termcol-cyan)))))
 
 ;; https://github.com/magnars/dash.el
 (use-package dash
