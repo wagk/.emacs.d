@@ -277,7 +277,11 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                               (message "Querying %s with \"%s\"" sql-buffer command)
                               (sql-redirect sql-buffer command (current-buffer))
                               (concat (string-trim-right (buffer-string))
-                                      "\n\n-- eval-at: " (format-time-string "%F %T %z")))))
+                                      "\n"
+                                      "\n-- uri: " (with-current-buffer sql-buffer
+                                                     (replace-regexp-in-string ;; strip password
+                                                      "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database))
+                                      "\n-- eval-at: " (format-time-string "%F %T %z")))))
           (org-babel-insert-result result))))
 
     (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
