@@ -534,7 +534,8 @@
   (aw-keys '(?a ?s ?d ?f ?g ?h ?j ?k ?l))
   :general
   (evil-window-map
-   "SPC" 'ace-swap-window)
+   "SPC" #'ace-swap-window
+   "/"   #'ace-select-window)
   :custom-face
   (aw-background-face
    ((default . (:inherit sol-superlight-foreground))))
