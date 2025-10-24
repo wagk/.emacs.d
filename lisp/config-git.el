@@ -573,6 +573,15 @@ assume # starts a comment."
   :disabled t
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
+(use-package jj-mode
+  :after evil
+  :ensure (:host github :repo "bolivier/jj-mode.el" :branch "main")
+  :commands jj-log
+  :init
+  ;; this parsing fucks up sometimes. I don't know where the json
+  ;; parsing breaks
+  (evil-ex-define-cmd "jj" #'jj-log))
+
 (defface --jj-comment-line
   `((default . (:slant unspecified
                 :extend t

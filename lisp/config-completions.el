@@ -117,8 +117,8 @@
 
   (with-eval-after-load 'evil-collection-consult
     (evil-collection-consult-setup)
-    (--evil-define-splits "fm" #'evil-collection-consult-mark)
-    (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
+    (--evil-define-splits "fm" #'evil-collection-consult-mark))
+    ;; (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
 
   (--evil-define-splits "bb" "fb")
   (--evil-define-splits "fd" #'(lambda () (interactive)

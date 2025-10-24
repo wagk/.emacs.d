@@ -367,7 +367,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
      :states 'normal
       "g /" #'evil-avy-goto-char-timer))
   (evil-ex-define-cmd "jc" #'evil-avy-goto-char-2)
-  (evil-ex-define-cmd "jj" #'evil-avy-goto-char-timer)
+  (evil-ex-define-cmd "fj" #'evil-avy-goto-char-timer)
   (evil-ex-define-cmd "js" #'evil-avy-goto-symbol-1))
 
 (with-eval-after-load 'evil
