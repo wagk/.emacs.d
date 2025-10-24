@@ -27,6 +27,8 @@
    "C-c C-'" 'org-edit-special
    "<C-M-return>" 'org-insert-subheading
    "<C-M-S-return>" 'org-insert-todo-subheading)
+  (org-mode-map
+   "q" nil)
   (org-src-mode-map
    "C-c C-'" 'org-src-edit-exit)
   :custom
