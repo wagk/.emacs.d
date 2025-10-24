@@ -382,7 +382,7 @@
   (highlight-indent-guides-auto-enabled nil)
   ;; (highlight-indent-guides-method 'character)
   (highlight-indent-guides-method 'column)
-  (highlight-indent-guides-responsive 'top)
+  (highlight-indent-guides-responsive 'stack)
   :custom-face
   (highlight-indent-guides-even-face
    ((t . (:inherit sol-foreground))))
