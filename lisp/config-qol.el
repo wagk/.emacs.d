@@ -468,7 +468,6 @@
     (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
     (vterm-always-compile-module t)
     :config
-
     ;; helper function to set up bacon
     (defun --launch-terminal-application-in-project (program)
       (interactive)
@@ -687,7 +686,6 @@
     (((type nil)) . (:foreground ,sol-termcol-yellow)))))
 
 (use-package gptel-quick
-  :disabled t
   :after (evil gptel)
   :ensure (:host github :repo "karthink/gptel-quick" :branch "master")
   :custom
@@ -768,7 +766,6 @@
   :ensure t)
 
 (use-package buffer-box
-  :disabled t
   :after evil
   :ensure (:host github :repo "rougier/buffer-box" :branch "master")
   :commands buffer-box
@@ -776,20 +773,20 @@
   (buffer-box-face-active
    ((default . (:foreground unspecified
                 :background unspecified
-                :inherit sol-strong-foreground))))
+                :inherit sol-foreground))))
   (buffer-box-face-inactive
    ((default . (:foreground unspecified
                 :background unspecified
                 :inherit sol-superlight-foreground))))
   :init
-  (evil-ex-define-cmd "bbox" #'buffer-box)
-  :hook
-  (vterm-mode-hook . buffer-box-on)
-  ;; (compilation-mode-hook . buffer-box-on)
-  (sql-interactive-mode-hook . buffer-box-on)
-  (gptel-mode-hook . buffer-box-on))
-  ;; (with-editor-mode-hook . buffer-box-on))
-  ;; (comint-mode-hook . buffer-box-on))
+  (evil-ex-define-cmd "bbox" #'buffer-box))
+  ;; :hook
+  ;; (vterm-mode-hook . buffer-box-on)
+  ;; ;; (compilation-mode-hook . buffer-box-on)
+  ;; (sql-interactive-mode-hook . buffer-box-on)
+  ;; (gptel-mode-hook . buffer-box-on))
+  ;; ;; (with-editor-mode-hook . buffer-box-on))
+  ;; ;; (comint-mode-hook . buffer-box-on))
 
 (use-package idle-highlight-mode
   :ensure t

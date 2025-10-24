@@ -1349,6 +1349,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package compile
   :ensure nil
   :after config-theme
+  :commands (compile recompile)
   :custom
   (compilation-auto-jump-to-first-error nil)
   (compilation-ask-about-save nil)
@@ -1695,6 +1696,9 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   (evil-ex-define-cmd "smerge" #'--smerge)
   :hook
   (after-save-hook . smerge-auto-leave))
+  ;; (smerge-mode-hook . (lambda ()
+  ;;                       (when (and (not smerge-mode) smerge-auto-leave)
+  ;;                         (message "Auto-leaving smerge-mode")))))
 
 (use-package rst
   :ensure nil
