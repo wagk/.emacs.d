@@ -379,18 +379,39 @@
            (when (featurep 'highlight-indent-guides)
              (highlight-indent-guides-mode 'toggle))))
   :custom
-  (highlight-indent-guides-method 'character)
   (highlight-indent-guides-auto-enabled nil)
+  ;; (highlight-indent-guides-method 'character)
+  (highlight-indent-guides-method 'column)
+  (highlight-indent-guides-responsive 'top)
   :custom-face
+  (highlight-indent-guides-even-face
+   ((t . (:inherit sol-foreground))))
+  (highlight-indent-guides-stack-even-face
+   ((t . (:inherit sol-superlight-background))))
+  (highlight-indent-guides-top-even-face
+   ((t . (:inherit sol-superlight-background))))
+
+  (highlight-indent-guides-odd-face
+   ((t . (:inherit sol-foreground))))
+  (highlight-indent-guides-stack-odd-face
+   ((t . (:inherit sol-superlight-background))))
+  (highlight-indent-guides-top-odd-face
+   ((t . (:inherit sol-superlight-background))))
+
   (highlight-indent-guides-character-face
-   ((default . (:inherit sol-superlight-foreground))))
-  :init
-  (cl-defun --maybe-highlight-indent-guides-mode ()
-    (when (display-graphic-p)
-      (require 'highlight-indent-guides)
-      (highlight-indent-guides-mode)))
+   ((t . (:inherit sol-superlight-foreground))))
+  (highlight-indent-guides-top-character-face
+   ((t . (:inherit sol-superlight-foreground))))
+  (highlight-indent-guides-stack-character-face
+   ((t . (:inherit sol-superlight-background))))
+  ;; :init
+  ;; (cl-defun --maybe-highlight-indent-guides-mode ()
+  ;;   (when (display-graphic-p)
+  ;;     (require 'highlight-indent-guides)
+  ;;     (highlight-indent-guides-mode)))
   :hook
-  ((prog-mode-hook . --maybe-highlight-indent-guides-mode)))
+  ;; (prog-mode-hook . --maybe-highlight-indent-guides-mode))
+  (prog-mode-hook . highlight-indent-guides-mode))
 
 (use-package fill-function-arguments
   :ensure (:host github :repo "davidshepherd7/fill-function-arguments")
