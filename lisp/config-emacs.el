@@ -206,7 +206,7 @@ The DWIM behaviour of this command is as follows:
    ((default . (:inherit sol-light-foreground))))
   (mode-line-buffer-id
    ((default . (:box unspecified
-                :inherit sol-light-foreground))))
+                :inherit sol-foreground))))
   (mode-line-inactive
    ((default . (:inverse-video nil
                 :foreground unspecified
