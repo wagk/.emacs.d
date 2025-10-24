@@ -280,10 +280,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                               (sql-redirect sql-buffer command (current-buffer))
                               (concat (string-trim-right (buffer-string))
                                       "\n"
-                                      "\n-- uri: " (with-current-buffer sql-buffer
-                                                     (replace-regexp-in-string ;; strip password
-                                                      "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database))
-                                      "\n-- eval-at: " (format-time-string "%F %T %z")))))
+                                      "\n-- " (with-current-buffer sql-buffer
+                                                (replace-regexp-in-string ;; strip password
+                                                 "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database))
+                                      "\n-- " (format-time-string "%F %T %z")))))
           (org-babel-insert-result result))))
 
     (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
@@ -384,7 +384,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                               (search . " %i %-12:c")))
   (org-agenda-breadcrumbs-separator "/")
   :custom-face
-  (org-agenda-done ((t (:inherit org-agenda-done :strike-through t))))
+  (org-agenda-done ((default (:foreground ,sol-green :strike-through t))))
   (org-agenda-date-today ((t (:inherit org-agenda-date :overline t :bold t :inverse t))))
   :hook
   (org-agenda-after-show-hook . org-narrow-to-subtree)

@@ -703,6 +703,7 @@
   :after config-evil
   :custom
   (aidermacs-program "aider") ;; default seems to be `aider-ce'?
+  (aidermacs-default-chat-mode 'ask)
   :init
   (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
   ;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
