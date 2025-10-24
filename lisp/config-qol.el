@@ -762,6 +762,8 @@
 
 (use-package idle-highlight-mode
   :ensure t
+  :config
+  (idle-highlight-global-mode)
   :custom-face
   (idle-highlight
    ((default . (:inherit sol-superlight-background)))))
