@@ -470,24 +470,31 @@
     :config
 
     ;; helper function to set up bacon
+    (defun --launch-terminal-application-in-project (program)
+      (interactive)
+      (if-let* ((project (project-current))
+                (project-root (project-root project))
+                (project-name (file-name-nondirectory (directory-file-name project-root)))
+                (buffer-name (format "*vterm - %s - %s*" project-name program)))
+          (cond
+           ;; ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
+           ;;  (message "Project has no Cargo.toml"))
+           ((get-buffer buffer-name) (switch-to-buffer buffer-name))
+           (t (let ((default-directory project-root))
+                (vterm buffer-name)
+                (switch-to-buffer buffer-name)
+                (vterm-send-string program)
+                (vterm-send-return))))
+        (message "Not inside a project")))
+
     (when (executable-find "bacon")
-      (defun --get-create-bacon ()
-        (interactive)
-        (if-let* ((project (project-current))
-                  (project-root (project-root project))
-                  (project-name (file-name-nondirectory (directory-file-name project-root)))
-                  (buffer-name (format "*%s bacon*" project-name)))
-            (cond
-             ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
-              (message "Project has no Cargo.toml"))
-             ((get-buffer buffer-name) (switch-to-buffer buffer-name))
-             (t (let ((default-directory project-root))
-                  (vterm buffer-name)
-                  (switch-to-buffer buffer-name)
-                  (vterm-send-string "bacon")
-                  (vterm-send-return))))
-          (message "Not inside a project")))
-      (--evil-define-splits "bacon" #'--get-create-bacon))
+      (--evil-define-splits "bacon" #'(lambda ()
+                                        (interactive)
+                                        (--launch-terminal-application-in-project "bacon"))))
+    (when (executable-find "aider")
+      (--evil-define-splits "aider" #'(lambda ()
+                                        (interactive)
+                                        (--launch-terminal-application-in-project "aider"))))
 
     (with-eval-after-load 'with-editor
       (add-hook 'vterm-mode-hook #'with-editor-export-editor))
@@ -694,9 +701,11 @@
   :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
   :commands (aidermacs-transient-menu aidermacs-run)
   :after config-evil
+  :custom
+  (aidermacs-program "aider") ;; default seems to be `aider-ce'?
   :init
-  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu)
-  (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
+  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
+  ;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
 
 (use-package restart-emacs
   :if (not (eq system-type 'darwin))
