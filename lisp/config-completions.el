@@ -138,14 +138,15 @@
   ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
     ;; :fo is currently used by focus-mode, and I sort of like it that way right
     ;; now.
-  (--evil-define-splits "fol" 'consult-outline)
+  ;; (--evil-define-splits "fol" 'consult-outline)
+  (--evil-define-splits "fl" 'consult-outline)
   (--evil-define-splits "fi"  'consult-imenu)
   (--evil-define-splits "ii"  'consult-imenu-multi)
   (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste
   (--evil-define-splits "ff"  'consult-line)
   (evil-ex-define-cmd "fr"  'consult-register)
-  (evil-ex-define-cmd "fl" '(lambda () (interactive)
-                              (consult-line (thing-at-point 'symbol))))
+  ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
+  ;;                             (consult-line (thing-at-point 'symbol))))
   (evil-ex-define-cmd "fa"  'consult-line-multi)
   (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "foc" 'consult-focus-lines)
