@@ -149,7 +149,7 @@
   ;;                             (consult-line (thing-at-point 'symbol))))
   (evil-ex-define-cmd "fa"  'consult-line-multi)
   (--evil-define-splits "pcf"  'consult-compile-error)
-  (evil-ex-define-cmd "foc" 'consult-focus-lines)
+  (evil-ex-define-cmd "fo" 'consult-focus-lines)
 
   (advice-add 'repeat-complex-command :override #'consult-complex-command)
   (setq completion-in-region-function #'(lambda (&rest args)
