@@ -191,15 +191,15 @@ The DWIM behaviour of this command is as follows:
    ((default . (:foreground unspecified
                 ;; :inherit sol-superlight-foreground))))
                 :inherit sol-foreground-i))
-    (((type nil)) . (:inherit (sol-background sol-foreground-i)))))
+    (((type nil)) . (:inherit (sol-background sol-superlight-foreground)))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
                 :inverse-video nil
                 :inherit sol-superlight-box))))
   (mode-line-active
-   ((default . (:inherit (sol-light-foreground)))))
-                          ;; sol-superlight-box)))))
+   ((default . (:inherit (sol-light-foreground)))
+    (((type nil)) . (:inherit sol-foreground))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -214,8 +214,8 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-superlight-foreground)))))
-                          ;; sol-superlight-box)))))
+                :inherit (sol-superlight-foreground)))
+    (((type nil)) . (:inherit sol-light-foreground))))
   (header-line
    ((default . (:underline nil
                 :inverse-video nil
@@ -247,6 +247,7 @@ The DWIM behaviour of this command is as follows:
   (window-divider
    ((default . (:foreground unspecified
                 :background unspecified)))))
+    ;; (((type nil)) . (:inherit sol-superlight-background)))))
 
 ;; ;; debug
 ;; (setq display-line-numbers-major-tick 5
@@ -388,8 +389,9 @@ The DWIM behaviour of this command is as follows:
   :custom
   (display-fill-column-indicator-character nil)
   :config
-  (when (display-graphic-p)
-    (global-display-fill-column-indicator-mode)))
+  (global-display-fill-column-indicator-mode))
+  ;; (when (display-graphic-p)
+  ;;   (global-display-fill-column-indicator-mode)))
 
 (cl-defun --kill-buffer-path ()
   (interactive)
