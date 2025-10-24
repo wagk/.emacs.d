@@ -468,6 +468,27 @@
     (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
     (vterm-always-compile-module t)
     :config
+
+    ;; helper function to set up bacon
+    (when (executable-find "bacon")
+      (defun --get-create-bacon ()
+        (interactive)
+        (if-let* ((project (project-current))
+                  (project-root (project-root project))
+                  (project-name (file-name-nondirectory (directory-file-name project-root)))
+                  (buffer-name (format "*%s bacon*" project-name)))
+            (cond
+             ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
+              (message "Project has no Cargo.toml"))
+             ((get-buffer buffer-name) (switch-to-buffer buffer-name))
+             (t (let ((default-directory project-root))
+                  (vterm buffer-name)
+                  (switch-to-buffer buffer-name)
+                  (vterm-send-string "bacon")
+                  (vterm-send-return))))
+          (message "Not inside a project")))
+      (--evil-define-splits "bacon" #'--get-create-bacon))
+
     (with-eval-after-load 'with-editor
       (add-hook 'vterm-mode-hook #'with-editor-export-editor))
     (with-eval-after-load 'undo-tree
