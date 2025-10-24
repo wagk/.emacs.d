@@ -869,11 +869,14 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-semantic-event-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
+  (eglot-semantic-parameter-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
   (eglot-semantic-function-face
    ((default . (:foreground unspecified))))
   (eglot-semantic-declaration-face
    ((default . (:foreground unspecified
-                :bold t))))
+                :italic nil))))
   (eglot-semantic-enumMember-face
    ((default . (:inherit eglot-semantic-enum-face))))
   (eglot-semantic-defaultLibrary-face
