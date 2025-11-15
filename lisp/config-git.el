@@ -216,7 +216,7 @@ assume # starts a comment."
   :ensure nil
   :after (magit config-theme)
   :custom
-  (magit-section-visibility-indicator '("..." . t))
+  (magit-section-visibility-indicators '(("..." . t)))
   :custom-face
   (magit-section-heading
    ((default . (:foreground unspecified
