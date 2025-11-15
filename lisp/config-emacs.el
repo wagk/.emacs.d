@@ -824,9 +824,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;;         :warning (before-string . nil)
   ;;         :note (before-string . nil))))
 
+(use-package jsonrpc
+  :ensure (:host github :repo "emacs-straight/jsonrpc" :branch "master"))
+
 (use-package eglot
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
-  :after (config-theme evil flymake)
+  :after (jsonrpc config-theme evil flymake)
   :custom
   (eglot-prefer-plaintext t)
   (eglot-extend-to-xref t)
