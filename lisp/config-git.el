@@ -568,6 +568,15 @@ assume # starts a comment."
     (add-hook 'magit-pre-refresh-hook 'diff-hl-magit-pre-refresh)
     (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh)))
 
+(use-package magit-blame-color-by-age
+  :after (magit-blame config-theme)
+  :ensure (:host github :repo "jdtsmith/magit-blame-color-by-age")
+  :hook (magit-blame-mode-hook . magit-blame-color-by-age-mode)
+  :custom
+  (magit-blame-color-by-age-full-heading nil)
+  ;; green is old == good. Red is new == bad
+  (magit-blame-color-by-age-colors `(,sol-green . ,sol-red)))
+
 ;; jj-specific packages
 
 (use-package vc-jj
