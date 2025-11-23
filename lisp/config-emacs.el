@@ -595,7 +595,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (dired-directory
    ((default . (:bold t :inherit sol-foreground))
-    (((type nil)) . (:inherit sol-strong-foreground))))
+    (((type nil)) . (:inherit sol-foreground))))
   (dired-broken-symlink
    ((default . (:background unspecified
                 :foreground ,sol-red
