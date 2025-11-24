@@ -852,6 +852,28 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:foreground unspecified
                 :bold t
                 :inherit sol-strong-foreground))))
+  (eglot-semantic-property-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-method-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-operator-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-modification-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-modifier-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-event-face
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+  (eglot-semantic-declaration-face
+   ((default . (:foreground unspecified
+                :bold t
+                :inherit sol-foreground))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
