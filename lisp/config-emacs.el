@@ -343,18 +343,17 @@ The DWIM behaviour of this command is as follows:
    ((default . (:inherit sol-foreground))))
   (font-lock-comment-face
    ((default . (:italic nil
-                :extend nil
+                :extend unspecified
                 :foreground unspecified
                 :inherit (sol-light-foreground sol-superlight-background)))
     (((type nil)) . (:inherit (sol-superlight-background
                                sol-light-foreground)))))
-    ;; (((supports (:weight))) . (:weight semi-light))))
   (font-lock-comment-delimiter-face
    ((default . (:inherit font-lock-comment-face))))
   (font-lock-doc-face
    ((default . (:extend t
                 :italic nil
-                :inherit (sol-foreground font-lock-comment-face)))))
+                :inherit (sol-foreground sol-superlight-background)))))
   (font-lock-type-face
    ((default . (:foreground ,sol-yellow))
     (((type nil)) . (:foreground ,sol-termcol-yellow))))
@@ -870,10 +869,17 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-semantic-event-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
+  (eglot-semantic-function-face
+   ((default . (:foreground unspecified))))
   (eglot-semantic-declaration-face
    ((default . (:foreground unspecified
-                :bold t
-                :inherit sol-foreground))))
+                :bold t))))
+  (eglot-semantic-enumMember-face
+   ((default . (:inherit eglot-semantic-enum-face))))
+  (eglot-semantic-defaultLibrary-face
+   ((default . ())))
+  (eglot-semantic-decorator-face
+   ((default . (:inherit sol-foreground))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
