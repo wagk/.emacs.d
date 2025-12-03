@@ -192,6 +192,10 @@ assume # starts a comment."
 (use-package magit-blame
   :ensure nil
   :after (magit config-theme)
+  :hook
+  (magit-blame-mode-hook . (lambda ()
+                             (read-only-mode
+                              (if magit-blame-mode 1 -1))))
   :custom-face
   (magit-blame-highlight
    ((default . (:foreground unspecified
