@@ -223,14 +223,19 @@
 ;; whitespace
 (use-package ws-butler
   :blackout t
+  :commands
+  (ws-butler-global-mode)
   :ensure (:host github
            :repo "lewang/ws-butler"
            :branch "master"
            :url "https://github.com/lewang/ws-butler")
   :custom
-  (ws-butler-global-exempt-modes '())
-  :config
-  (ws-butler-global-mode))
+  (ws-butler-global-exempt-modes '(special-mode
+                                   minibuffer-mode
+                                   org-agenda-mode
+                                   message-mode))
+  :hook
+  (after-init-hook . ws-butler-global-mode))
 
 (use-package flycheck
   :disabled t
