@@ -825,7 +825,7 @@
 (use-package claude-code
   :if (executable-find "claude")
   :after evil
-  :ensure t
+  :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :commands (claude-code-transient)
   :init
   (evil-ex-define-cmd "claude" #'claude-code-transient)
