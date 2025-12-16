@@ -474,12 +474,12 @@
     (vterm-always-compile-module t)
     :config
     ;; helper function to set up bacon
-    (defun --launch-terminal-application-in-project (program)
+    (defun --launch-terminal-application-in-project (program &optional display-name)
       (interactive)
       (if-let* ((project (project-current))
                 (project-root (project-root project))
                 (project-name (file-name-nondirectory (directory-file-name project-root)))
-                (buffer-name (format "*vterm - %s - %s*" project-name program)))
+                (buffer-name (format "*vterm - %s - %s*" project-name (if display-name display-name program))))
           (cond
            ;; ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
            ;;  (message "Project has no Cargo.toml"))
@@ -621,13 +621,17 @@
   ;; (gptel-model "gpt-4-1106-preview")
   (gptel-display-buffer-action '(display-buffer-same-window))
   (gptel-prompt-prefix-alist
-   '((markdown-mode . "## ") (org-mode . "** ") (text-mode . "## ")))
+   '((markdown-mode . "# ") (org-mode . "* ") (text-mode . "# ")))
+  (gptel-use-context 'user)
   :general
   (gptel-mode-map
-   "C-<return>" #'(lambda () (interactive)
-                    (goto-char (point-max))
-                    (gptel-send))
-   "C-c RET" nil)
+   :keymaps 'gptel-mode-map
+    "C-c C-c" #'(lambda () (interactive)
+                  (goto-char (point-max))
+                  (gptel-send)))
+  ;; (gptel-mode-map
+  ;;  :states 'insert
+  ;;  "C-RET" #'gptel-send)
   (gptel-mode-map
    :states 'normal
     "q" #'quit-window)
@@ -644,7 +648,13 @@
   (evil-ex-define-cmd "uf" #'gptel-add-file)
   (evil-ex-define-cmd "uf" #'gptel-add-file)
   :config
-  (setq gptel-expert-commands t))
+  (setq gptel-expert-commands t)
+  (defun --update-gptel-position (start end)
+    (goto-char start)
+    (forward-line -2)
+    (recenter 0)
+    (end-of-line))
+  (add-to-list 'gptel-post-response-functions #'--update-gptel-position))
 
   ;; :config
   ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
@@ -823,21 +833,20 @@
     "M-k" #'refine-previous))
 
 (use-package claude-code
-  :if (executable-find "claude")
   :after evil
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :commands (claude-code-transient)
   :init
-  (evil-ex-define-cmd "claude" #'claude-code-transient)
+  (evil-ex-define-cmd "claude" #'claude-code-transient))
   ;; handle `with-editor-export-editor' so that the claude buffer
   ;; isn't polluted
-  :config
-  (with-eval-after-load 'with-editor
-    (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
-    (add-hook 'vterm-mode-hook
-              #'(lambda ()
-                  (unless (string-equal (buffer-name)
-                                        (claude-code-buffer-name))
-                    (with-editor-export-editor))))))
+  ;; :config
+  ;; (with-eval-after-load 'with-editor
+  ;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
+  ;;   (add-hook 'vterm-mode-hook
+  ;;             #'(lambda ()
+  ;;                 (unless (string-equal (buffer-name)
+  ;;                                       (claude-code-buffer-name))
+  ;;                   (with-editor-export-editor))))))
 
 (provide 'config-qol)

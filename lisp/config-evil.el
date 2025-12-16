@@ -242,6 +242,10 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   (define-advice evil-fill (:after (&rest args) --move-cursor-to-end-column)
     (evil-scroll-end-column))
 
+  ;; (define-advice evil-shell-command (:around (orig-fn &rest args) --async-shell-commandify)
+  ;;   (cl-letf ((symbol-function 'shell-command) (symbol-function 'async-shell-command))
+  ;;     (apply orig-fn args)))
+
   (evil-ex-define-cmd "ow" "w") ;; ease up on typos
   (define-advice evil-write (:before-while (&rest args) --reject-typo-filenames)
     "When calling :w I want to reject weird typo filenames"

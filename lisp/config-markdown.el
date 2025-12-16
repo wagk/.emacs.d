@@ -30,7 +30,7 @@
   (markdown-header-face
    ((default . (:inherit sol-superstrong-foreground))))
   (markdown-header-face-1
-   ((default . (:inherit markdown-header-face))))
+   ((default . (:inherit (markdown-header-face sol-superlight-background)))))
   (markdown-header-face-2
    ((default . (:inherit markdown-header-face))))
   (markdown-header-face-3
