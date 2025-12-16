@@ -148,7 +148,10 @@
   (evil-ex-define-cmd "fr"  'consult-register)
   ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
   ;;                             (consult-line (thing-at-point 'symbol))))
-  (evil-ex-define-cmd "fa"  'consult-line-multi)
+  ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
+  (if (executable-find "rg")
+      (evil-ex-define-cmd "fa" 'consult-ripgrep)
+    (evil-ex-define-cmd "fa" 'consult-grep))
   (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "fo" 'consult-focus-lines)
 
