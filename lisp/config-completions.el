@@ -135,6 +135,7 @@
     ;; use `:pt' for project level todos
     (--evil-define-splits "ft" #'consult-todo))
   (evil-ex-define-cmd "mr"  'consult-recent-file)
+  (evil-ex-define-cmd "mf"  'consult-recent-file)
   ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
     ;; :fo is currently used by focus-mode, and I sort of like it that way right
     ;; now.

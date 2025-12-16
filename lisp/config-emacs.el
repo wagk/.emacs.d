@@ -318,6 +318,7 @@ The DWIM behaviour of this command is as follows:
    ((default . (:foreground unspecified))))
   (font-lock-keyword-face
    ((default . (:foreground unspecified))))
+                ;; :inherit sol-strong-foreground))))
   (font-lock-constant-face
    ((default . (:foreground unspecified))))
   (font-lock-function-name-face
@@ -871,12 +872,13 @@ Returns a string, or nil if there is no path associated with the buffer."
                 :inherit sol-foreground))))
   (eglot-semantic-parameter-face
    ((default . (:foreground unspecified
-                :inherit sol-foreground))))
+                :inherit eglot-semantic-variable-face))))
   (eglot-semantic-function-face
    ((default . (:foreground unspecified))))
+  (eglot-semantic-static-face
+   ((default . (:foreground unspecified))))
   (eglot-semantic-declaration-face
-   ((default . (:foreground unspecified
-                :italic nil))))
+   ((default . (:foreground unspecified))))
   (eglot-semantic-enumMember-face
    ((default . (:inherit eglot-semantic-enum-face))))
   (eglot-semantic-defaultLibrary-face
