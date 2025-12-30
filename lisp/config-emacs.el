@@ -1924,17 +1924,23 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
 ;; ssh.
 ;; https://gist.github.com/aont/76b6060e592acf076dc3588d6a9afbf1
 (unless (display-graphic-p)
- (defun --copy-to-osc52 (text)
-   "Send TEXT to the system clipboard via OSC52."
-   (let ((b64 (base64-encode-string (encode-coding-string text 'utf-8) t)))
-     (send-string-to-terminal (concat "\e]52;c;" b64 "\a"))))
+  (require 'dash nil t)
 
- (defun --osc52-copy-last-kill ()
-   "Copy last killed text via OSC52."
-   (when kill-ring (--copy-to-osc52 (car kill-ring))))
+  (defun --copy-to-osc52 (text)
+    "Send TEXT to the system clipboard via OSC52."
+    (--> text
+         (string-trim it)
+         (encode-coding-string it 'utf-8)
+         (base64-encode-string it t)
+         (concat "\e]52;c;" it "\a")
+         (send-string-to-terminal it)))
+ 
+  (defun --osc52-copy-last-kill ()
+    "Copy last killed text via OSC52."
+    (when kill-ring (--copy-to-osc52 (car kill-ring))))
 
-;; Hook into the standard kill commands
- (define-advice kill-new (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
- (define-advice kill-append (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill)))
+  ;; Hook into the standard kill commands
+  (define-advice kill-new (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
+  (define-advice kill-append (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill)))
 
 (provide 'config-emacs)
