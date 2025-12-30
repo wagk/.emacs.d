@@ -1920,4 +1920,21 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :config
   (winner-mode))
 
+;; When using the terminal, if it supports ssh, yank to clipboard directly. This somehow bypasses
+;; ssh.
+;; https://gist.github.com/aont/76b6060e592acf076dc3588d6a9afbf1
+(unless (display-graphic-p)
+ (defun --copy-to-osc52 (text)
+   "Send TEXT to the system clipboard via OSC52."
+   (let ((b64 (base64-encode-string (encode-coding-string text 'utf-8) t)))
+     (send-string-to-terminal (concat "\e]52;c;" b64 "\a"))))
+
+ (defun --osc52-copy-last-kill ()
+   "Copy last killed text via OSC52."
+   (when kill-ring (--copy-to-osc52 (car kill-ring))))
+
+;; Hook into the standard kill commands
+ (define-advice kill-new (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
+ (define-advice kill-append (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill)))
+
 (provide 'config-emacs)
