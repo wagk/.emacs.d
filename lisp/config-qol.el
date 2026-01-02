@@ -836,8 +836,11 @@
   :after evil
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :commands (claude-code-transient)
+  :custom
+  (claude-code-toggle-auto-select t)
   :init
-  (evil-ex-define-cmd "claude" #'claude-code-transient))
+  (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
+  (evil-ex-define-cmd "clt" #'claude-code-toggle))
   ;; handle `with-editor-export-editor' so that the claude buffer
   ;; isn't polluted
   ;; :config
