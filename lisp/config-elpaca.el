@@ -41,7 +41,7 @@
   (setq elpaca-queue-limit 25)
   (elpaca-no-symlink-mode))
 
-(setq elpaca-queue-limit 25)
+;; (setq elpaca-queue-limit 25)
 
 ;; some issues with https://github.com/progfolio/elpaca/issues/143
 ;; (macroexpansion within let-bindings) that makes me hesitant to move this into
