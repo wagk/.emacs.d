@@ -454,9 +454,11 @@ assume # starts a comment."
              git-link-homepage)
   :custom
   (git-link-open-in-browser nil)
+  (git-link-default-branch "master")
   :init
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "gld" #'git-link-dispatch))
+    (evil-ex-define-cmd "gld" #'git-link-dispatch)
+    (evil-ex-define-cmd "gy" #'git-link-dispatch))
   (with-eval-after-load 'magit
     (general-define-key
      :states 'normal
