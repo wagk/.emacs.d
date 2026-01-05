@@ -832,24 +832,33 @@
     "M-j" #'refine-next
     "M-k" #'refine-previous))
 
-(use-package claude-code
+;; (use-package claude-code
+;;   :after evil
+;;   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
+;;   :commands (claude-code-transient)
+;;   :custom
+;;   (claude-code-toggle-auto-select t)
+;;   :init
+;;   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
+;;   (evil-ex-define-cmd "clt" #'claude-code-toggle))
+;;   ;; handle `with-editor-export-editor' so that the claude buffer
+;;   ;; isn't polluted
+;;   ;; :config
+;;   ;; (with-eval-after-load 'with-editor
+;;   ;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
+;;   ;;   (add-hook 'vterm-mode-hook
+;;   ;;             #'(lambda ()
+;;   ;;                 (unless (string-equal (buffer-name)
+;;   ;;                                       (claude-code-buffer-name))
+;;   ;;                   (with-editor-export-editor))))))
+
+(use-package claude-code-ide
+  :if (executable-find "claude")
   :after evil
-  :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
-  :commands (claude-code-transient)
-  :custom
-  (claude-code-toggle-auto-select t)
+  :ensure (:host github :repo "manzaltu/claude-code-ide.el" :branch "main")
   :init
-  (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
-  (evil-ex-define-cmd "clt" #'claude-code-toggle))
-  ;; handle `with-editor-export-editor' so that the claude buffer
-  ;; isn't polluted
-  ;; :config
-  ;; (with-eval-after-load 'with-editor
-  ;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
-  ;;   (add-hook 'vterm-mode-hook
-  ;;             #'(lambda ()
-  ;;                 (unless (string-equal (buffer-name)
-  ;;                                       (claude-code-buffer-name))
-  ;;                   (with-editor-export-editor))))))
+  (evil-ex-define-cmd "cl[aude]" #'claude-code-ide-menu)
+  :config
+  (claude-code-ide-emacs-tools-setup))
 
 (provide 'config-qol)
