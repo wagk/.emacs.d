@@ -829,7 +829,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package eglot
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
-  :after (jsonrpc config-theme evil flymake)
+  :after (project jsonrpc config-theme evil flymake)
   :custom
   (eglot-prefer-plaintext t)
   (eglot-extend-to-xref t)

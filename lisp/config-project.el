@@ -1,7 +1,10 @@
 ;; -*- lexical-binding: nil; -*-
 
+;; unload local copy of `project'
+(unload-feature 'project t)
+
 (use-package project
-  :ensure nil
+  :ensure (:host github :repo "emacs-straight/project" :branch "master")
   :init
   (cl-defun --is-project-p () (project-current))
   (advice-add 'evil-make :before
