@@ -42,6 +42,10 @@ prog-mode yaml-mode yaml-ts-mode
 (nn (--tempel-maybe-comment) "NOTE (pangt): " q)
 (tt (--tempel-maybe-comment) "TODO (pangt): " q)
 
+;; I think I got too used to this
+(M "=> " q)
+(m "-> " q)
+
 emacs-lisp-mode
 
 (l "(lambda (" p ")" p ")" q >)
@@ -51,9 +55,6 @@ markdown-mode gfm-mode org-mode
 (-- "- [ ] " q)
 
 rust-mode rust-ts-mode
-
-(M "=> " q)
-(m "-> " q)
 
 ;; lambda expansion
 (l "|" p "|" q)
