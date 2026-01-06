@@ -257,14 +257,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
       (interactive)
       (require 'sql)
       (require 'dash)
+      (unless (sql-buffer-live-p sql-buffer)
+        (message "No SQLi process active")
+        (cl-return))
       (when (and (eq (car (org-element-at-point)) 'src-block)
                  (string= "sql" (org-element-property :language (org-element-at-point))))
         ;; TODO: _no_ idea why I need to stick it here and not right
         ;; before I insert the result.
         (org-babel-remove-result-one-or-many nil)
-        (unless sql-buffer
-          (message "No SQLi process active")
-          (cl-return))
         (when-let* ((sql-buffer (get-buffer sql-buffer))
                     ;; join into a single string to prevent funny repl prompt printing
                     (command (--> (org-element-property :value (org-element-at-point))
