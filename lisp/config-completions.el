@@ -150,8 +150,8 @@
   ;;                             (consult-line (thing-at-point 'symbol))))
   ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
   (if (executable-find "rg")
-      (evil-ex-define-cmd "fa" 'consult-ripgrep)
-    (evil-ex-define-cmd "fa" 'consult-grep))
+      (--evil-define-splits "fa" 'consult-ripgrep)
+    (--evil-define-splits "fa" 'consult-grep))
   (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "fo" 'consult-focus-lines)
 
