@@ -46,7 +46,7 @@
         (funcall #'org-capture nil (car (split-string (--completing-read "Capture template: " it
                                                                          :require-match t)))))))
 
-  (evil-ex-define-cmd "cc" '--org-capture-completing-read)
+  ;; (evil-ex-define-cmd "cc" '--org-capture-completing-read)
 
   :config
   (cl-defun --select-org-agenda-file ()

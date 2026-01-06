@@ -620,6 +620,7 @@
   ;; prompts are under `gptel-directives'
   ;; (gptel-model "gpt-4-1106-preview")
   (gptel-display-buffer-action '(display-buffer-same-window))
+  (gptel-confirm-tool-calls t)
   (gptel-prompt-prefix-alist
    '((markdown-mode . "# ") (org-mode . "* ") (text-mode . "# ")))
   (gptel-use-context 'user)
@@ -645,7 +646,6 @@
   (--evil-define-splits "uu" #'gptel-menu) ;; trial
   (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
   (evil-ex-define-cmd "ua" #'gptel-add)
-  (evil-ex-define-cmd "uf" #'gptel-add-file)
   (evil-ex-define-cmd "uf" #'gptel-add-file)
   :config
   (setq gptel-expert-commands t)
@@ -854,10 +854,14 @@
 
 (use-package claude-code-ide
   :if (executable-find "claude")
-  :after evil
+  :after (evil eat)
   :ensure (:host github :repo "manzaltu/claude-code-ide.el" :branch "main")
+  :custom
+  (claude-code-ide-terminal-backend 'eat)
   :init
   (evil-ex-define-cmd "cl[aude]" #'claude-code-ide-menu)
+  (evil-ex-define-cmd "cc" #'claude-code-ide-send-prompt)
+  (evil-ex-define-cmd "ce" #'claude-code-ide-send-escape)
   :config
   (claude-code-ide-emacs-tools-setup))
 
