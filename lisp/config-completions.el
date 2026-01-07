@@ -144,14 +144,23 @@
   (--evil-define-splits "fi"  'consult-imenu)
   (--evil-define-splits "ii"  'consult-imenu-multi)
   (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste
-  (--evil-define-splits "ff"  'consult-line)
   (evil-ex-define-cmd "fr"  'consult-register)
   ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
   ;;                             (consult-line (thing-at-point 'symbol))))
   ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
-  (if (executable-find "rg")
-      (--evil-define-splits "fa" 'consult-ripgrep)
+
+  (--evil-define-splits "ff" 'consult-line)
+  (when (executable-find "rg")
+      (--evil-define-splits "fa" #'consult-ripgrep)
+      (--evil-define-splits "fs" #'(lambda () (interactive)
+                                     (consult-ripgrep nil (thing-at-point 'symbol))))
+      ;; overrides `consult-line' bound above
+      (--evil-define-splits "ff" #'(lambda () (interactive)
+                                     (consult-ripgrep (list (buffer-file-name))))))
+
+  (unless (executable-find "rg")
     (--evil-define-splits "fa" 'consult-grep))
+
   (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "fo" 'consult-focus-lines)
 
