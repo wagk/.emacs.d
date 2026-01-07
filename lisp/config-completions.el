@@ -149,16 +149,20 @@
   ;;                             (consult-line (thing-at-point 'symbol))))
   ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
 
-  (--evil-define-splits "ff" 'consult-line)
   (when (executable-find "rg")
       (--evil-define-splits "fa" #'consult-ripgrep)
       (--evil-define-splits "fs" #'(lambda () (interactive)
                                      (consult-ripgrep nil (thing-at-point 'symbol))))
-      ;; overrides `consult-line' bound above
       (--evil-define-splits "ff" #'(lambda () (interactive)
-                                     (consult-ripgrep (list (buffer-file-name))))))
+                                     (consult-ripgrep (list (buffer-file-name)))))
+      (--evil-define-splits "ffs" #'(lambda () (interactive)
+                                      (consult-ripgrep
+                                       (list (buffer-file-name))
+                                       (thing-at-point 'symbol))))
+      (--evil-define-splits "fsf" "ffs"))
 
   (unless (executable-find "rg")
+    (--evil-define-splits "ff" 'consult-line)
     (--evil-define-splits "fa" 'consult-grep))
 
   (--evil-define-splits "pcf"  'consult-compile-error)
