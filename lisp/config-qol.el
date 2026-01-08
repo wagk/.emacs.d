@@ -832,37 +832,55 @@
     "M-j" #'refine-next
     "M-k" #'refine-previous))
 
-;; (use-package claude-code
-;;   :after evil
-;;   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
-;;   :commands (claude-code-transient)
-;;   :custom
-;;   (claude-code-toggle-auto-select t)
-;;   :init
-;;   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
-;;   (evil-ex-define-cmd "clt" #'claude-code-toggle))
-;;   ;; handle `with-editor-export-editor' so that the claude buffer
-;;   ;; isn't polluted
-;;   ;; :config
-;;   ;; (with-eval-after-load 'with-editor
-;;   ;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
-;;   ;;   (add-hook 'vterm-mode-hook
-;;   ;;             #'(lambda ()
-;;   ;;                 (unless (string-equal (buffer-name)
-;;   ;;                                       (claude-code-buffer-name))
-;;   ;;                   (with-editor-export-editor))))))
-
-(use-package claude-code-ide
+(use-package claude-code
   :if (executable-find "claude")
-  :after (evil eat)
-  :ensure (:host github :repo "manzaltu/claude-code-ide.el" :branch "main")
+  :after evil
+  :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
-  (claude-code-ide-terminal-backend 'eat)
+  (claude-code-toggle-auto-select t)
+  (claude-code-terminal-backend #'eat)
   :init
-  (evil-ex-define-cmd "cl[aude]" #'claude-code-ide-menu)
-  (evil-ex-define-cmd "cc" #'claude-code-ide-send-prompt)
-  (evil-ex-define-cmd "ce" #'claude-code-ide-send-escape)
-  :config
-  (claude-code-ide-emacs-tools-setup))
+  ;; (defcustom claude-code-send-display-buffer t
+  ;;   "When non-nil, display the Claude buffer after sending commands."
+  ;;   :type 'boolean
+  ;;   :group 'claude-code)
+
+  (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display) 
+    "Suppress display-buffer when `claude-code-send-display-buffer' is nil."
+    (cl-letf (((symbol-function 'display-buffer) #'ignore))
+      (funcall orig-fn cmd)))
+
+  (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
+  (evil-ex-define-cmd "cc" #'claude-code-send-command)
+  (evil-ex-define-cmd "cx" #'claude-code-send-command-with-context)
+  (evil-ex-define-cmd "ce" #'claude-code-send-escape)
+  (evil-ex-define-cmd "cer[r]" #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "c1" #'claude-code-send-1)
+  (evil-ex-define-cmd "c2" #'claude-code-send-2)
+  (evil-ex-define-cmd "c3" #'claude-code-send-3)
+  (evil-ex-define-cmd "ct" #'claude-code-toggle))
+;; handle `with-editor-export-editor' so that the claude buffer
+;; isn't polluted
+;; :config
+;; (with-eval-after-load 'with-editor
+;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
+;;   (add-hook 'vterm-mode-hook
+;;             #'(lambda ()
+;;                 (unless (string-equal (buffer-name)
+;;                                       (claude-code-buffer-name))
+;;                   (with-editor-export-editor))))))
+
+;; (use-package claude-code-ide
+;;   :if (executable-find "claude")
+;;   :after (evil eat)
+;;   :ensure (:host github :repo "manzaltu/claude-code-ide.el" :branch "main")
+;;   :custom
+;;   (claude-code-ide-terminal-backend 'eat)
+;;   :init
+;;   (evil-ex-define-cmd "cl[aude]" #'claude-code-ide-menu)
+;;   (evil-ex-define-cmd "cc" #'claude-code-ide-send-prompt)
+;;   (evil-ex-define-cmd "ce" #'claude-code-ide-send-escape)
+;;   :config
+;;   (claude-code-ide-emacs-tools-setup))
 
 (provide 'config-qol)
