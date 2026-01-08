@@ -624,6 +624,17 @@ assume # starts a comment."
   ""
   :group 'personal)
 
+(cl-defun --with-editor-finish-and-open-next-jjdescription ()
+  (interactive)
+  (with-editor-finish nil)
+  (when-let* ((current-buf (current-buffer))
+              (jjdescriptions (seq-filter (lambda (buf)
+                                            (when-let* ((name (buffer-file-name buf)))
+                                              (string-equal (file-name-extension name) "jjdescription")))
+                                          (buffer-list)))
+              (next (seq-find (lambda (buf) (not (eq (buf current-buf)))) jjdescriptions)))
+    (switch-to-buffer next t t)))
+
 (cl-defun --maybe-rebind-with-editor-keys-if-jjdescription ()
   "When editing `.jjdescription' files, do the following:"
   (when (string-equal (file-name-extension (buffer-file-name))
@@ -631,13 +642,21 @@ assume # starts a comment."
 
     (display-buffer (current-buffer))
 
+    ;; TODO (pangt): somehow update `with-editor-finish' to switch to other .jjdescription buffers
+    ;; if present so flows like jj split feels better without having to manually switch
+
     (general-define-key
      :keymaps 'local
      :states 'normal
-      [remap evil-save-and-close]          #'with-editor-finish
-      [remap evil-save-modified-and-close] #'with-editor-finish
+      ;; [remap evil-save-and-close]          #'with-editor-finish
+      ;; [remap evil-save-modified-and-close] #'with-editor-finish
+      ;; [remap evil-quit]                    #'with-editor-cancel
+      ;; "C-c C-c"                            #'with-editor-finish
+      ;; "C-c C-k"                            #'with-editor-cancel)
+      [remap evil-save-and-close]          #'--with-editor-finish-and-open-next-jjdescription
+      [remap evil-save-modified-and-close] #'--with-editor-finish-and-open-next-jjdescription
       [remap evil-quit]                    #'with-editor-cancel
-      "C-c C-c"                            #'with-editor-finish
+      "C-c C-c"                            #'--with-editor-finish-and-open-next-jjdescription
       "C-c C-k"                            #'with-editor-cancel)
 
     (with-eval-after-load 'display-fill-column-indicator
