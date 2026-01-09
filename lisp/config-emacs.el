@@ -775,7 +775,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-error ((default . (:foreground unspecified
                               :box nil
                               :italic nil
-                              :underline unspecified))
+                              :underline t))
                               ;; :inherit sol-superlight-background))
                   (((type nil)) . (:underline nil))))
   (flymake-error-echo ((default . (:inherit flymake-error))))
@@ -789,13 +789,13 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-note-echo-at-eol ((default . (:height 0.8
                                          :underline nil
                                          :inherit flymake-note))))
-  (flymake-warning ((default . (:underline unspecified
+  (flymake-warning ((default . (:underline t
                                 :bold nil))))
                                 ;; :inherit sol-superlight-background))))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
-                                      :foreground ,sol-termcol-violet
-                                      :inherit sol-foreground))))
+                                      ;; :foreground ,sol-termcol-violet
+                                      :inherit sol-light-foreground))))
   :custom
   (flymake-mode-line-format nil)
   (flymake-error-bitmap nil)
