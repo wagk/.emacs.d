@@ -154,11 +154,14 @@
       (--evil-define-splits "fs" #'(lambda () (interactive)
                                      (consult-ripgrep nil (thing-at-point 'symbol))))
       (--evil-define-splits "ff" #'(lambda () (interactive)
-                                     (consult-ripgrep (list (buffer-file-name)))))
+                                     (if (buffer-file-name)
+                                         (consult-ripgrep (list (buffer-file-name)))
+                                       (consult-line))))
       (--evil-define-splits "ffs" #'(lambda () (interactive)
-                                      (consult-ripgrep
-                                       (list (buffer-file-name))
-                                       (thing-at-point 'symbol))))
+                                     (let ((thing (thing-at-point 'symbol)))
+                                       (if (buffer-file-name)
+                                           (consult-ripgrep (list (buffer-file-name)) thing)
+                                         (consult-line thing)))))
       (--evil-define-splits "fsf" "ffs"))
 
   (unless (executable-find "rg")
