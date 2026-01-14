@@ -590,33 +590,39 @@ assume # starts a comment."
   :disabled t
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
-(use-package jj-mode
-  :after evil
-  :ensure (:host github :repo "bolivier/jj-mode.el" :branch "main")
-  :commands jj-log
-  :init
-  ;; this parsing fucks up sometimes. I don't know where the json
-  ;; parsing breaks
-  (evil-ex-define-cmd "jj" #'jj-log)
-  :general
-  (jj-mode-map
-   :states 'normal
-    "."   #'jj-goto-current
-    "gr"  #'jj-log-refresh
-    "c"   #'jj-commit
-    "e"   #'jj-edit-changeset
-    "u"   #'jj-undo
-    "s"   #'jj-squash-transient
-    "c"   #'jj-commit
-    "d"   #'jj-describe
-    "a"   #'jj-abandon
-    "RET" #'jj-enter-dwim
-    "r"   #'jj-rebase-transient
-    "G"   #'jj-git-transient
-    "D"   #'jj-diff
-    "E"   #'jj-diffedit-emacs
-    "M"   #'jj-diffedit-smerge
-    "?"   #'jj-mode-transient))
+(use-package majutsu
+  :after config-evil-helpers
+  :ensure (:host github :repo "0WD0/majutsu" :branch "main")
+  :custom
+  (evil-ex-define-cmd "jj" #'majutsu))
+
+;; (use-package jj-mode
+;;   :after evil
+;;   :ensure (:host github :repo "bolivier/jj-mode.el" :branch "main")
+;;   :commands jj-log
+;;   :init
+;;   ;; this parsing fucks up sometimes. I don't know where the json
+;;   ;; parsing breaks
+;;   (evil-ex-define-cmd "jj" #'jj-log)
+;;   :general
+;;   (jj-mode-map
+;;    :states 'normal
+;;     "."   #'jj-goto-current
+;;     "gr"  #'jj-log-refresh
+;;     "c"   #'jj-commit
+;;     "e"   #'jj-edit-changeset
+;;     "u"   #'jj-undo
+;;     "s"   #'jj-squash-transient
+;;     "c"   #'jj-commit
+;;     "d"   #'jj-describe
+;;     "a"   #'jj-abandon
+;;     "RET" #'jj-enter-dwim
+;;     "r"   #'jj-rebase-transient
+;;     "G"   #'jj-git-transient
+;;     "D"   #'jj-diff
+;;     "E"   #'jj-diffedit-emacs
+;;     "M"   #'jj-diffedit-smerge
+;;     "?"   #'jj-mode-transient))
 
 (defface --jj-comment-line
   `((default . (:slant unspecified
