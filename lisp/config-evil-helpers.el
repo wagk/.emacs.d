@@ -169,7 +169,7 @@ not something supported right now)
            (evil-buffer selected-buffer))
           (:tab
            (require 'tab-bar)
-           (let ((tab-bar-new-tab-choice selected-buffer))
+           (let ((tab-bar-new-tab-choice (buffer-name selected-buffer)))
              (tab-bar-new-tab))))))))
 
 (evil-ex-define-cmd "vbb" #'(lambda () (interactive) (--evil-consult-buffer :vsplit)))
