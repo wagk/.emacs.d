@@ -576,6 +576,7 @@ assume # starts a comment."
     (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh)))
 
 (use-package magit-blame-color-by-age
+  :disabled t ;; it's not newline-ing the blame properly
   :after (magit-blame config-theme)
   :ensure (:host github :repo "jdtsmith/magit-blame-color-by-age")
   :hook (magit-blame-mode-hook . magit-blame-color-by-age-mode)
