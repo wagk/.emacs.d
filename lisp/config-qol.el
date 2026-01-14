@@ -846,6 +846,7 @@
   (evil-ex-define-cmd "ccl" #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
   (evil-ex-define-cmd "cce" #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "cx" #'claude-code-send-command-with-context)
+  (evil-ex-define-cmd "ccc" #'claude-code-send-command-with-context)
   (evil-ex-define-cmd "ce" #'claude-code-send-escape)
   (evil-ex-define-cmd "c1" #'claude-code-send-1)
   (evil-ex-define-cmd "c2" #'claude-code-send-2)
