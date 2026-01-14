@@ -112,71 +112,105 @@
   (evil-set-command-property #'consult-ripgrep     :jump t)
   (evil-set-command-property #'consult-mark        :jump t)
 
-  (--evil-define-splits "mb" #'consult-bookmark)
-  (--evil-define-splits "fb" #'consult-buffer)
 
-  (with-eval-after-load 'evil-collection-consult
-    (evil-collection-consult-setup)
-    (--evil-define-splits "fm" #'evil-collection-consult-mark))
-    ;; (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
+  ;; https://github.com/minad/consult/wiki#previewing-files-in-find-file
+  (setq read-file-name-function #'consult-find-file-with-preview)
+  (defun consult-find-file-with-preview (prompt &optional dir default mustmatch initial pred)
+    (interactive)
+    (let ((default-directory (or dir default-directory))
+          (minibuffer-completing-file-name t))
+      (consult--read #'read-file-name-internal :state (consult--file-preview)
+                      :prompt prompt
+                      :initial initial
+                      :require-match mustmatch
+                      :predicate pred)))
 
-  (--evil-define-splits "bb" "fb")
-  (--evil-define-splits "fd" #'(lambda () (interactive)
+ ;; https://github.com/minad/consult/wiki#previewing-files-for-project-find-file
+ (setq project-read-file-name-function #'consult-project-find-file-with-preview)
+ (defun consult-project-find-file-with-preview (prompt all-files &optional pred hist _mb)
+   (let ((prompt (if (and all-files (file-name-absolute-p (car all-files)))
+                     prompt
+                   (concat prompt
+                           (format " in %s"
+                                   (consult--fast-abbreviate-file-name default-directory)))))
+         (minibuffer-completing-file-name t))
+     (consult--read (mapcar
+                     (lambda (file)
+                       (file-relative-name file))
+                     all-files)
+                    :state (consult--file-preview)
+                    :prompt (concat prompt ": ")
+                    :require-match t
+                    :history hist
+                    :category 'file
+                    :predicate pred)))
+
+ (--evil-define-splits "mb" #'consult-bookmark)
+ (--evil-define-splits "fb" #'consult-buffer)
+
+ (with-eval-after-load 'evil-collection-consult
+   (evil-collection-consult-setup)
+   (--evil-define-splits "fm" #'evil-collection-consult-mark))
+ ;; (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
+
+ (--evil-define-splits "bb" "fb")
+ (--evil-define-splits "fd" #'(lambda () (interactive)
+                                (if (project-current) (project-find-file)
+                                  (command-execute #'find-file))))
+ (--evil-define-splits "fdn" #'(lambda () (interactive)
                                  (if (project-current) (project-find-file)
-                                   (command-execute #'find-file))))
-  (--evil-define-splits "fdn" #'(lambda () (interactive)
-                                  (if (project-current) (project-find-file)
-                                    (command-execute #'find-file))
-                                  (consult-goto-line)))
-  (--evil-define-splits "fdd" #'(lambda () (interactive)
-                                  (if (project-current) (project-find-dir)
-                                    (command-execute #'dired))))
-  (with-eval-after-load 'consult-todo
-    ;; use `:pt' for project level todos
-    (--evil-define-splits "ft" #'consult-todo))
-  (evil-ex-define-cmd "mr"  'consult-recent-file)
-  (evil-ex-define-cmd "mf"  'consult-recent-file)
-  ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
-    ;; :fo is currently used by focus-mode, and I sort of like it that way right
-    ;; now.
-  ;; (--evil-define-splits "fol" 'consult-outline)
-  (--evil-define-splits "fl" 'consult-outline)
-  (--evil-define-splits "fi"  'consult-imenu)
-  (--evil-define-splits "ii"  'consult-imenu-multi)
-  (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste
-  (evil-ex-define-cmd "fr"  'consult-register)
-  ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
-  ;;                             (consult-line (thing-at-point 'symbol))))
-  ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
+                                   (command-execute #'find-file))
+                                 (consult-goto-line)))
+ (--evil-define-splits "fdd" #'(lambda () (interactive)
+                                 (if (project-current) (project-find-dir)
+                                   (command-execute #'dired))))
+ (with-eval-after-load 'consult-todo
+   ;; use `:pt' for project level todos
+   (--evil-define-splits "ft" #'consult-todo))
+ (evil-ex-define-cmd "mr"  'consult-recent-file)
+ (evil-ex-define-cmd "mf"  'consult-recent-file)
+ ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
+ ;; :fo is currently used by focus-mode, and I sort of like it that way right
+ ;; now.
+ ;; (--evil-define-splits "fol" 'consult-outline)
+ (--evil-define-splits "fi"  #'(lambda () (interactive)
+                                 (condition-case err (consult-imenu)
+                                   (imenu-unavailable (consult-outline)))))
+ ;; (--evil-define-splits "ii"  'consult-imenu-multi)
+ (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste
+ (evil-ex-define-cmd "fr"  'consult-register)
+ ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
+ ;;                             (consult-line (thing-at-point 'symbol))))
+ ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
 
-  (when (executable-find "rg")
-      (--evil-define-splits "fa" #'consult-ripgrep)
-      (--evil-define-splits "fs" #'(lambda () (interactive)
-                                     (consult-ripgrep nil (thing-at-point 'symbol))))
-      (--evil-define-splits "ff" #'(lambda () (interactive)
+ (when (executable-find "rg")
+  (--evil-define-splits "fa" #'consult-ripgrep)
+  (--evil-define-splits "fs" #'(lambda () (interactive)
+                                 (consult-ripgrep nil (thing-at-point 'symbol))))
+  (--evil-define-splits "ff" #'(lambda () (interactive)
+                                 (if (buffer-file-name)
+                                     (consult-ripgrep (list (buffer-file-name)))
+                                   (consult-line))))
+  (--evil-define-splits "ffs" #'(lambda () (interactive)
+                                  (let ((thing (thing-at-point 'symbol)))
                                      (if (buffer-file-name)
-                                         (consult-ripgrep (list (buffer-file-name)))
-                                       (consult-line))))
-      (--evil-define-splits "ffs" #'(lambda () (interactive)
-                                     (let ((thing (thing-at-point 'symbol)))
-                                       (if (buffer-file-name)
-                                           (consult-ripgrep (list (buffer-file-name)) thing)
-                                         (consult-line thing)))))
-      (--evil-define-splits "fsf" "ffs"))
+                                         (consult-ripgrep (list (buffer-file-name)) thing
+                                                          (consult-line thing))))))
+  (--evil-define-splits "fsf" "ffs"))
 
-  (unless (executable-find "rg")
-    (--evil-define-splits "ff" 'consult-line)
-    (--evil-define-splits "fa" 'consult-grep))
+ (unless (executable-find "rg")
+   (--evil-define-splits "ff" 'consult-line)
+   (--evil-define-splits "fa" 'consult-grep))
 
-  (--evil-define-splits "pcf"  'consult-compile-error)
-  (evil-ex-define-cmd "fo" 'consult-focus-lines)
+ (--evil-define-splits "pcf"  'consult-compile-error)
+ (evil-ex-define-cmd "fo" 'consult-focus-lines)
 
-  (advice-add 'repeat-complex-command :override #'consult-complex-command)
-  (setq completion-in-region-function #'(lambda (&rest args)
-                                          (apply (if vertico-mode
-                                                     #'consult-completion-in-region
-                                                   #'completion--in-region)
-                                                 args))))
+ (advice-add 'repeat-complex-command :override #'consult-complex-command)
+ (setq completion-in-region-function #'(lambda (&rest args)
+                                         (apply (if vertico-mode
+                                                    #'consult-completion-in-region
+                                                  #'completion--in-region)
+                                                args))))
 ;;   (when (executable-find "rg")
 ;;     (cl-defun --consult-ripgrep-single-file ()
 ;;       "Call `consult-ripgrep' for the current buffer (a single file).
