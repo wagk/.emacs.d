@@ -876,6 +876,13 @@
 ;;                                       (claude-code-buffer-name))
 ;;                   (with-editor-export-editor))))))
 
+(use-package monet
+  :ensure (:host github :repo "stevemolitor/monet" :branch "main")
+  :after claude-code
+  :hook
+  (claude-code-process-environment-functions . monet-start-server-function))
+
+
 ;; (use-package claude-code-ide
 ;;   :if (executable-find "claude")
 ;;   :after (evil eat)
