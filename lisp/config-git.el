@@ -31,8 +31,6 @@
              magit-commit)
   :custom
   (magit-prefer-remote-upstream t)
-  (magit-blame-echo-style 'headings)
-  (magit-blame-read-only t)
   (magit-log-auto-more t)
   (magit-log-show-refname-after-summary t)
   (magit-show-long-lines-warning nil)
@@ -196,6 +194,9 @@ assume # starts a comment."
   (magit-blame-mode-hook . (lambda ()
                              (read-only-mode
                               (if magit-blame-mode 1 -1))))
+  :custom
+  (magit-blame-echo-style 'headings)
+  (magit-blame-read-only t)
   :custom-face
   (magit-blame-highlight
    ((default . (:foreground unspecified
