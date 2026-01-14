@@ -1051,11 +1051,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom
   (remember-time-format "%F %H:%M:%S %z %a %b")
   (remember-notes-initial-major-mode 'org-mode)
+  (remember-handler-functions '(remember-append-in-data-directory))
   :hook
   (remember-mode-hook . evil-insert-state)
   :init
   (evil-ex-define-cmd "rem" #'remember)
-  (--evil-define-splits "remf" #'remember-notes))
+  (--evil-define-splits "reb" #'remember-notes))
   ;; (evil-ex-define-cmd "cc" #'remember)
   ;; (--evil-define-splits "cf" #'remember-notes))
 
