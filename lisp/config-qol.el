@@ -828,7 +828,7 @@
   :after evil
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
-  (claude-code-toggle-auto-select t)
+  (claude-code-toggle-auto-select nil)
   (claude-code-terminal-backend #'eat)
   :init
   ;; (defcustom claude-code-send-display-buffer t
@@ -836,28 +836,40 @@
   ;;   :type 'boolean
   ;;   :group 'claude-code)
 
-  (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display) 
+  (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display)
     "Suppress display-buffer when `claude-code-send-display-buffer' is nil."
     (cl-letf (((symbol-function 'display-buffer) #'ignore))
       (funcall orig-fn cmd)))
 
-  (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
-  (evil-ex-define-cmd "cc" #'claude-code-send-command)
-  (evil-ex-define-cmd "ccl" #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
-  (evil-ex-define-cmd "cce" #'claude-code-fix-error-at-point)
-  (evil-ex-define-cmd "cx" #'claude-code-send-command-with-context)
-  (evil-ex-define-cmd "ccc" #'claude-code-send-command-with-context)
-  (evil-ex-define-cmd "ce" #'claude-code-send-escape)
+  ;; ;; implement this command to:
+  ;; ;; (e.g: if I bind the command `--claude-send' to `:cc', then:)
+  ;; ;; - when called as an ex-command, to accept an arbitrary claude command as argument:
+  ;; ;;   `:cc foo bar' calls `claude-code-send-command' with "foo bar"
+  ;; ;; - Bangs add context to the line
+  ;; ;;   `:!cc foo bar` calls `claude-code-send-command-with-context' with "foo bar"
+  ;; ;; - if a region is highlighted, send the region via `claude-code-send-region'
+  ;; (evil-define-command --claude-send)
+
   (evil-ex-define-cmd "c1" #'claude-code-send-1)
   (evil-ex-define-cmd "c2" #'claude-code-send-2)
   (evil-ex-define-cmd "c3" #'claude-code-send-3)
+  (evil-ex-define-cmd "cc" #'claude-code-send-command)
+  (evil-ex-define-cmd "ccc" #'claude-code-send-command-with-context)
+  (evil-ex-define-cmd "cce" #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "ccl" #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
+  (evil-ex-define-cmd "ccr" #'claude-code-send-region)
+  (evil-ex-define-cmd "ce" #'claude-code-send-escape)
+  (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
+  (evil-ex-define-cmd "clt" #'claude-code-toggle)
+  (evil-ex-define-cmd "clc" #'claude-code)
+  (evil-ex-define-cmd "clb" #'claude-code-switch-to-buffer)
   (evil-ex-define-cmd "ct" #'claude-code-toggle))
 ;; handle `with-editor-export-editor' so that the claude buffer
 ;; isn't polluted
 ;; :config
 ;; (with-eval-after-load 'with-editor
 ;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
-;;   (add-hook 'vterm-mode-hook
+;;  (add-hook 'vterm-mode-hook
 ;;             #'(lambda ()
 ;;                 (unless (string-equal (buffer-name)
 ;;                                       (claude-code-buffer-name))
