@@ -178,39 +178,53 @@
                                    (imenu-unavailable (consult-outline)))))
  ;; (--evil-define-splits "ii"  'consult-imenu-multi)
  (evil-ex-define-cmd "fp"  'consult-yank-from-kill-ring) ;; p for paste
- (evil-ex-define-cmd "fr"  'consult-register)
+ (evil-ex-define-cmd "fr"  'consult-register))
  ;; (evil-ex-define-cmd "fl" '(lambda () (interactive)
  ;;                             (consult-line (thing-at-point 'symbol))))
  ;; (evil-ex-define-cmd "fa"  'consult-line-multi)
 
- (when (executable-find "rg")
-  (--evil-define-splits "fa" #'consult-ripgrep)
-  (--evil-define-splits "fs" #'(lambda () (interactive)
-                                 (consult-ripgrep nil (thing-at-point 'symbol))))
-  (--evil-define-splits "ff" #'(lambda () (interactive)
-                                 (if (buffer-file-name)
-                                     (consult-ripgrep (list (buffer-file-name)))
-                                   (consult-line))))
-  (--evil-define-splits "ffs" #'(lambda () (interactive)
-                                  (let ((thing (thing-at-point 'symbol)))
-                                     (if (buffer-file-name)
-                                         (consult-ripgrep (list (buffer-file-name)) thing
-                                                          (consult-line thing))))))
-  (--evil-define-splits "fsf" "ffs"))
+(defun --consult-line-or-maybe-grep (&optional initial)
+  (interactive)
+  (let* ((big (>= (buffer-size) (* 10 (expt 2 30))))
+         (remote (when buffer-file-name (file-remote-p buffer-file-name)))
+         (rg (executable-find "rg")))
+         ;; (compressed (jka-compr-get-compression-info buffer-file-name)))
+    (cond
+     ((and big
+           remote) (rg-menu))
+     ((and big
+           rg
+           (not remote)) (consult-ripgrep initial))
+     ((and big
+           (not rg)
+           (not remote)) (consult-grep initial))
+     (t (consult-line initial)))))
 
- (unless (executable-find "rg")
-   (--evil-define-splits "ff" 'consult-line)
-   (--evil-define-splits "fa" 'consult-grep))
+(--evil-define-splits "ff" #'--consult-line-or-maybe-grep)
+(--evil-define-splits "ffs" #'(lambda ()
+                                (interactive)
+                                (--consult-line-or-maybe-grep
+                                 (thing-at-point 'symbol)))
+ (--evil-define-splits "fsf" "ffs"))
 
- (--evil-define-splits "pcf"  'consult-compile-error)
- (evil-ex-define-cmd "fo" 'consult-focus-lines)
+(when (executable-find "rg")
+ (--evil-define-splits "fa" #'consult-ripgrep)
+ (--evil-define-splits "fs" #'(lambda () (interactive)
+                                (consult-ripgrep nil (thing-at-point 'symbol)))))
 
- (advice-add 'repeat-complex-command :override #'consult-complex-command)
- (setq completion-in-region-function #'(lambda (&rest args)
-                                         (apply (if vertico-mode
-                                                    #'consult-completion-in-region
-                                                  #'completion--in-region)
-                                                args))))
+(unless (executable-find "rg")
+  (--evil-define-splits "ff" 'consult-line)
+  (--evil-define-splits "fa" 'consult-grep))
+
+(--evil-define-splits "pcf"  'consult-compile-error)
+(evil-ex-define-cmd "fo" 'consult-focus-lines)
+
+(advice-add 'repeat-complex-command :override #'consult-complex-command)
+(setq completion-in-region-function #'(lambda (&rest args)
+                                        (apply (if vertico-mode
+                                                   #'consult-completion-in-region
+                                                 #'completion--in-region)
+                                               args)))
 ;;   (when (executable-find "rg")
 ;;     (cl-defun --consult-ripgrep-single-file ()
 ;;       "Call `consult-ripgrep' for the current buffer (a single file).
