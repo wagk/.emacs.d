@@ -255,7 +255,8 @@
 (use-package corfu
   ;; normal tab-completion seems to beat this with how it does
   ;; incremental completions
-  :if (display-graphic-p)
+  :if (or (display-graphic-p)
+          (require 'tty-tip nil t))
   :demand t
   :after config-theme
   :custom
@@ -263,8 +264,13 @@
   (corfu-auto-delay 0.2)
   (corfu-auto-prefix 3)
   (corfu-cycle t)
-  (corfu-quit-no-match 'separator)
+  (corfu-on-exact-match 'insert)
   (corfu-quit-at-boundary nil)
+  (corfu-quit-no-match 'separator)
+  :config
+  (unless (display-graphic-p)
+    (tty-tip-mode))
+  (global-corfu-mode)
   :commands
   (corfu-mode
    global-corfu-mode)
@@ -275,6 +281,7 @@
   (corfu-current ((default . (:inverse-video t
                               :inherit sol-light-foreground))))
   (corfu-bar ((t . (:inherit region))))
+  (corfu-default ((t . (:inherit (sol-superlight-background sol-foreground)))))
   (corfu-border ((t . (:inherit corfu-default
                        :background unspecified))))
   (corfu-deprecated ((t . (:inherit shadow :strike-through nil)))))
