@@ -879,6 +879,9 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:foreground unspecified))))
   (eglot-semantic-declaration-face
    ((default . (:foreground unspecified))))
+  (eglot-semantic-documentation
+   ((default . (:extend t
+                :inherit font-lock-doc-face))))
   (eglot-semantic-enumMember-face
    ((default . (:inherit eglot-semantic-enum-face))))
   (eglot-semantic-defaultLibrary-face
