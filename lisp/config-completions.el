@@ -276,7 +276,9 @@
    global-corfu-mode)
   :general
   (corfu-map
-   "<return>" #'corfu-complete)
+   :states 'insert
+   "<return>" #'corfu-complete
+   "RET" #'corfu-complete)
   :custom-face
   (corfu-current ((default . (:inverse-video t
                               :inherit sol-light-foreground))))
