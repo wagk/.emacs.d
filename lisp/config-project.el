@@ -196,7 +196,8 @@
                                       (project-prompt-project-dir)))))
     (if (eq system-type 'windows-nt)
         (evil-ex-define-cmd "ps" #'project-shell)
-      (--evil-define-splits "ps" #'--multi-vterm-project))
+      (--evil-define-splits "ps" #'--multi-vterm-project)
+      (--evil-define-splits "ss" "ps"))
     (evil-ex-define-cmd "pc" #'--compile-command-completing-read)
     (evil-ex-define-cmd "pcd" #'--compile-command-delete)
     (with-eval-after-load 'refine

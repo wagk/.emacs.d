@@ -857,6 +857,7 @@
   (evil-ex-define-cmd "ccc" #'claude-code-send-command-with-context)
   (evil-ex-define-cmd "cce" #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "ccl" #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
+  ;; (evil-ex-define-cmd "ccr" #'claude-code-send-region)
   (evil-ex-define-cmd "ccr" #'(lambda () (interactive) (claude-code-send-region '(4))))
   (evil-ex-define-cmd "ce" #'claude-code-send-escape)
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
