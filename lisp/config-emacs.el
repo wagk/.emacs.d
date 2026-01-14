@@ -741,6 +741,18 @@ Returns a string, or nil if there is no path associated with the buffer."
   :config
   (global-eldoc-mode))
 
+(use-package eldoc-box
+  :if (or (display-graphic-p)
+          (require 'tty-tip nil t))
+  :after evil
+  :ensure (:host github :repo "casouri/eldoc-box" :branch "master")
+  :commands eldoc-box-help-at-point
+  :init
+  (setq evil-lookup-func #'eldoc-box-help-at-point)
+  :custom-face
+  (eldoc-box-body ((default . (:inherit sol-superlight-background))))
+  (eldoc-box-border ((t . (:inherit sol-superstrong-background)))))
+
 (use-package eglot-signature-eldoc-talkative
   :disabled t
   :ensure (:host codeberg :repo "mekeor/eglot-signature-eldoc-talkative")
@@ -900,6 +912,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :general
   (eglot-mode-map
    :states 'normal
+    "K" nil ;; unbind `eldoc-doc-buffer'
     "g r" nil  ;; unbind `xref-find-references'
     "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
     "g D" nil) ;; unbind `xref-find-definitions-other-window'
