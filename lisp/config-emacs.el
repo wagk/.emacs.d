@@ -956,7 +956,8 @@ Returns a string, or nil if there is no path associated with the buffer."
     (evil-set-command-property #'consult-eglot-symbols :jump t)
     (--evil-define-splits "lf" #'(lambda () (interactive)
                                    (let ((completion-ignore-case t))
-                                     (consult-eglot-symbols))))))
+                                     (consult-eglot-symbols))))
+    (--evil-define-splits "fl" "lf")))
 
 (use-package consult-eglot-embark
   :after (embark consult-eglot)
