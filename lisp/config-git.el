@@ -234,9 +234,9 @@ assume # starts a comment."
                 :inherit region))))
   (magit-section-highlight
    ((default . (:background unspecified
-                :bold t))
-    (((type nil)) . (:bold nil
-                     :inherit sol-superlight-background)))))
+                :bold t
+                :inherit sol-superlight-background))
+    (((type nil)) . (:bold nil)))))
 
 (use-package magit-log
   :ensure nil
@@ -594,7 +594,7 @@ assume # starts a comment."
 (use-package majutsu
   :after config-evil-helpers
   :ensure (:host github :repo "0WD0/majutsu" :branch "main")
-  :custom
+  :init
   (evil-ex-define-cmd "jj" #'majutsu))
 
 ;; (use-package jj-mode
