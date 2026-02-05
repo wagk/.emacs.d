@@ -87,6 +87,9 @@ The DWIM behaviour of this command is as follows:
   (:keymaps 'esc-map
    ":" nil ;; otherwise ESC : runs `eval-expression' instead of evil-ex
    "C-w" nil)
+  (:keymaps 'help-map
+   "g" nil  ;; unbind `describe-gnu-project'
+   "h" nil) ;; unbind `view-hello-file'
   :hook
   (prog-mode-hook . hs-minor-mode)
   (prog-mode-hook . show-paren-mode)
