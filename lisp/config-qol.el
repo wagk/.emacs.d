@@ -407,7 +407,9 @@
   ;;     (highlight-indent-guides-mode)))
   :hook
   ;; (prog-mode-hook . --maybe-highlight-indent-guides-mode))
-  (prog-mode-hook . highlight-indent-guides-mode))
+  (prog-mode-hook . highlight-indent-guides-mode)
+  (yaml-mode-hook . highlight-indent-guides-mode)
+  (yaml-ts-mode-hook . highlight-indent-guides-mode))
 
 (use-package fill-function-arguments
   :ensure (:host github :repo "davidshepherd7/fill-function-arguments")
