@@ -306,6 +306,7 @@
 (use-package persistent-scratch
   :hook
   (after-init-hook . persistent-scratch-setup-default)
+  (elpaca-after-init-hook . persistent-scratch-setup-default)
   :config
   (with-eval-after-load 'evil
     (general-define-key
