@@ -284,6 +284,9 @@
 
 (--set-default-face)
 
+(with-eval-after-load 'evil
+  (evil-set-cursor-color sol-blue))
+
 ;; Replaces the default arrows you see in the left and right fringe
 ;; with a nicer-looking bitmap. There's no really good place to put
 ;; this configuration (`fringe-indicator-alist' is a C variable), so
