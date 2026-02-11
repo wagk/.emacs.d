@@ -1941,6 +1941,12 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :config
   (winner-mode))
 
+(use-package xclip
+  :if (display-graphic-p)
+  :ensure (:host github :repo "emacs-straight/xclip" :branch "master")
+  :config
+  (xclip-mode))
+
 ;; When using the terminal, if it supports ssh, yank to clipboard directly. This somehow bypasses
 ;; ssh.
 ;; https://gist.github.com/aont/76b6060e592acf076dc3588d6a9afbf1
