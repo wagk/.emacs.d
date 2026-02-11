@@ -588,7 +588,6 @@ assume # starts a comment."
 ;; jj-specific packages
 
 (use-package vc-jj
-  :disabled t
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
 (use-package majutsu
