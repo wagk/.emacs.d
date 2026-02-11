@@ -9,7 +9,11 @@
   (vterm-mode-hook . with-editor-export-editor)
   (term-mode-hook . with-editor-export-editor)
   (shell-mode-hook . with-editor-export-editor)
-  (eshell-mode-hook . with-editor-export-editor))
+  (eshell-mode-hook . with-editor-export-editor)
+  :config
+  (with-eval-after-load 'evil-collection-with-editor
+    (evil-collection-with-editor-setup)))
+
   ;; (with-editor-post-finish-hook . delete-window))
 
 (use-package cond-let
