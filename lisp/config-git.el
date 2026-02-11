@@ -219,7 +219,7 @@ assume # starts a comment."
 
 (use-package magit-section
   :ensure nil
-  :after (magit config-theme)
+  :after (config-theme)
   :custom
   (magit-section-visibility-indicators '(("..." . t)))
   :custom-face
