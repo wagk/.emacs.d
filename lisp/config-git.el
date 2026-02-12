@@ -24,7 +24,6 @@
 (use-package magit
   :ensure (:host github :repo "magit/magit" :branch "main")
   :after (cond-let evil config-theme)
-  :defer t
   :commands (magit
              magit-status
              magit-pull
@@ -219,7 +218,7 @@ assume # starts a comment."
 
 (use-package magit-section
   :ensure nil
-  :after (config-theme)
+  :after (magit config-theme)
   :custom
   (magit-section-visibility-indicators '(("..." . t)))
   :custom-face
