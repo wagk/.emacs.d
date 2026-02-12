@@ -718,4 +718,7 @@ workgin copy and update the JJ op log after files have been modified:
   (add-hook 'after-save-hook 'jj-undirty))
 ;; (remove-hook 'after-save-hook 'jj-undirty)
 
+(with-eval-after-load 'project
+  (add-to-list 'project-vc-extra-root-markers ".jj"))
+
 (provide 'config-git)
