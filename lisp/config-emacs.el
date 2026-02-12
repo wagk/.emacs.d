@@ -790,9 +790,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-error ((default . (:foreground unspecified
                               :box nil
                               :italic nil
-                              :underline t))
+                              :underline t))))
                               ;; :inherit sol-superlight-background))
-                  (((type nil)) . (:underline nil))))
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
                                           :inverse-video nil
