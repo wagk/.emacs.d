@@ -185,6 +185,16 @@
     (evil-ex-define-cmd "psh" "pss"))
 
   (with-eval-after-load 'config-evil-helpers
+    (--evil-define-splits "fd" #'(lambda () (interactive)
+                                   (if (project-current) (project-find-file)
+                                     (command-execute #'find-file))))
+    (--evil-define-splits "fdn" #'(lambda () (interactive)
+                                    (if (project-current) (project-find-file)
+                                      (command-execute #'find-file))
+                                    (consult-goto-line)))
+    (--evil-define-splits "fdd" #'(lambda () (interactive)
+                                    (if (project-current) (project-find-dir)
+                                      (command-execute #'dired))))
     (--evil-define-splits "readme" #'--project-find-readme)
     (--evil-define-splits "pff" #'project-find-file)
     (--evil-define-splits "pd" #'project-dired)

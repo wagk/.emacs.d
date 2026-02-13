@@ -154,16 +154,6 @@
   ;; (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
 
   (--evil-define-splits "bb" "fb")
-  (--evil-define-splits "fd" #'(lambda () (interactive)
-                                 (if (project-current) (project-find-file)
-                                   (command-execute #'find-file))))
-  (--evil-define-splits "fdn" #'(lambda () (interactive)
-                                  (if (project-current) (project-find-file)
-                                    (command-execute #'find-file))
-                                  (consult-goto-line)))
-  (--evil-define-splits "fdd" #'(lambda () (interactive)
-                                  (if (project-current) (project-find-dir)
-                                    (command-execute #'dired))))
   (with-eval-after-load 'consult-todo
     ;; use `:pt' for project level todos
     (--evil-define-splits "ft" #'consult-todo))
