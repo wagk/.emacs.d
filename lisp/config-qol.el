@@ -741,15 +741,15 @@
   (eat-term-inside-emacs "true")
   (eat-enable-yank-to-terminal t)
   :init
-  (--evil-define-splits "term" #'eat)
-  (--evil-define-splits "ps" #'eat-project)
-  (--evil-define-splits "ss" "ps")
-  (--evil-define-splits "bacon"
-                        #'(lambda () (interactive)
-                            (when-let* ((project (project-current))
-                                        (eat-buffer-name (format "*bacon<%s>*"
-                                                                 (project-root project))))
-                              (eat "bacon")))))
+  (--evil-define-splits "term" #'eat))
+  ;; (--evil-define-splits "ps" #'eat-project)
+  ;; (--evil-define-splits "ss" "ps")
+  ;; (--evil-define-splits "bacon"
+  ;;                       #'(lambda () (interactive)
+  ;;                           (when-let* ((project (project-current))
+  ;;                                       (eat-buffer-name (format "*bacon<%s>*"
+  ;;                                                                (project-root project))))
+  ;;                             (eat "bacon")))))
 
 (use-package kubernetes
   :commands kubernetes-dispatch

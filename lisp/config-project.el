@@ -271,4 +271,43 @@
           (--completing-read "Jira ID: " matches
                            :require-match t))))))
 
+(use-package projectile
+  :ensure (:host github :repo "bbatsov/projectile" :branch "master")
+  :after (config-evil-helpers)
+  :config
+  (projectile-mode)
+
+  (evil-set-command-property #'projectile-find-file :jump t)
+  (evil-set-command-property #'projectile-dired :jump t)
+  (evil-set-command-property #'projectile-find-dir :jump t)
+  (evil-set-command-property #'projectile-switch-to-buffer :jump t)
+
+  (--evil-define-splits "fd" #'projectile-find-file)
+  (--evil-define-splits "fdd" #'projectile-find-dir)
+  (--evil-define-splits "fb" #'projectile-switch-to-buffer)
+  (--evil-define-splits "pd" #'projectile-dired)
+  (with-eval-after-load 'eat
+    (--evil-define-splits "ps" #'projectile-run-eat)
+    (--evil-define-splits "ss" "ps"))
+
+  (with-eval-after-load 'compile
+    (cl-defun --projectile-buffer-name-function (mode-name)
+      (concat "*" (downcase mode-name)
+              (if-let* ((name (projectile-project-name)))
+                  (concat "<" name ">"))
+              "*"))
+    (customize-set-variable 'compilation-buffer-name-function
+                            #'--projectile-buffer-name-function))
+
+  (cl-defun --projectile-compile-command-completing-read ()
+    (interactive)
+    (let ((command (--completing-read "Compile command: "
+                                      compile-history))
+          (default-directory (or (projectile-project-root)
+                                 default-directory)))
+      (add-to-history 'compile-history command)
+      (compile command)))
+  (evil-ex-define-cmd "pc" #'--projectile-compile-command-completing-read))
+
+
 (provide 'config-project)
