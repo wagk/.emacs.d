@@ -286,9 +286,9 @@
   (--evil-define-splits "fdd" #'projectile-find-dir)
   (--evil-define-splits "fb" #'projectile-switch-to-buffer)
   (--evil-define-splits "pd" #'projectile-dired)
-  (with-eval-after-load 'eat
-    (--evil-define-splits "ps" #'projectile-run-eat)
-    (--evil-define-splits "ss" "ps"))
+
+  (--evil-define-splits "ps" #'projectile-run-eat)
+  (--evil-define-splits "ss" "ps")
 
   (with-eval-after-load 'compile
     (cl-defun --projectile-buffer-name-function (mode-name)
