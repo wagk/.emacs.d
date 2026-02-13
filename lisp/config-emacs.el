@@ -10,6 +10,7 @@
   :demand t
   :ensure nil
   :custom
+  (read-process-output-max (* 4 1024 1024))
   (case-fold-search t)
   (create-lockfiles nil)
   (confirm-kill-emacs nil)
