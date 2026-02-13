@@ -287,7 +287,10 @@
   (--evil-define-splits "fb" #'projectile-switch-to-buffer)
   (--evil-define-splits "pd" #'projectile-dired)
 
-  (--evil-define-splits "ps" #'projectile-run-eat)
+  (--evil-define-splits "ps" #'(lambda () (interactive)
+                                 (if (projectile-project-root)
+                                     (projectile-run-eat)
+                                   (eat))))
   (--evil-define-splits "ss" "ps")
 
   (with-eval-after-load 'compile
