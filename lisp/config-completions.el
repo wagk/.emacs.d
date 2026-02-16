@@ -335,6 +335,7 @@
   :general
   (:states 'normal
    "g h" #'flash-treesitter) ;; see how this fits
+   ;; "g s" is bound by default
   :custom
   (flash-autojump nil)
   (flash-backdrop nil)
