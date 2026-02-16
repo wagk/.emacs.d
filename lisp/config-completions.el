@@ -154,9 +154,9 @@
   ;; (--evil-define-splits "fj" #'evil-collection-consult-jump-list))
 
   (--evil-define-splits "bb" "fb")
-  (with-eval-after-load 'consult-todo
-    ;; use `:pt' for project level todos
-    (--evil-define-splits "ft" #'consult-todo))
+  ;; (with-eval-after-load 'consult-todo
+  ;;   ;; use `:pt' for project level todos
+  ;;   (--evil-define-splits "ft" #'consult-todo))
   (evil-ex-define-cmd "mr"  'consult-recent-file)
   (evil-ex-define-cmd "mf"  'consult-recent-file)
   ;; (evil-ex-define-cmd "fn"  'consult-goto-line)
@@ -325,5 +325,29 @@
     (customize-set-value 'evil-complete-next-line-func
                          #'(lambda (_arg)
                              (cape-line t)))))
+
+(use-package flash
+  :ensure (:host github :repo "Prgebish/flash" :branch "main")
+  :after (evil config-theme)
+  :commands (flash-jump flash-treesitter)
+  :init
+  (evil-ex-define-cmd "f" #'flash-jump)
+  :general
+  (:states 'normal
+   "g h" #'flash-treesitter) ;; see how this fits
+  :custom
+  (flash-autojump nil)
+  (flash-backdrop nil)
+  (flash-multi-window t)
+  :config
+  (flash-evil-setup t)
+  :custom-face
+  (flash-match
+   ((default . (:inherit match))))
+  (flash-label
+   ((default . (:foreground ,sol-magenta
+                :background unspecified
+                :bold t
+                :inherit (sol-superlight-background))))))
 
 (provide 'config-completions)

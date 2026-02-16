@@ -372,17 +372,17 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
    "g C-x" #'evil-numbers/dec-at-pt-incremental
    "g -"   #'evil-numbers/dec-at-pt))
 
-(with-eval-after-load 'evil-integration
-  (with-eval-after-load 'general
-    (general-define-key
-     :states 'normal
-      "g /" #'evil-avy-goto-char-timer))
-  ;; (evil-ex-define-cmd "jc" #'evil-avy-goto-char-2)
-  ;; (evil-ex-define-cmd "fj" #'evil-avy-goto-char-timer)
-  ;; (evil-ex-define-cmd "fs" #'evil-avy-goto-char-timer)
-  (evil-ex-define-cmd "f" #'evil-avy-goto-char-timer))
-  ;; (evil-ex-define-cmd "f" #'evil-avy-goto-char))
-  ;; (evil-ex-define-cmd "js" #'evil-avy-goto-symbol-1))
+;; (with-eval-after-load 'evil-integration
+;;   (with-eval-after-load 'general
+;;     (general-define-key
+;;      :states 'normal
+;;       "g /" #'evil-avy-goto-char-timer)))
+;;   ;; (evil-ex-define-cmd "jc" #'evil-avy-goto-char-2)
+;;   ;; (evil-ex-define-cmd "fj" #'evil-avy-goto-char-timer)
+;;   ;; (evil-ex-define-cmd "fs" #'evil-avy-goto-char-timer)
+;;   ;; (evil-ex-define-cmd "f" #'evil-avy-goto-char-timer))
+;;   ;; (evil-ex-define-cmd "f" #'evil-avy-goto-char))
+;;   ;; (evil-ex-define-cmd "js" #'evil-avy-goto-symbol-1))
 
 (with-eval-after-load 'evil
   (require 'config-evil-helpers))
