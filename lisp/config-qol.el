@@ -737,6 +737,7 @@
 ;;   (eshell-load-hook . eat-eshell-mode)
 ;;   (eshell-load-hook . eat-eshell-visual-command-mode)
 ;;   :custom
+;;   (eat-term-scrollback-size nil)
 ;;   (eat-term-inside-emacs "true")
 ;;   (eat-enable-yank-to-terminal t)
 ;;   :init
