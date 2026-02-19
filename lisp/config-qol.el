@@ -845,11 +845,14 @@
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
   (claude-code-toggle-auto-select nil)
-  (claude-code-terminal-backend #'eat)
   (claude-code-display-window-fn
    ;; note this expects something `windowp' to be returned
    #'(lambda (buffer) (get-buffer-window
                        (switch-to-buffer buffer '((display-buffer-same-window))))))
+  :preface
+  (setq claude-code-terminal-backend (cond
+                                       ((featurep 'vterm) 'vterm)
+                                       ((featurep 'eat) 'eat)))
   :init
   ;; (defcustom claude-code-send-display-buffer t
   ;;   "When non-nil, display the Claude buffer after sending commands."
