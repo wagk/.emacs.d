@@ -292,11 +292,12 @@
   (evil-set-command-property #'projectile-find-dir :jump t)
   (evil-set-command-property #'projectile-switch-to-buffer :jump t)
 
-  (--evil-define-splits "fd" #'projectile-find-file)
+  (--evil-define-splits "fd"  #'projectile-find-file)
   (--evil-define-splits "fdd" #'projectile-find-dir)
-  (--evil-define-splits "fb" #'projectile-switch-to-buffer)
-  (--evil-define-splits "pd" #'projectile-dired)
+  (--evil-define-splits "fb"  #'projectile-switch-to-buffer)
+  (--evil-define-splits "pd"  #'projectile-dired)
 
+  (--evil-define-splits "pp" #'projectile-switch-project)
   (--evil-define-splits "ps" #'(lambda () (interactive)
                                  (if (projectile-project-root)
                                      (projectile-run-eat)
