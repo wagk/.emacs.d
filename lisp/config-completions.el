@@ -346,9 +346,9 @@
   (flash-match
    ((default . (:inherit match))))
   (flash-label
-   ((default . (:foreground ,sol-magenta
+   ((default . (:foreground unspecified
                 :background unspecified
                 :bold t
-                :inherit (sol-superlight-background))))))
+                :inherit (match sol-superlight-background sol-superstrong-foreground))))))
 
 (provide 'config-completions)
