@@ -94,8 +94,8 @@
 
   (evil-ex-define-cmd "gB"      'magit-branch)
   (evil-ex-define-cmd "gd[iff]" 'magit-diff)
-  (evil-ex-define-cmd "gb"      'magit-blame-addition)
-  (evil-ex-define-cmd "blame"   'magit-blame-addition)
+  ;; (evil-ex-define-cmd "gb"      'magit-blame-addition)
+  ;; (evil-ex-define-cmd "blame"   'magit-blame-addition)
   (evil-ex-define-cmd "gblame"  'magit-blame)
   (evil-ex-define-cmd "gc"      'magit-commit)
   (evil-ex-define-cmd "git"     'ex-magit-cli)
