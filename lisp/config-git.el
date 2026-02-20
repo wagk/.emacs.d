@@ -597,8 +597,23 @@ assume # starts a comment."
 (use-package majutsu
   :after config-evil-helpers
   :ensure (:host github :repo "0WD0/majutsu" :branch "main")
+  :commands (majutsu majutsu-annotate-addition)
+  :general
+  (majutsu-annotate-read-only-mode-map
+   :states 'normal
+   "RET" #'majutsu-annotate-show-commit)
+  :custom-face
+  (majutsu-annotate-highlight
+   ((default . (:foreground unspecified
+                :background unspecified
+                :inherit sol-superlight-background))))
   :init
-  (evil-ex-define-cmd "jj" #'majutsu))
+  (evil-ex-define-cmd "jj" #'majutsu)
+  (evil-ex-define-cmd "blame" #'majutsu-annotate-addition)
+  :config
+  ;; majutsu is pretty much a ripoff of magit, so much so that it
+  ;; currently still uses magit faces
+  (require 'magit-section nil t))
 
 ;; (use-package jj-mode
 ;;   :after evil
