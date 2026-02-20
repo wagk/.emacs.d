@@ -5,6 +5,7 @@
 (require 'config-project) ;; jira stuff
 
 (use-package with-editor
+  :demand t
   :hook
   (vterm-mode-hook . with-editor-export-editor)
   (term-mode-hook . with-editor-export-editor)
