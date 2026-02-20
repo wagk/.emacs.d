@@ -914,9 +914,9 @@
   :ensure (:host github :repo "stevemolitor/monet" :branch "main")
   :after claude-code
   :custom
-  ;; (monet-diff-tool nil) ;; disable diffing
-  (monet-diff-tool #'monet-ediff-tool)
-  (monet-diff-cleanup-tool #'monet-ediff-cleanup-tool)
+  (monet-diff-tool nil) ;; disable diffing; the random popups are very annoying
+  ;; (monet-diff-tool #'monet-ediff-tool)
+  ;; (monet-diff-cleanup-tool #'monet-ediff-cleanup-tool)
   :hook
   (claude-code-process-environment-functions . monet-start-server-function))
 
