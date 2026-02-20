@@ -1378,6 +1378,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (compilation-ask-about-save nil)
   (compilation-max-output-line-length nil)
   (compilation-always-kill t)
+  (compilation-environment '("INSIDE_EMACS='true'"
+                             "NEXTEST_SHOW_PROGRESS=counter"))
   (compile-command "" "Set the default to nothing")
   :custom-face
   (compilation-mode-line-run
