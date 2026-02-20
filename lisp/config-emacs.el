@@ -1952,24 +1952,23 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
 ;; When using the terminal, if it supports ssh, yank to clipboard directly. This somehow bypasses
 ;; ssh.
 ;; https://gist.github.com/aont/76b6060e592acf076dc3588d6a9afbf1
-(unless (display-graphic-p)
+(defun --copy-to-osc52 (text)
+  "Send TEXT to the system clipboard via OSC52."
   (require 'dash nil t)
-
-  (defun --copy-to-osc52 (text)
-    "Send TEXT to the system clipboard via OSC52."
+  (unless (display-graphic-p)
     (--> text
          (string-trim it)
          (encode-coding-string it 'utf-8)
          (base64-encode-string it t)
          (concat "\e]52;c;" it "\a")
-         (send-string-to-terminal it)))
+         (send-string-to-terminal it))))
  
-  (defun --osc52-copy-last-kill ()
-    "Copy last killed text via OSC52."
-    (when kill-ring (--copy-to-osc52 (car kill-ring))))
+(defun --osc52-copy-last-kill ()
+  "Copy last killed text via OSC52."
+  (when kill-ring (--copy-to-osc52 (car kill-ring))))
 
-  ;; Hook into the standard kill commands
-  (define-advice kill-new (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
-  (define-advice kill-append (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill)))
+;; Hook into the standard kill commands
+(define-advice kill-new (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
+(define-advice kill-append (:after (&rest _) --osc52-enable) (--osc52-copy-last-kill))
 
 (provide 'config-emacs)
