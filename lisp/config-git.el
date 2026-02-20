@@ -596,13 +596,17 @@ assume # starts a comment."
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
 (use-package majutsu
-  :after config-evil-helpers
+  ;; majutsu is pretty much a ripoff of magit, so much so that it
+  ;; currently still uses magit faces
+  :after (magit config-evil-helpers)
   :ensure (:host github :repo "0WD0/majutsu" :branch "main")
   :commands (majutsu majutsu-annotate-addition)
   :general
   (majutsu-annotate-read-only-mode-map
    :states 'normal
-   "RET" #'majutsu-annotate-show-commit)
+   "RET" #'majutsu-annotate-show-commit
+   "q"   #'majutsu-annotate-quit
+   "b"   #'majutsu-annotate-addition)
   :custom-face
   (majutsu-annotate-highlight
    ((default . (:foreground unspecified
@@ -610,11 +614,7 @@ assume # starts a comment."
                 :inherit sol-superlight-background))))
   :init
   (evil-ex-define-cmd "jj" #'majutsu)
-  (evil-ex-define-cmd "blame" #'majutsu-annotate-addition)
-  :config
-  ;; majutsu is pretty much a ripoff of magit, so much so that it
-  ;; currently still uses magit faces
-  (require 'magit-section nil t))
+  (evil-ex-define-cmd "blame" #'majutsu-annotate-addition))
 
 ;; (use-package jj-mode
 ;;   :after evil
