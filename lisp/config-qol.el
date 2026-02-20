@@ -843,21 +843,36 @@
 
 (use-package claude-code
   :if (executable-find "claude")
-  :after evil
+  :after config-evil-helpers
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
   (claude-code-toggle-auto-select nil)
   (claude-code-terminal-backend #'vterm)
+  (claude-code-display-window-fn
+   ;; note this expects something `windowp' to be returned
+   #'(lambda (buffer) (get-buffer-window
+                       (switch-to-buffer buffer '((display-buffer-same-window))))))
   :init
   ;; (defcustom claude-code-send-display-buffer t
   ;;   "When non-nil, display the Claude buffer after sending commands."
   ;;   :type 'boolean
   ;;   :group 'claude-code)
 
+  (define-advice claude-code-switch-to-buffer (:override (&optional arg) --replace-pop-to-buffer)
+    "`claude-code-switch-to-buffer' hardcodes `pop-to-buffer', which we very much do not want."
+    (interactive "P")
+    (if arg
+        ;; With prefix arg, show all Claude instances
+        (claude-code--switch-to-all-instances-helper)
+      ;; Without prefix arg, use normal behavior
+      (if-let ((claude-code-buffer (claude-code--get-or-prompt-for-buffer)))
+          (funcall claude-code-display-window-fn claude-code-buffer)
+        (claude-code--show-not-running-message))))
+
   (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display)
-    "Suppress display-buffer when `claude-code-send-display-buffer' is nil."
-    (cl-letf (((symbol-function 'display-buffer) #'ignore))
-      (funcall orig-fn cmd)))
+        "Suppress display-buffer when `claude-code-send-display-buffer' is nil."
+        (cl-letf (((symbol-function 'display-buffer) #'ignore)))
+      (funcall orig-fn cmd))
 
   ;; ;; implement this command to:
   ;; ;; (e.g: if I bind the command `--claude-send' to `:cc', then:)
@@ -881,7 +896,7 @@
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
   (evil-ex-define-cmd "clc"      #'claude-code)
-  (evil-ex-define-cmd "clb"      #'claude-code-switch-to-buffer)
+  (--evil-define-splits "clb"      #'claude-code-switch-to-buffer)
   (evil-ex-define-cmd "ct"       #'claude-code-toggle))
 ;; handle `with-editor-export-editor' so that the claude buffer
 ;; isn't polluted
