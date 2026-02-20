@@ -329,7 +329,6 @@
 (use-package flash
   :ensure (:host github :repo "Prgebish/flash" :branch "main")
   :after (evil config-theme)
-  :commands (flash-jump flash-treesitter)
   :init
   (evil-ex-define-cmd "f" #'flash-jump)
   :general
@@ -342,6 +341,7 @@
   (flash-multi-window t)
   :config
   (flash-evil-setup t)
+  (flash-isearch-mode)
   :custom-face
   (flash-match
    ((default . (:inherit match))))
