@@ -284,6 +284,13 @@
 
 (--set-default-face)
 
+(defun --set-background (mode)
+  "Helper function to toggle between 'light and 'dark"
+  (setq frame-background-mode mode)
+  (dolist (frame (frame-list))
+    (frame-set-background-mode frame)
+    (face-spec-recalc 'default frame)))
+
 (with-eval-after-load 'evil
   (evil-set-cursor-color sol-blue))
 
