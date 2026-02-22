@@ -510,9 +510,7 @@
      :keymaps 'project-prefix-map
      "s" '--multi-vterm-project) ;; overrides `project-shell'
     :init
-    (--evil-define-splits "term" #'(lambda () (interactive)
-                                     (let ((default-directory "~"))
-                                       (multi-vterm))))
+    (--evil-define-splits "term" #'multi-vterm)
     (cl-defun --multi-vterm-project ()
       (interactive)
       (require 'multi-vterm)
