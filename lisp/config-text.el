@@ -386,6 +386,7 @@
                 (evil-textobj-tree-sitter-goto-textobj "function.outer" t)))))
 
 (use-package treesit-auto
+  :disabled t
   :after treesit
   :custom
   (treesit-auto-install nil)
