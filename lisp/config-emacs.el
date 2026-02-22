@@ -10,6 +10,8 @@
   :demand t
   :ensure nil
   :custom
+  (process-connection-type (if (eq system-type 'darwin)
+                             nil t))
   (read-process-output-max (* 4 1024 1024))
   (case-fold-search t)
   (create-lockfiles nil)
