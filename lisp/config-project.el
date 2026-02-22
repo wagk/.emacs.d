@@ -299,9 +299,17 @@
 
   (--evil-define-splits "pp" #'projectile-switch-project)
   (--evil-define-splits "ps" #'(lambda () (interactive)
-                                 (if (projectile-project-root)
-                                     (projectile-run-eat)
-                                   (eat))))
+                                  (cond
+                                   ((featurep 'vterm)
+                                    (if (projectile-project-root)
+                                        (projectile-run-vterm)
+                                      (if (featurep 'multi-vterm)
+                                          (multi-vterm)
+                                        (vterm))))
+                                   ((featurep 'eat)
+                                    (if (projectile-project-root)
+                                        (projectile-run-eat)
+                                      (eat))))))
   (--evil-define-splits "ss" "ps")
 
   (with-eval-after-load 'compile

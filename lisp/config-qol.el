@@ -514,11 +514,11 @@
     (cl-defun --multi-vterm-project ()
       (interactive)
       (require 'multi-vterm)
+      (when-let* ((is-project (or (and (featurep 'projectile)
+                                       (projectile-project-root))))))
       (cl-letf (((symbol-function 'switch-to-buffer-other-window)
                  #'switch-to-buffer))
-        (command-execute #'multi-vterm-project)))
-    (--evil-define-splits "ps" #'--multi-vterm-project)
-    (--evil-define-splits "ss" "ps")))
+        (command-execute #'multi-vterm-project)))))
 
 (use-package dwim-shell-command
   :disabled t ;; find a use for this eventually... maybe
