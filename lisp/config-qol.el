@@ -452,77 +452,77 @@
 (use-package svg-tag-mode
   :after svg-lib)
 
-;; ;; https://github.com/akermu/emacs-libvterm
-;; ;;
-;; ;; Ensure that `libtool` is installed. On Ubuntu this can be done via
-;; ;; `libtool-bin`.
-;; (unless (eq system-type 'windows-nt)
-;;   (use-package vterm
-;;     :if (not (eq system-type 'windows-nt))
-;;     :after (evil config-evil-helpers)
-;;     :preface
-;;     (setq vterm-always-compile-module t)
-;;     :custom
-;;     (vterm-environment '("INSIDE_EMACS=true"))
-;;     (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
-;;     (vterm-always-compile-module t)
-;;     :config
-;;     ;; helper function to set up bacon
-;;     (defun --launch-terminal-application-in-project (program &optional display-name)
-;;       (interactive)
-;;       (if-let* ((project (project-current))
-;;                 (project-root (project-root project))
-;;                 (project-name (file-name-nondirectory (directory-file-name project-root)))
-;;                 (buffer-name (format "*vterm - %s - %s*" project-name (if display-name display-name program))))
-;;           (cond
-;;            ;; ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
-;;            ;;  (message "Project has no Cargo.toml"))
-;;            ((get-buffer buffer-name) (switch-to-buffer buffer-name))
-;;            (t (let ((default-directory project-root))
-;;                 (vterm buffer-name)
-;;                 (switch-to-buffer buffer-name)
-;;                 (vterm-send-string program)
-;;                 (vterm-send-return))))
-;;         (message "Not inside a project")))
-;;     (when (executable-find "bacon")
-;;       (--evil-define-splits "bacon" #'(lambda ()
-;;                                         (interactive)
-;;                                         (--launch-terminal-application-in-project "bacon"))))
-;;     (when (executable-find "aider")
-;;       (--evil-define-splits "aider" #'(lambda ()
-;;                                         (interactive)
-;;                                         (--launch-terminal-application-in-project "aider"))))
-;;     (with-eval-after-load 'with-editor
-;;       (add-hook 'vterm-mode-hook #'with-editor-export-editor))
-;;     (with-eval-after-load 'undo-tree
-;;       (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
-;;     (--evil-define-splits "term" #'(lambda () (interactive)
-;;                                      (let ((default-directory "~"))
-;;                                        (vterm)))))
+;; https://github.com/akermu/emacs-libvterm
+;;
+;; Ensure that `libtool` is installed. On Ubuntu this can be done via
+;; `libtool-bin`.
+(unless (eq system-type 'windows-nt)
+  (use-package vterm
+    :if (not (eq system-type 'windows-nt))
+    :after (evil config-evil-helpers)
+    :preface
+    (setq vterm-always-compile-module t)
+    :custom
+    (vterm-environment '("INSIDE_EMACS=true"))
+    (vterm-max-scrollback 100000 "maximum allowed without editing source file.")
+    (vterm-always-compile-module t)
+    :config
+    ;; helper function to set up bacon
+    (defun --launch-terminal-application-in-project (program &optional display-name)
+      (interactive)
+      (if-let* ((project (project-current))
+                (project-root (project-root project))
+                (project-name (file-name-nondirectory (directory-file-name project-root)))
+                (buffer-name (format "*vterm - %s - %s*" project-name (if display-name display-name program))))
+          (cond
+           ;; ((not (file-exists-p (expand-file-name "Cargo.toml" project-root)))
+           ;;  (message "Project has no Cargo.toml"))
+           ((get-buffer buffer-name) (switch-to-buffer buffer-name))
+           (t (let ((default-directory project-root))
+                (vterm buffer-name)
+                (switch-to-buffer buffer-name)
+                (vterm-send-string program)
+                (vterm-send-return))))
+        (message "Not inside a project")))
+    (when (executable-find "bacon")
+      (--evil-define-splits "bacon" #'(lambda ()
+                                        (interactive)
+                                        (--launch-terminal-application-in-project "bacon"))))
+    (when (executable-find "aider")
+      (--evil-define-splits "aider" #'(lambda ()
+                                        (interactive)
+                                        (--launch-terminal-application-in-project "aider"))))
+    (with-eval-after-load 'with-editor
+      (add-hook 'vterm-mode-hook #'with-editor-export-editor))
+    (with-eval-after-load 'undo-tree
+      (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
+    (--evil-define-splits "term" #'(lambda () (interactive)
+                                     (let ((default-directory "~"))
+                                       (vterm)))))
 
-;;   (use-package multi-vterm
-;;     :if (not (eq system-type 'windows-nt))
-;;     :after (vterm evil config-evil)
-;;     :preface
-;;     (setq vterm-always-compile-module t)
-;;     :custom
-;;     (multi-vterm-buffer-name "vterm")
-;;     :general
-;;     (general-define-key
-;;      :keymaps 'project-prefix-map
-;;      "s" '--multi-vterm-project) ;; overrides `project-shell'
-;;     :init
-;;     (--evil-define-splits "term" #'(lambda () (interactive)
-;;                                      (let ((default-directory "~"))
-;;                                        (multi-vterm))))
-;;     (cl-defun --multi-vterm-project ()
-;;       (interactive)
-;;       (require 'multi-vterm)
-;;       (cl-letf (((symbol-function 'switch-to-buffer-other-window)
-;;                  #'switch-to-buffer))
-;;         (command-execute #'multi-vterm-project)))
-;;     (--evil-define-splits "ps" #'--multi-vterm-project)
-;;     (--evil-define-splits "ss" "ps")))
+  (use-package multi-vterm
+    :if (not (eq system-type 'windows-nt))
+    :after (vterm evil config-evil)
+    :preface
+    (setq vterm-always-compile-module t)
+    :custom
+    (multi-vterm-buffer-name "vterm")
+    :general
+    (general-define-key
+     :keymaps 'project-prefix-map
+     "s" '--multi-vterm-project) ;; overrides `project-shell'
+    :init
+    (--evil-define-splits "term" #'(lambda () (interactive)
+                                     (let ((default-directory "~"))
+                                       (multi-vterm))))
+    (cl-defun --multi-vterm-project ()
+      (interactive)
+      (require 'multi-vterm)
+      (cl-letf (((symbol-function 'switch-to-buffer-other-window)
+                 #'switch-to-buffer))
+        (command-execute #'multi-vterm-project)))
+    (--evil-define-splits "ps" #'--multi-vterm-project)
+    (--evil-define-splits "ss" "ps")))
 
 (use-package dwim-shell-command
   :disabled t ;; find a use for this eventually... maybe
@@ -724,35 +724,35 @@
   (evil-ex-define-cmd "restart" 'restart-emacs)
   (evil-ex-define-cmd "restarttest" 'restart-emacs-start-new-emacs))
 
-;; currently just for claude
-(use-package eat
-  :if (not (eq system-type 'windows-nt))
-  :after (config-evil-helpers)
-  :ensure (:type git
-           :host github
-           :repo "emacsmirror/eat"
-           :files ("*.el" ("term" "term/*.el") "*.texi"
-                   "*.ti" ("terminfo/e" "terminfo/e/*")
-                   ("terminfo/65" "terminfo/65/*")
-                   ("integration" "integration/*")
-                   (:exclude ".dir-locals.el" "*-tests.el")))
-  :commands (eat eat-project)
-  :hook
-  (eshell-load-hook . eat-eshell-mode)
-  (eshell-load-hook . eat-eshell-visual-command-mode)
-  :custom
-  (eat-term-inside-emacs "true")
-  (eat-enable-yank-to-terminal t)
-  :init
-  (--evil-define-splits "term" #'eat)
-  (--evil-define-splits "ps" #'eat-project)
-  (--evil-define-splits "ss" "ps"))
-  ;; (--evil-define-splits "bacon"
-  ;;                       #'(lambda () (interactive)
-  ;;                           (when-let* ((project (project-current))
-  ;;                                       (eat-buffer-name (format "*bacon<%s>*"
-  ;;                                                                (project-root project))))
-  ;;                             (eat "bacon")))))
+;; ;; currently just for claude
+;; (use-package eat
+;;   :if (not (eq system-type 'windows-nt))
+;;   :after (config-evil-helpers)
+;;   :ensure (:type git
+;;            :host github
+;;            :repo "emacsmirror/eat"
+;;            :files ("*.el" ("term" "term/*.el") "*.texi"
+;;                    "*.ti" ("terminfo/e" "terminfo/e/*")
+;;                    ("terminfo/65" "terminfo/65/*")
+;;                    ("integration" "integration/*")
+;;                    (:exclude ".dir-locals.el" "*-tests.el")))
+;;   :commands (eat eat-project)
+;;   :hook
+;;   (eshell-load-hook . eat-eshell-mode)
+;;   (eshell-load-hook . eat-eshell-visual-command-mode)
+;;   :custom
+;;   (eat-term-inside-emacs "true")
+;;   (eat-enable-yank-to-terminal t)
+;;   :init
+;;   (--evil-define-splits "term" #'eat)
+;;   (--evil-define-splits "ps" #'eat-project)
+;;   (--evil-define-splits "ss" "ps"))
+;;   ;; (--evil-define-splits "bacon"
+;;   ;;                       #'(lambda () (interactive)
+;;   ;;                           (when-let* ((project (project-current))
+;;   ;;                                       (eat-buffer-name (format "*bacon<%s>*"
+;;   ;;                                                                (project-root project))))
+;;   ;;                             (eat "bacon")))))
 
 (use-package kubernetes
   :commands kubernetes-dispatch
