@@ -496,9 +496,7 @@
       (add-hook 'vterm-mode-hook #'with-editor-export-editor))
     (with-eval-after-load 'undo-tree
       (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
-    (--evil-define-splits "term" #'(lambda () (interactive)
-                                     (let ((default-directory "~"))
-                                       (vterm)))))
+    (--evil-define-splits "term" #'vterm))
 
   (use-package multi-vterm
     :if (not (eq system-type 'windows-nt))
