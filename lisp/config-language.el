@@ -163,8 +163,13 @@ Lisp function does not specify a special indentation."
 ;; refer to eglot for rust-analyzer config
 (use-package rust-ts-mode
   :demand t
-  :if (not (eq system-type 'windows-nt))
+  ;; :if (not (eq system-type 'windows-nt))
+  :if (and (not (eq system-type 'windows-nt))
+           (featurep 'treesit)
+           (treesit-language-available-p 'rust))
   :ensure nil
+  :preface
+  (add-to-list 'major-mode-remap-alist '(rust-mode . rust-ts-mode))
   :general
   (:keymaps 'rust-ts-mode-map
    :states 'insert
