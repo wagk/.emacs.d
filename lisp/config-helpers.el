@@ -78,13 +78,13 @@ Finally, concatenate the results."
     "<f5>" #'(lambda () (interactive)
                (--make-iso-8601-timestamp nil))
     "S-<f5>" #'(lambda () (interactive)
-                 (--make-iso-8601-timestamp t))
-   (general-define-key
-    :states '(normal)
-    "gb" #'(lambda () (interactive)
-             (--make-iso-8601-timestamp nil))
-    "gB" #'(lambda () (interactive)
-             (--make-iso-8601-timestamp t)))))
+                 (--make-iso-8601-timestamp t)))
+  (general-define-key
+   :states '(normal)
+   "gb" #'(lambda () (interactive)
+            (--make-iso-8601-timestamp nil))
+   "gB" #'(lambda () (interactive)
+            (--make-iso-8601-timestamp t))))
 
 
 (provide 'config-helpers)

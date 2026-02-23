@@ -303,6 +303,7 @@ The DWIM behaviour of this command is as follows:
   :ensure nil
   :custom
   (display-time-format "%F %a %H:%M %z")
+  (display-time-24hr-format t)
   :config
   ;; remove the `load' entry, which displays system load.
   (setq display-time-string-forms (delq 'load display-time-string-forms))
@@ -578,13 +579,6 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package dired
   :ensure nil
   :after (config-theme evil)
-  :general
-  (dired-mode-map
-   :states 'normal
-    ;; copy absolute filepath instead of just the filename
-    "Y" #'(lambda () (interactive)
-            (dired-copy-filename-as-kill 0))
-    "C-r" #'dired-kill-subdir)
   :hook
   (dired-mode-hook . hl-line-mode)
   (dired-mode-hook . dired-async-mode)
@@ -613,7 +607,8 @@ Returns a string, or nil if there is no path associated with the buffer."
    "-" 'dired-up-directory
    "d" 'dired-create-directory
    "Y" #'(lambda () (interactive)
-           (dired-copy-filename-as-kill 0)))
+           (dired-copy-filename-as-kill 0))
+   "C-r" #'dired-kill-subdir)
   (dired-mode-map
    :states 'normal
    :prefix my-default-evil-leader-key
@@ -1210,11 +1205,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom
   (calendar-week-start-day 1 "monday"))
 
-(use-package time
-  :ensure nil
-  :custom
-  (display-time-24hr-format t))
-
 (use-package tab-bar
   :ensure nil
   :after (general evil config-theme)
@@ -1508,9 +1498,6 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package shell
   :ensure nil
   :commands shell
-  :custom
-  (comint-scroll-to-bottom-on-input t)
-  (comint-prompt-read-only t)
   :config
   (with-eval-after-load 'evil
     (general-define-key

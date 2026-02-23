@@ -69,7 +69,6 @@
    t "Try org-appear")
   (org-hide-emphasis-markers t "Try org-appear")
   (org-tags-sort-function 'string-collate-lessp)
-  ;; (org-log-done 'time)
   (org-log-done 'time)
   (org-log-into-drawer t)
   (org-log-note-clock-out
