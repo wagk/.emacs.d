@@ -720,36 +720,36 @@
   (evil-ex-define-cmd "restart" 'restart-emacs)
   (evil-ex-define-cmd "restarttest" 'restart-emacs-start-new-emacs))
 
-;; ;; currently just for claude
-;; (use-package eat
-;;   :if (not (eq system-type 'windows-nt))
-;;   :after (config-evil-helpers)
-;;   :ensure (:type git
-;;            :host github
-;;            :repo "emacsmirror/eat"
-;;            :files ("*.el" ("term" "term/*.el") "*.texi"
-;;                    "*.ti" ("terminfo/e" "terminfo/e/*")
-;;                    ("terminfo/65" "terminfo/65/*")
-;;                    ("integration" "integration/*")
-;;                    (:exclude ".dir-locals.el" "*-tests.el")))
-;;   :commands (eat eat-project)
-;;   :hook
-;;   (eshell-load-hook . eat-eshell-mode)
-;;   (eshell-load-hook . eat-eshell-visual-command-mode)
-;;   :custom
-;;   (eat-term-scrollback-size nil)
-;;   (eat-term-inside-emacs "true")
-;;   (eat-enable-yank-to-terminal t)
-;;   :init
-;;   (--evil-define-splits "term" #'eat)
-;;   (--evil-define-splits "ps" #'eat-project)
-;;   (--evil-define-splits "ss" "ps"))
-;;   ;; (--evil-define-splits "bacon"
-;;   ;;                       #'(lambda () (interactive)
-;;   ;;                           (when-let* ((project (project-current))
-;;   ;;                                       (eat-buffer-name (format "*bacon<%s>*"
-;;   ;;                                                                (project-root project))))
-;;   ;;                             (eat "bacon")))))
+;; currently just for claude
+(use-package eat
+  :if (not (eq system-type 'windows-nt))
+  :after (config-evil-helpers)
+  :ensure (:type git
+           :host github
+           :repo "emacsmirror/eat"
+           :files ("*.el" ("term" "term/*.el") "*.texi"
+                   "*.ti" ("terminfo/e" "terminfo/e/*")
+                   ("terminfo/65" "terminfo/65/*")
+                   ("integration" "integration/*")
+                   (:exclude ".dir-locals.el" "*-tests.el")))
+  :commands (eat eat-project)
+  :hook
+  (eshell-load-hook . eat-eshell-mode)
+  (eshell-load-hook . eat-eshell-visual-command-mode)
+  :custom
+  (eat-term-scrollback-size nil)
+  (eat-term-inside-emacs "true")
+  (eat-enable-yank-to-terminal t)
+  :init
+  (--evil-define-splits "term" #'eat)
+  (--evil-define-splits "ps" #'eat-project)
+  (--evil-define-splits "ss" "ps"))
+  ;; (--evil-define-splits "bacon"
+  ;;                       #'(lambda () (interactive)
+  ;;                           (when-let* ((project (project-current))
+  ;;                                       (eat-buffer-name (format "*bacon<%s>*"
+  ;;                                                                (project-root project))))
+  ;;                             (eat "bacon")))))
 
 (use-package kubernetes
   :commands kubernetes-dispatch
@@ -844,15 +844,12 @@
   :after config-evil-helpers
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
+  (claude-code-terminal-backend 'eat)
   (claude-code-toggle-auto-select nil)
   (claude-code-display-window-fn
    ;; note this expects something `windowp' to be returned
    #'(lambda (buffer) (get-buffer-window
                        (switch-to-buffer buffer '((display-buffer-same-window))))))
-  :preface
-  (setq claude-code-terminal-backend (cond
-                                       ((featurep 'vterm) 'vterm)
-                                       ((featurep 'eat) 'eat)))
   :init
   ;; (defcustom claude-code-send-display-buffer t
   ;;   "When non-nil, display the Claude buffer after sending commands."
@@ -896,7 +893,7 @@
   (evil-ex-define-cmd "ce"       #'claude-code-send-escape)
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
-  (evil-ex-define-cmd "clc"      #'claude-code)
+  (--evil-define-splits "clc"      #'claude-code)
   (--evil-define-splits "clb"      #'claude-code-switch-to-buffer)
   (evil-ex-define-cmd "ct"       #'claude-code-toggle))
 ;; handle `with-editor-export-editor' so that the claude buffer
