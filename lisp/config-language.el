@@ -169,7 +169,9 @@ Lisp function does not specify a special indentation."
            (treesit-language-available-p 'rust))
   :ensure nil
   :preface
-  (add-to-list 'major-mode-remap-alist '(rust-mode . rust-ts-mode))
+  (if (treesit-language-available-p 'rust)
+      (add-to-list 'major-mode-remap-alist '(rust-mode . rust-ts-mode))
+    (message "rust-ts-mode: tree-sitter module for rust not available"))
   :general
   (:keymaps 'rust-ts-mode-map
    :states 'insert
