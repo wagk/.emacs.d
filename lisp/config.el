@@ -44,7 +44,8 @@
   (dired user-lisp-dir))
 
 (defgroup personal nil
-  "A list of personal configuration variables.")
+  "A list of personal configuration variables."
+  :group 'emacs)
 
 ;; (setq initial-scratch-message
 ;;       (concat "> Programmers are not to be measured by their ingenuity and their\n"

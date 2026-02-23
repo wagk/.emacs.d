@@ -285,7 +285,7 @@
 (--set-default-face)
 
 (defun --set-background (mode)
-  "Helper function to toggle between 'light and 'dark"
+  "Helper function to toggle between `light' and `dark'."
   (setq frame-background-mode mode)
   (dolist (frame (frame-list))
     (frame-set-background-mode frame)

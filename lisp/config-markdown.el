@@ -198,7 +198,8 @@
    "M-l" 'markdown-demote))
 
 (defgroup config-markdown nil
-  "Personal Markdown hacks")
+  "Personal Markdown hacks"
+  :group 'personal)
 
 (defcustom config-markdown-directories nil
   "Location of Markdown directories."
@@ -218,7 +219,7 @@
   (rx bol
       (group-n 1 (one-or-more "#"))
       (one-or-more whitespace)
-      (group-n 2 (one-or-more any))
+      (group-n 2 (one-or-more anychar))
       (zero-or-more whitespace)
       eol)
   "Matches the markdown header I use (the ones that start with \"#\").
@@ -438,7 +439,7 @@ STYLE can be either `:append' or `:prepend'"
        ('nil (goto-char (point-max)))
        (_point (beginning-of-line)
                (newline-and-indent)
-               (previous-line))))))
+               (forward-line -1))))))
 
 (cl-defun config-markdown--level-of-heading-at-point ()
   "Returns the level of the header.
@@ -586,7 +587,7 @@ Returns nil if it belongs to no vault."
       ("i i" "Insert link to file" config-markdown-insert-link-to-vault-file)
       ("i d" "Insert datetree entry in file"
        (lambda () (interactive)
-         (end-of-buffer)
+         (goto-char (point-max))
          (insert (markdown-datetree-template-heading))
          (insert (format-time-string
                   (concat "\n" config-markdown-time-capture-format-string "\n")))
@@ -689,7 +690,7 @@ Returns nil if it belongs to no vault."
 (with-eval-after-load 'config-evil-helpers
   (--evil-define-splits "nn" #'(lambda () (interactive)
                                  (require 'transient)
-                                 (--my-markdown-do)))
+                                 (call-interactively #'--my-markdown-do)))
   (--evil-define-splits "nf" #'(lambda () (interactive)
                                  (config-markdown-find-file
                                   config-markdown-active-vault)))

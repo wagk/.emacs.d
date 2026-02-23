@@ -36,6 +36,10 @@ mouse-1: Enable lexical-binding mode"
 ;; https://github.com/Fuco1/.emacs.d/blob/af82072196564fa57726bdbabf97f1d35c43b7f7/site-lisp/redef.el#L20-L94+
 
 (with-eval-after-load "lisp-mode"
+  ;; Forward declaration: this variable is bound dynamically by
+  ;; `calculate-lisp-indent' before it calls `lisp-indent-function'.
+  ;; The declaration silences the byte-compiler without affecting runtime.
+  (defvar calculate-lisp-indent-last-sexp)
   (defun lisp-indent-function (indent-point state)
     "This function is the normal value of the variable `lisp-indent-function'.
 The function `calculate-lisp-indent' calls this to determine
@@ -303,6 +307,10 @@ Lisp function does not specify a special indentation."
     (add-to-list 'c-default-style `(,mode . "k&r")))
 
   (with-eval-after-load 'c-ts-mode
+    ;; Forward declaration: `c-ts-mode-indent-offset' is declared in
+    ;; c-ts-mode.el which only loads at runtime, so the byte-compiler
+    ;; doesn't see it.
+    (defvar c-ts-mode-indent-offset)
     (setq c-ts-mode-indent-offset 4))
 
   ;; We do not support =&&= (and hence also =||=) because of conflicts with

@@ -78,6 +78,10 @@
    "M-j" 'lsp-ui-peek--select-next
    "M-k" 'lsp-ui-peek--select-prev))
 
+;; Forward declaration: `lsp-ui-doc-mode' is the minor mode variable
+;; from lsp-ui, only available after lsp-ui loads at runtime.
+(defvar lsp-ui-doc-mode)
+
 (use-package lsp-ui-doc
   :after lsp-ui
   :ensure nil

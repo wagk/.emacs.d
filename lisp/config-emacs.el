@@ -124,10 +124,10 @@ The DWIM behaviour of this command is as follows:
   (unless (featurep 'no-littering)
     (setq backup-directory-alist
           `(("." .  ,(expand-file-name
-                      (file-name-concat user-emacs-directory "backups"))))))
+                      (file-name-concat user-emacs-directory "backups")))))))
 
-  (when (< emacs-major-version 27)
-    (setq w32-pipe-read-delay 0)))
+  ;; (when (< emacs-major-version 27)
+  ;;   (setq w32-pipe-read-delay 0)))
 
 ;; Note that while the buffer will look rot13 encrypted, the final saved) file
 ;; will not itself be encrypted.)
@@ -643,9 +643,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                                          (call-interactively 'evil-window-vsplit)
                                          (dired-jump)))
     (evil-ex-define-cmd "Tex[plore]" #'(lambda () (interactive)
-                                         (if (>= emacs-major-version 27)
-                                             (tab-bar-new-tab)
-                                           (my-evil-new-tab nil))
+                                         (tab-bar-new-tab)
                                          (dired-jump)))))
 
 (use-package outline
@@ -1603,7 +1601,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                           ;; transient, fast-forward to the invocation.
                           (if (not (fboundp 'gud-break))
                               (--invoke-gdb)
-                            (--gdb))))
+                            (command-execute '--gdb))))
   (evil-ex-define-cmd "gud" "gdb")
   :config
   (transient-define-prefix --gdb ()

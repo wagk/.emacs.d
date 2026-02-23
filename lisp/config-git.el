@@ -679,8 +679,8 @@ assume # starts a comment."
     ;; since this is a JJ buffer we can do some font-locking
     (font-lock-add-keywords
      nil
-     `((,(rx line-start "JJ:" (0+ any)) . '--jj-comment-line)
-       (,(rx buffer-start (not (any "JJ: ")) (0+ any)) . 'sol-strong-foreground)))
+     `((,(rx line-start "JJ:" (0+ not-newline)) . '--jj-comment-line)
+       (,(rx buffer-start (not (any "JJ: ")) (0+ not-newline)) . 'sol-strong-foreground)))
 
     ;; bit of a hack, but turn on aggressive fill paragraph here,
     ;; since we're going to be typing a commit message
@@ -713,10 +713,10 @@ assume # starts a comment."
 ;; Update JJ repo after saving a buffer
 
 (defun jj-undirty()
-  "Execute `jj status` to snapshot the current repository.
+  "Execute `jj status' to snapshot the current repository.
 This function checks if the current buffer resides in a JJ repository,
-and if so executes `jj status` while logging the command output to
-the '*jj-undirty*' buffer.
+and if so executes `jj status' while logging the command output to
+the `*jj-undirty*' buffer.
 This function is most useful as hook, to frequently snapshot the
 workgin copy and update the JJ op log after files have been modified:
   (add-hook 'after-save-hook 'jj-undirty)"

@@ -10,6 +10,10 @@
      ,@body
      (message "%.06f seconds." (float-time (time-since time)))))
 
+;; Forward declaration: `package-archives' is declared in package.el,
+;; which is loaded conditionally at runtime inside bootstrap-package.
+(defvar package-archives)
+
 (defun bootstrap-package ()
   "Add package repositories and call `package-initialize'."
   (when package-enable-at-startup
@@ -46,6 +50,8 @@
   (customize-set-variable 'straight-use-package-by-default t))
 
 ;;; Use package
+(declare-function straight-use-package "straight")
+
 (defun bootstrap-use-package ()
   "Check if use-package is installed and install it if it isn't.
  Then performs configuration of `use-package' variables."
@@ -67,7 +73,6 @@
 
 (elpaca elpaca-use-package
     (elpaca-use-package-mode)
-    (customize-set-variable 'load-prefer-newer t)
     ;; must be set before loading use-package
     (customize-set-variable 'use-package-enable-imenu-support t)
     ;; download packages if needed
@@ -95,6 +100,12 @@
 
 (use-package compat
   :ensure (:host github :repo "emacs-straight/compat" :branch "master"))
+
+;; (use-package auto-compile
+;;   :ensure (:host github :repo "emacscollective/auto-compile" :branch "main")
+;;   :config
+;;   (auto-compile-on-load-mode)
+;;   (auto-compile-on-save-mode))
 
 (use-package blackout
   :ensure (:host github :repo "emacsmirror/blackout" :branch "master"))

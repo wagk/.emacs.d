@@ -162,8 +162,7 @@
     ;; consistently being called.
     (advice-add 'org-ctrl-c-ctrl-c :after
                 #'(lambda (&rest _)
-                    (run-hook-with-args-until-success)
-                    'org-ctrl-c-ctrl-c-final-hook)))
+                    (run-hook-with-args-until-success 'org-ctrl-c-ctrl-c-final-hook))))
   (with-eval-after-load 'evil
     (advice-add 'org-add-note :after #'evil-insert-state)
     ;; NOTE: define our own hacked evil-fill and evil-fill-and-move
@@ -252,13 +251,17 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   ;; interactive buffer. Requires the buffer (and db process) to
   ;; already exist.
   (with-eval-after-load 'sql
+    ;; Forward declarations: these are defined in sql.el which only
+    ;; loads at runtime, so the byte-compiler doesn't see them.
+    (defvar sql-buffer)
+    (defvar sql-database)
     (cl-defun --org-sql-send-src-block ()
       (interactive)
       (require 'sql)
       (require 'dash)
       (unless (sql-buffer-live-p sql-buffer)
         (message "No SQLi process active")
-        (cl-return))
+        (cl-return-from --org-sql-send-src-block))
       (when (and (eq (car (org-element-at-point)) 'src-block)
                  (string= "sql" (org-element-property :language (org-element-at-point))))
         ;; TODO: _no_ idea why I need to stick it here and not right

@@ -16,7 +16,7 @@
    [remap evil-save-modified-and-close] 'org-capture-finalize
    [remap evil-quit]                    'org-capture-kill)
   :hook ((org-capture-mode-hook . evil-insert-state)
-         (org-capture-after-finalize-hook . org-align-all-tags))
+         (org-capture-after-finalize-hook . org-align-tags))
   :custom
   (org-capture-bookmark nil)
   :init

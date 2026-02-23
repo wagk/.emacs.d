@@ -26,7 +26,8 @@
 ;; consider that in the design anyway.
 
 (defgroup markdown-datetree nil
-  "Functions for organizing a datetree within a markdown document.")
+  "Functions for organizing a datetree within a markdown document."
+  :group 'personal)
 
 (defconst markdown-datetree-root-heading-regexp "# Datetree")
 
@@ -83,8 +84,10 @@
          ;; (hour (format-time-string "%H"))
          ;; (minute (format-time-string "%M"))
          ;; (time-rx (markdown-datetree-specific-time-heading-regexp hour minute)))
-    (cl-find-if-not #'(lambda (rx) (re-search-forward rx nil :noerror))
-                    (list root year-rx month-rx day-rx))
+    ;; The return value is unused; we call this purely for the side effect
+    ;; of `re-search-forward' advancing point to the deepest existing node.
+    (ignore (cl-find-if-not #'(lambda (rx) (re-search-forward rx nil :noerror))
+                            (list root year-rx month-rx day-rx)))
                           ;; time-rx))
     (point)))
 
