@@ -890,9 +890,29 @@
   (evil-ex-define-cmd "ce"       #'claude-code-send-escape)
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
-  (--evil-define-splits "clc"      #'claude-code)
-  (--evil-define-splits "clb"      #'claude-code-switch-to-buffer)
-  (evil-ex-define-cmd "ct"       #'claude-code-toggle))
+  (--evil-define-splits "clc"    #'--claude-code)
+  (--evil-define-splits "clb"    #'claude-code-switch-to-buffer)
+  (evil-ex-define-cmd "ct"       #'claude-code-toggle)
+
+  (defun --claude-code ()
+    "Spins up a claude code instance if there isn't one associated
+with the project. Switch to it otherwise."
+    (interactive)
+    (let* ((dir (or (when (project-current)
+                      (project-root (project-current)))
+                    default-directory))
+           (buffers
+            (->> (buffer-list)
+                 (seq-filter
+                  #'(lambda (buf)
+                      (and (claude-code--buffer-p buf)
+                           (file-in-directory-p
+                            (buffer-local-value 'default-directory buf)
+                            dir)))))))
+      (if buffers
+          (claude-code-switch-to-buffer)
+        (claude-code)))))
+
 ;; handle `with-editor-export-editor' so that the claude buffer
 ;; isn't polluted
 ;; :config
