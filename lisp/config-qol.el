@@ -891,7 +891,7 @@
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
   (--evil-define-splits "clc"    #'--claude-code)
-  (--evil-define-splits "clb"    #'claude-code-switch-to-buffer)
+  (--evil-define-splits "clb"    #'--claude-code)
   (evil-ex-define-cmd "ct"       #'claude-code-toggle)
 
   (defun --claude-code ()
