@@ -38,6 +38,7 @@ tempfiles/*
 /config.el
 /var/projectile/known-projects.el
 var/
+var
 /custom.el
 /**/*.elc
 /tags
@@ -56,6 +57,7 @@ straight/*
 /elfeed.stats
 /.DS_Store
 /etc/
+etc
 /org-persist/
 /transient/history.el
 /tree-sitter/
