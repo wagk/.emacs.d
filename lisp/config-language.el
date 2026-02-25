@@ -487,6 +487,21 @@ Lisp function does not specify a special indentation."
    (org-babel-do-load-languages 'org-babel-load-languages
                                 (add-to-list 'org-babel-load-languages '(python . t)))))
 
+(use-package python-ts-mode
+  :if (and (not (eq system-type 'windows-nt))
+           (featurep 'treesit)
+           (treesit-language-available-p 'python))
+  :ensure nil
+  :preface
+  (if (treesit-language-available-p 'python)
+      (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))
+    (message "rust-ts-mode: tree-sitter module for python not available"))
+  :ensure nil
+  :general
+  (:keymaps 'python-mode-map
+   :states 'insert
+   "RET" 'comment-indent-new-line))
+
 (use-package pyvenv
   :after python
   :ensure (:host github :repo "jorgenschaefer/pyvenv")
