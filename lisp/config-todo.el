@@ -49,7 +49,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo)
 
 (defface config-todo-priority-face
-  `((default . (:foreground ,sol-orange)))
+  `((default . (:inherit sol-strong-foreground)))
   "Face for priority markers (+++)."
   :group 'config-todo)
 
@@ -59,13 +59,18 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo)
 
 (defface config-todo-tag-face
-  '((default . (:weight light :inherit sol-light-foreground)))
+  `((default . (:foreground ,sol-cyan :inherit sol-light-foreground)))
   "Face for #tags."
   :group 'config-todo)
 
 (defface config-todo-priority-line-face
-  '((default . (:inherit sol-superlight-background)))
+  '((default . ()))
   "Face for entire TODO lines with priority."
+  :group 'config-todo)
+
+(defface config-todo-annotation-marker-face
+  '((default . (:inherit sol-strong-foreground)))
+  "Face for the -- marker in annotations."
   :group 'config-todo)
 
 (defface config-todo-annotation-face
@@ -103,16 +108,22 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     (,(rx line-start "DONE" (zero-or-more any) line-end)
      (0 'config-todo-done-line-face t))
     ;; DONE annotations: override strikethrough for the result part
-    (,(rx line-start "DONE" (one-or-more any) (group " -- " (one-or-more any)) line-end)
-     (1 'config-todo-done-annotation-face t))
+    (,(rx line-start "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+     (1 'config-todo-annotation-marker-face t)
+     (2 'config-todo-done-annotation-face t))
     ;; SKIP lines: same styling as DONE
     (,(rx line-start "SKIP" (zero-or-more any) line-end)
      (0 'config-todo-skip-line-face t))
-    (,(rx line-start "SKIP" (one-or-more any) (group " -- " (one-or-more any)) line-end)
-     (1 'config-todo-done-annotation-face t))
-    ;; TODO lines with priority: background highlight
-    (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) line-end)
-     (0 'config-todo-priority-line-face))
+    (,(rx line-start "SKIP" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+     (1 'config-todo-annotation-marker-face t)
+     (2 'config-todo-done-annotation-face t))
+    ;; Priority +++
+    (,(rx (group (>= 1 "+")))
+     (1 'config-todo-priority-face))
+    ;; ;; TODO lines with priority: background highlight
+    ;; something's wrong with how this interacts with other faces
+    ;; (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) (optional "\n"))
+    ;;   (0 'config-todo-priority-line-face append))
     ;; KIND keywords at start of line
     (,(rx line-start (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
@@ -123,25 +134,25 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     (,(rx line-start (group "SIDE") word-boundary)
      (1 'config-todo-side-face))
     ;; Deadline !!!YYYY-MM-DD
-    (,(rx (group "!!!" (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
+    (,(rx (group (>= 1 "!") (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
      (1 'config-todo-deadline-face))
     ;; ISO dates (not part of deadline)
     (,(rx word-boundary
           (group (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
           word-boundary)
      (1 'config-todo-date-face))
-    ;; Priority +++
-    (,(rx (group (>= 1 "+")) word-boundary)
-     (1 'config-todo-priority-face))
-    ;; Tags #word
+    ;; Tags #word or @word
     (,(rx (group "#" (one-or-more (any alnum "-" "_"))))
+     (1 'config-todo-tag-face))
+    (,(rx (group "@" (one-or-more (any alnum "-" "_"))))
      (1 'config-todo-tag-face))
     ;; File paths ~/...
     (,(rx (group "~/" (one-or-more (not (any space)))))
      (1 'config-todo-filepath-face))
     ;; Annotation -- text (at end of line, after content)
-    (,(rx (group " -- " (one-or-more any)) line-end)
-     (1 'config-todo-annotation-face)))
+    (,(rx (group " -- ") (group (one-or-more any)) line-end)
+     (1 'config-todo-annotation-marker-face)
+     (2 'config-todo-annotation-face)))
   "Font-lock keywords for `config-todo-mode'.")
 
 ;;; Commands
@@ -247,6 +258,29 @@ Lower rank sorts first. Unknown keywords get a high rank."
                            (min (1+ (line-end-position)) (point-max)))
           (forward-line))))))
 
+(defvar-local config-todo--prev-line-marker nil
+  "Marker at the beginning of the line point was on before the last command.")
+
+(cl-defun config-todo--remove-dangling-line-on-leave ()
+  "Remove the previous line if it became dangling after point left it."
+  (let ((bol (save-excursion (beginning-of-line) (point))))
+    (when config-todo--prev-line-marker
+      (let ((prev (marker-position config-todo--prev-line-marker)))
+        (when (and prev (/= prev bol))
+          (save-excursion
+            (goto-char prev)
+            (let ((line (string-trim (buffer-substring-no-properties
+                                      (line-beginning-position)
+                                      (line-end-position)))))
+              (when (and (not (string-empty-p line))
+                         (not (config-todo--normalize-line line)))
+                (delete-region (line-beginning-position)
+                               (min (1+ (line-end-position)) (point-max)))))))))
+    (let ((new-bol (save-excursion (beginning-of-line) (point))))
+      (if config-todo--prev-line-marker
+          (set-marker config-todo--prev-line-marker new-bol)
+        (setq config-todo--prev-line-marker (copy-marker new-bol))))))
+
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
 When toggling to DONE, insert a completion date after the creation date.
@@ -337,6 +371,25 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
     (insert (format-time-string "TODO %F "))
     (end-of-line)))
 
+(cl-defun config-todo--collect-tags ()
+  "Return a list of unique tag names (without # or @) from the buffer."
+  (let (tags)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward (rx (any "#@") (group (one-or-more (any alnum "-" "_")))) nil t)
+        (push (match-string-no-properties 1) tags)))
+    (delete-dups tags)))
+
+(cl-defun config-todo--capf ()
+  "Completion-at-point function for #tags and @tags."
+  (save-excursion
+    (let ((end (point)))
+      (skip-chars-backward "[:alnum:]-_")
+      (when (memq (char-before) '(?# ?@))
+        (list (point) end
+              (completion-table-dynamic (lambda (_) (config-todo--collect-tags)))
+              :exclusive 'no)))))
+
 (cl-defun config-todo-open ()
   "Open `config-todo-file' and activate `config-todo-mode'."
   (interactive)
@@ -349,10 +402,16 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
   "Line-based TODO text file mode."
   (setq font-lock-defaults '(config-todo-font-lock-keywords))
   (hl-line-mode 1)
+  (add-hook 'completion-at-point-functions #'config-todo--capf nil t)
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
+  (add-hook 'post-command-hook #'config-todo--remove-dangling-line-on-leave t t)
   (add-hook 'before-save-hook #'config-todo--remove-dangling-lines nil t))
 
 (with-eval-after-load 'evil
+  (general-define-key
+   :keymaps 'config-todo-mode-map
+   :states '(normal insert)
+   "TAB" #'completion-at-point)
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states 'normal
