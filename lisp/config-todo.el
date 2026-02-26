@@ -1,136 +1,366 @@
-;; -*- lexical-binding: nil; -*-
+;; -*- lexical-binding: t; -*-
 
-;; todo
+;; config-todo -- line-based TODO file mode
+;;
+;; Schema: KIND DATE [DATE] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
+;; KIND: TODO, DONE, SKIP, SIDE
+;; Sort order is defined by `config-todo-kind-order'.
 
-;; TODO (pangt): Completion, keywords at least
-;; TODO (pangt): Decide syntax
-;; every line is a todo, or a done
-;; `--'s separates the todo and the done context
-;; keywords can be foo:bar or :bar or bar: or foo:bar:baz (?)
-;; TODO (pangt): font-lock strikethrough for dones
+(defgroup config-todo nil
+  "Line-based TODO file mode."
+  :group 'personal)
 
 (defcustom config-todo-file "~/TODO"
-  "TODO file"
+  "TODO file."
   :group 'config-todo
   :type 'file)
 
-;; not sure if we'll need this
-(defcustom config-todo-done-file "~/DONE"
-  "DONE file"
+(defcustom config-todo-kind-order '("TODO" "SIDE" "SKIP" "DONE")
+  "Order of KIND keywords for sorting.
+Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo
-  :type 'file)
+  :type '(repeat string))
+
+;;; Faces
+
+(defface config-todo-todo-face
+  '((default . (:inherit sol-strong-foreground)))
+  "Face for TODO keyword."
+  :group 'config-todo)
+
+(defface config-todo-done-face
+  '((default . (:strike-through t :inherit sol-light-foreground)))
+  "Face for DONE keyword."
+  :group 'config-todo)
+
+(defface config-todo-skip-face
+  '((default . (:strike-through t :inherit sol-light-foreground)))
+  "Face for SKIP keyword."
+  :group 'config-todo)
+
+(defface config-todo-side-face
+  '((default . (:inherit sol-foreground)))
+  "Face for SIDE keyword."
+  :group 'config-todo)
+
+(defface config-todo-date-face
+  '((default . (:weight semi-light :inherit sol-foreground)))
+  "Face for ISO 8601 dates."
+  :group 'config-todo)
+
+(defface config-todo-priority-face
+  `((default . (:foreground ,sol-orange)))
+  "Face for priority markers (+++)."
+  :group 'config-todo)
+
+(defface config-todo-deadline-face
+  `((default . (:foreground ,sol-red)))
+  "Face for deadline markers (!!!YYYY-MM-DD)."
+  :group 'config-todo)
+
+(defface config-todo-tag-face
+  '((default . (:weight light :inherit sol-light-foreground)))
+  "Face for #tags."
+  :group 'config-todo)
+
+(defface config-todo-priority-line-face
+  '((default . (:inherit sol-superlight-background)))
+  "Face for entire TODO lines with priority."
+  :group 'config-todo)
+
+(defface config-todo-annotation-face
+  '((default . (:inherit sol-foreground)))
+  "Face for annotations (-- text)."
+  :group 'config-todo)
+
+(defface config-todo-done-annotation-face
+  '((default . (:inherit config-todo-annotation-face)))
+  "Face for annotations on DONE lines."
+  :group 'config-todo)
+
+(defface config-todo-done-line-face
+  '((default . (:strike-through t :inherit sol-light-foreground)))
+  "Face for entire DONE lines."
+  :group 'config-todo)
+
+(defface config-todo-skip-line-face
+  '((default . (:strike-through t :inherit sol-light-foreground)))
+  "Face for entire SKIP lines."
+  :group 'config-todo)
+
+(defface config-todo-filepath-face
+  `((default . (:foreground ,sol-yellow :inherit sol-foreground)))
+  "Face for file paths (~/...)."
+  :group 'config-todo)
+
+;;; Regexps
 
 (defconst config-todo-timestamp-rx
   (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
 
-(defvar-keymap config-todo-keymap
-  "C-c C-c" #'config-todo-do
-  "C-c C-s" #'config-todo-organize)
+(defconst config-todo-font-lock-keywords
+  `(;; DONE lines: entire line gets strikethrough + faded
+    (,(rx line-start "DONE" (zero-or-more any) line-end)
+     (0 'config-todo-done-line-face t))
+    ;; DONE annotations: override strikethrough for the result part
+    (,(rx line-start "DONE" (one-or-more any) (group " -- " (one-or-more any)) line-end)
+     (1 'config-todo-done-annotation-face t))
+    ;; SKIP lines: same styling as DONE
+    (,(rx line-start "SKIP" (zero-or-more any) line-end)
+     (0 'config-todo-skip-line-face t))
+    (,(rx line-start "SKIP" (one-or-more any) (group " -- " (one-or-more any)) line-end)
+     (1 'config-todo-done-annotation-face t))
+    ;; TODO lines with priority: background highlight
+    (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) line-end)
+     (0 'config-todo-priority-line-face))
+    ;; KIND keywords at start of line
+    (,(rx line-start (group "TODO") word-boundary)
+     (1 'config-todo-todo-face))
+    (,(rx line-start (group "DONE") word-boundary)
+     (1 'config-todo-done-face))
+    (,(rx line-start (group "SKIP") word-boundary)
+     (1 'config-todo-skip-face))
+    (,(rx line-start (group "SIDE") word-boundary)
+     (1 'config-todo-side-face))
+    ;; Deadline !!!YYYY-MM-DD
+    (,(rx (group "!!!" (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
+     (1 'config-todo-deadline-face))
+    ;; ISO dates (not part of deadline)
+    (,(rx word-boundary
+          (group (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
+          word-boundary)
+     (1 'config-todo-date-face))
+    ;; Priority +++
+    (,(rx (group (>= 1 "+")) word-boundary)
+     (1 'config-todo-priority-face))
+    ;; Tags #word
+    (,(rx (group "#" (one-or-more (any alnum "-" "_"))))
+     (1 'config-todo-tag-face))
+    ;; File paths ~/...
+    (,(rx (group "~/" (one-or-more (not (any space)))))
+     (1 'config-todo-filepath-face))
+    ;; Annotation -- text (at end of line, after content)
+    (,(rx (group " -- " (one-or-more any)) line-end)
+     (1 'config-todo-annotation-face)))
+  "Font-lock keywords for `config-todo-mode'.")
 
-(defvar config-todo--lines '())
+;;; Commands
+
+(defvar-keymap config-todo-mode-map
+  "C-c C-c" #'config-todo-do
+  "C-c C-k" #'config-todo-skip
+  "C-c C-s" #'config-todo-organize)
 
 (cl-defun config-todo-organize ()
   "Normalize each line and then sort buffer."
   (interactive)
   (config-todo--normalize-every-line)
+  (config-todo--remove-dangling-lines)
   (delete-duplicate-lines (point-min) (point-max) nil nil nil t)
-  (config-todo--sort-todos))
+  (config-todo--sort-todos)
+  (goto-char (point-min)))
 
-(cl-defun config-todo-collect-todos ()
-  "Collect every line in the buffer and store them in a list somewhere"
-  (save-excursion
-    (goto-char (point-min))
-    (while (not (eobp))
-      (let ((line (buffer-substring-no-properties
-                   (line-beginning-position)
-                   (line-end-position))))
-        (push line config-todo--lines))
-      (forward-line))))
+(cl-defun config-todo--line-keyword (line)
+  "Extract the leading keyword from LINE, or empty string if none."
+  (if (string-match (rx bos (group (+ upper))) line)
+      (match-string 1 line)
+    ""))
+
+(cl-defun config-todo--keyword-rank (keyword)
+  "Return sort rank for KEYWORD based on `config-todo-kind-order'.
+Lower rank sorts first. Unknown keywords get a high rank."
+  (or (cl-position keyword config-todo-kind-order :test #'string=)
+      most-positive-fixnum))
 
 (cl-defun config-todo--sort-todos ()
-  (let* ((sort-fold-case t)
-         (done-rx (rx line-start "x"))
-         (done-point))
-    ;; sort lines in buffer
-    (sort-lines nil (point-min) (point-max))
-    ;; try to find a done task
-    (setq done-point (save-excursion
-                       (goto-char (point-min))
-                       (when (re-search-forward done-rx nil t)
-                         (match-beginning 0))))
-    (if done-point
-        ;; reverse sort done and not-done lines separately
-        (progn
-          (with-restriction (point-min) done-point
-            (sort-lines t (point-min) (point-max)))
-          (with-restriction done-point (point-max)
-            (sort-lines t (point-min) (point-max))))
-      ;; otherwise reverse the sort unilaterally
-      (sort-lines t (point-min) (point-max)))))
+  "Sort lines by `config-todo-kind-order', then by content descending."
+  (let* ((lines (split-string (buffer-substring-no-properties
+                               (point-min) (point-max))
+                              "\n" t "[ \t]+"))
+         (sorted (sort lines
+                       (lambda (a b)
+                         (let ((ra (config-todo--keyword-rank (config-todo--line-keyword a)))
+                               (rb (config-todo--keyword-rank (config-todo--line-keyword b))))
+                           (if (= ra rb)
+                               (string> (downcase a) (downcase b))
+                             (< ra rb)))))))
+    (delete-region (point-min) (point-max))
+    (insert (string-join sorted "\n") "\n")))
+
+(cl-defun config-todo--group-todos ()
+  "Group lines by `config-todo-kind-order', preserving order within each group."
+  (let* ((lines (split-string (buffer-substring-no-properties
+                               (point-min) (point-max))
+                              "\n" t "[ \t]+"))
+         (groups (make-hash-table :test 'equal))
+         (keywords nil))
+    (dolist (line lines)
+      (let ((key (config-todo--line-keyword line)))
+        (unless (gethash key groups)
+          (push key keywords))
+        (push line (gethash key groups))))
+    (setq keywords (sort keywords
+                         (lambda (a b)
+                           (< (config-todo--keyword-rank a)
+                              (config-todo--keyword-rank b)))))
+    (delete-region (point-min) (point-max))
+    (dolist (key keywords)
+      (dolist (line (nreverse (gethash key groups)))
+        (insert line "\n")))))
 
 (cl-defun config-todo--normalize-line (line)
-  "Takes in a string that is a line, and returns a string that is a line."
-  (let* ((line (string-trim line)))
-    (if (string-match (rx line-start (optional "x ") (regexp config-todo-timestamp-rx) line-end)
+  "Trim LINE. Return nil if the line is date-only."
+  (let ((line (string-trim line)))
+    (if (string-match (rx line-start
+                          (optional (any "A-Z") (one-or-more (any "A-Z")))
+                          (optional " ")
+                          (regexp config-todo-timestamp-rx)
+                          line-end)
                       line)
         nil line)))
 
 (cl-defun config-todo--normalize-every-line ()
-  ;; iterate through every line in the buffer.
-  ;; TODO (pangt): I wonder how we would remove lines completely.
+  "Trim lines in buffer."
   (save-excursion
     (goto-char (point-min))
     (while (not (eobp))
-      (let* ((line (buffer-substring-no-properties
-                    (line-beginning-position)
-                    (line-end-position)))
-             (line (config-todo--normalize-line line)))
-        (delete-region (line-beginning-position) (line-end-position))
-        (when line (insert line)))
+      (let* ((raw (buffer-substring-no-properties
+                   (line-beginning-position)
+                   (line-end-position)))
+             (trimmed (string-trim raw)))
+        (unless (string= raw trimmed)
+          (delete-region (line-beginning-position) (line-end-position))
+          (insert trimmed)))
       (forward-line))))
 
+(cl-defun config-todo--remove-dangling-lines ()
+  "Remove lines that contain only a keyword and date with no description."
+  (save-excursion
+    (goto-char (point-min))
+    (while (not (eobp))
+      (let ((line (string-trim (buffer-substring-no-properties
+                                (line-beginning-position)
+                                (line-end-position)))))
+        (if (or (string-empty-p line)
+                (not (config-todo--normalize-line line)))
+            (delete-region (line-beginning-position)
+                           (min (1+ (line-end-position)) (point-max)))
+          (forward-line))))))
+
 (cl-defun config-todo--toggle-done ()
+  "Toggle the current line between TODO and DONE.
+When toggling to DONE, insert a completion date after the creation date.
+When toggling back to TODO, remove the completion date."
   (save-excursion
     (beginning-of-line)
-    (if (looking-at "x ")
-        (delete-char 2)
-      (insert "x "))))
+    (cond
+     ((looking-at (rx "TODO" (group (+ any))))
+      (let ((rest (match-string 1))
+            (today (format-time-string "%F")))
+        (delete-region (line-beginning-position) (line-end-position))
+        (insert "DONE" rest)
+        ;; Insert completion date after the creation date
+        (beginning-of-line)
+        (when (looking-at (rx "DONE "
+                              (group (= 4 (any digit)) "-" (any "0-1") (any digit)
+                                     "-" (any "0-3") (any digit))))
+          (goto-char (match-end 1))
+          (insert " " today))))
+     ((looking-at (rx (group (or "DONE" "SKIP"))))
+      (let* ((kind (match-string 1))
+             (line (buffer-substring-no-properties
+                    (line-beginning-position) (line-end-position))))
+        (delete-region (line-beginning-position) (line-end-position))
+        ;; Replace DONE/SKIP with TODO and remove the second date if present
+        (let ((new-line (replace-regexp-in-string
+                         (rx line-start (or "DONE" "SKIP") " "
+                             (group (= 4 (any digit)) "-" (any "0-1") (any digit)
+                                    "-" (any "0-3") (any digit))
+                             " " (= 4 (any digit)) "-" (any "0-1") (any digit)
+                             "-" (any "0-3") (any digit))
+                         "TODO \\1"
+                         line)))
+          ;; If no second date was present, just swap the prefix
+          (when (string-match (rx line-start (or "DONE" "SKIP")) new-line)
+            (setq new-line (concat "TODO" (substring new-line (length kind)))))
+          (insert new-line)))))))
 
 (cl-defun config-todo-do ()
-  "toggles between todo and done states (an x)"
+  "Toggle between TODO and DONE states."
   (interactive)
   (save-excursion
+    (config-todo--toggle-done)))
+
+(cl-defun config-todo--toggle-skip ()
+  "Toggle the current line between TODO and SKIP.
+Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
+  (save-excursion
+    (beginning-of-line)
     (cond
-     ;; ((use-region-p) (progn
-     ;;                   (message "range %s" evil-ex-range)
-     ;;                   (goto-char (region-beginning))
-     ;;                   (while (< (point) (region-end))
-     ;;                     (config-todo--toggle-done)
-     ;;                     (forward-line))
-     ;;                   (deactivate-mark)))
-     (t (config-todo--toggle-done)))))
+     ((looking-at (rx "TODO" (group (+ any))))
+      (let ((rest (match-string 1))
+            (today (format-time-string "%F")))
+        (delete-region (line-beginning-position) (line-end-position))
+        (insert "SKIP" rest)
+        (beginning-of-line)
+        (when (looking-at (rx "SKIP "
+                              (group (= 4 (any digit)) "-" (any "0-1") (any digit)
+                                     "-" (any "0-3") (any digit))))
+          (goto-char (match-end 1))
+          (insert " " today))))
+     ((looking-at (rx "SKIP"))
+      (let* ((line (buffer-substring-no-properties
+                    (line-beginning-position) (line-end-position))))
+        (delete-region (line-beginning-position) (line-end-position))
+        (let ((new-line (replace-regexp-in-string
+                         (rx line-start "SKIP "
+                             (group (= 4 (any digit)) "-" (any "0-1") (any digit)
+                                    "-" (any "0-3") (any digit))
+                             " " (= 4 (any digit)) "-" (any "0-1") (any digit)
+                             "-" (any "0-3") (any digit))
+                         "TODO \\1"
+                         line)))
+          (when (string-prefix-p "SKIP" new-line)
+            (setq new-line (concat "TODO" (substring new-line 4))))
+          (insert new-line)))))))
+
+(cl-defun config-todo-skip ()
+  "Toggle between TODO and SKIP states."
+  (interactive)
+  (save-excursion
+    (config-todo--toggle-skip)))
 
 (cl-defun config-todo--prefix-date-on-newline ()
-  "Inserts a timestamp into every new line"
+  "Insert `TODO YYYY-MM-DD ' on empty new lines."
   (when (and (bolp) (eolp) (not (use-region-p)))
     (beginning-of-line)
-    (insert (format-time-string "%F "))
+    (insert (format-time-string "TODO %F "))
     (end-of-line)))
 
 (cl-defun config-todo-open ()
-  "Goes to `config-todo-file'"
+  "Open `config-todo-file' and activate `config-todo-mode'."
   (interactive)
   (find-file config-todo-file)
   (config-todo-mode))
 
-;; (with-eval-after-load 'config-evil-helpers
-;;   (--evil-define-splits "dd" #'config-todo-open))
+;;; Mode
 
-;; https://www.gnu.org/software/emacs/manual/html_node/elisp/Major-Mode-Conventions.html
 (define-derived-mode config-todo-mode text-mode "config-todo"
-  "line-based TODO text file"
-  (use-local-map config-todo-keymap)
-  (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t))
+  "Line-based TODO text file mode."
+  (setq font-lock-defaults '(config-todo-font-lock-keywords))
+  (hl-line-mode 1)
+  (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
+  (add-hook 'before-save-hook #'config-todo--remove-dangling-lines nil t))
 
+(with-eval-after-load 'evil
+  (general-define-key
+   :keymaps 'config-todo-mode-map
+   :states 'normal
+   "C-c C-c" #'config-todo-do
+   "C-c C-s" #'config-todo-skip))
+
+(add-to-list 'auto-mode-alist
+             `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
+               . config-todo-mode))
 
 (provide 'config-todo)
