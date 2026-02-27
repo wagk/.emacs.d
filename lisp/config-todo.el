@@ -24,77 +24,77 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
 ;;; Faces
 
 (defface config-todo-todo-face
-  '((default . (:inherit sol-strong-foreground)))
+  '((t . (:bold t :inherit sol-superstrong-foreground)))
   "Face for TODO keyword."
   :group 'config-todo)
 
 (defface config-todo-done-face
-  '((default . (:strike-through t :inherit sol-light-foreground)))
+  '((t . (:strike-through t :inherit sol-light-foreground)))
   "Face for DONE keyword."
   :group 'config-todo)
 
 (defface config-todo-skip-face
-  '((default . (:strike-through t :inherit sol-light-foreground)))
+  '((t . (:strike-through t :inherit sol-light-foreground)))
   "Face for SKIP keyword."
   :group 'config-todo)
 
 (defface config-todo-side-face
-  '((default . (:inherit sol-foreground)))
+  '((t . (:inherit sol-foreground)))
   "Face for SIDE keyword."
   :group 'config-todo)
 
 (defface config-todo-date-face
-  '((default . (:weight semi-light :inherit sol-foreground)))
+  '((t . (:weight semi-light :inherit sol-foreground)))
   "Face for ISO 8601 dates."
   :group 'config-todo)
 
 (defface config-todo-priority-face
-  `((default . (:inherit sol-strong-foreground)))
+  `((t . (:inherit (sol-strong-foreground sol-superlight-background))))
   "Face for priority markers (+++)."
   :group 'config-todo)
 
 (defface config-todo-deadline-face
-  `((default . (:foreground ,sol-red)))
+  `((t . (:foreground ,sol-red)))
   "Face for deadline markers (!!!YYYY-MM-DD)."
   :group 'config-todo)
 
 (defface config-todo-tag-face
-  `((default . (:foreground ,sol-cyan :inherit sol-light-foreground)))
+  `((t . (:foreground ,sol-cyan :inherit sol-light-foreground)))
   "Face for #tags."
   :group 'config-todo)
 
 (defface config-todo-priority-line-face
-  '((default . ()))
+  '((t . ()))
   "Face for entire TODO lines with priority."
   :group 'config-todo)
 
 (defface config-todo-annotation-marker-face
-  '((default . (:inherit sol-strong-foreground)))
+  '((t . (:inherit sol-strong-foreground)))
   "Face for the -- marker in annotations."
   :group 'config-todo)
 
 (defface config-todo-annotation-face
-  '((default . (:inherit sol-foreground)))
+  '((t . (:inherit sol-foreground)))
   "Face for annotations (-- text)."
   :group 'config-todo)
 
 (defface config-todo-done-annotation-face
-  '((default . (:inherit config-todo-annotation-face)))
+  '((t . (:inherit config-todo-annotation-face)))
   "Face for annotations on DONE lines."
   :group 'config-todo)
 
 (defface config-todo-done-line-face
-  '((default . (:strike-through t :inherit sol-light-foreground)))
+  '((t . (:strike-through t :inherit sol-light-foreground)))
   "Face for entire DONE lines."
   :group 'config-todo)
 
 (defface config-todo-skip-line-face
-  '((default . (:strike-through t :inherit sol-light-foreground)))
+  '((t . (:strike-through t :inherit sol-light-foreground)))
   "Face for entire SKIP lines."
   :group 'config-todo)
 
 (defface config-todo-filepath-face
-  `((default . (:foreground ,sol-yellow :inherit sol-foreground)))
+  `((t . (:foreground ,sol-yellow :inherit sol-foreground)))
   "Face for file paths (~/...)."
   :group 'config-todo)
 
