@@ -29,10 +29,6 @@
 (use-package magit
   :ensure (:host github :repo "magit/magit" :branch "main")
   :after (cond-let evil config-theme)
-  :commands (magit
-             magit-status
-             magit-pull
-             magit-commit)
   :custom
   (magit-prefer-remote-upstream t)
   (magit-log-auto-more t)
