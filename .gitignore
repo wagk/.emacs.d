@@ -69,3 +69,4 @@ etc
 **/flycheck_*.el
 /local-templates.eld
 .aider*
+projects.eld
