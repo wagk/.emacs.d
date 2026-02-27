@@ -682,6 +682,13 @@ assume # starts a comment."
      `((,(rx line-start "JJ:" (0+ not-newline)) . '--jj-comment-line)
        (,(rx buffer-start (not (any "JJ: ")) (0+ not-newline)) . 'sol-strong-foreground)))
 
+    ;; strip leading JJ: comment line so it doesn't interfere with
+    ;; aggressive-fill-paragraph-mode
+    (save-excursion
+      (goto-char (point-min))
+      (when (looking-at (rx "JJ:" (0+ not-newline) "\n"))
+        (replace-match "")))
+
     ;; bit of a hack, but turn on aggressive fill paragraph here,
     ;; since we're going to be typing a commit message
     (when (fboundp 'aggressive-fill-paragraph-mode)
