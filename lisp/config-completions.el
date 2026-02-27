@@ -257,6 +257,7 @@
   :config (marginalia-mode))
 
 (use-package corfu
+  :disabled t
   ;; normal tab-completion seems to beat this with how it does
   ;; incremental completions
   :if (or (display-graphic-p)
