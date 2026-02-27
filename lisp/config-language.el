@@ -144,6 +144,7 @@ Lisp function does not specify a special indentation."
     (cl-pushnew '("cljs" . clojurescript) org-src-lang-modes)))
 
 ;; refer to eglot for rust-analyzer config
+;; rust-ts-mode is handled by `rust-mode-treesitter-derive'
 (use-package rust-mode
   :ensure (:host github :repo "rust-lang/rust-mode")
   :mode
@@ -152,45 +153,29 @@ Lisp function does not specify a special indentation."
   (:states 'insert
    :keymaps 'rust-mode-map
    "RET" 'comment-indent-new-line)
+  (:keymaps 'rust-mode-map
+   :states '(insert normal visual)
+   "C-c C-d" 'rust-dbg-wrap-or-unwrap)
   :custom
   (rust-format-show-buffer nil
                            "Stop polluting my workspace with orphaned
                            windows thanks")
   (rust-format-on-save t)
+  (rust-format-goto-problem nil)
   :init
+  (setq rust-mode-treesitter-derive
+        (and (featurep 'treesit)
+             (treesit-language-available-p 'rust)))
   (with-eval-after-load 'org-src
     (cl-pushnew '("rust" . rust) org-src-lang-modes))
-  :config
-  (with-eval-after-load 'treesit
-    (setq rust-mode-treesitter-derive t)))
-
-;; refer to eglot for rust-analyzer config
-(use-package rust-ts-mode
-  :demand t
-  ;; :if (not (eq system-type 'windows-nt))
-  :if (and (not (eq system-type 'windows-nt))
-           (featurep 'treesit)
-           (treesit-language-available-p 'rust))
-  :ensure nil
-  :preface
-  (if (treesit-language-available-p 'rust)
-      (add-to-list 'major-mode-remap-alist '(rust-mode . rust-ts-mode))
-    (message "rust-ts-mode: tree-sitter module for rust not available"))
-  :general
-  (:keymaps 'rust-ts-mode-map
-   :states 'insert
-   "RET" 'comment-indent-new-line)
-  (:keymaps 'rust-ts-mode-map
-   :states '(insert normal visual)
-   "C-c C-d" 'rust-dbg-wrap-or-unwrap)
   :hook
-  (rust-ts-mode-hook . (lambda ()
-                         "Use /// instead of /**/"
-                         (setq-local block-comment-start nil
-                                     block-comment-end nil)))
+  (rust-mode-hook . (lambda ()
+                      "Use /// instead of /**/"
+                      (setq-local block-comment-start nil
+                                  block-comment-end nil)))
   :config
   (with-eval-after-load 'evil-numbers
-    (add-hook 'rust-ts-mode-hook
+    (add-hook 'rust-mode-hook
               #'(lambda ()
                   (setq-local evil-numbers-separator-chars "_")))))
 
@@ -255,11 +240,13 @@ Lisp function does not specify a special indentation."
 ;; it has no indentations
 
 (use-package yaml-ts-mode
+  :if (and (not (eq system-type 'windows-nt))
+           (featurep 'treesit)
+           (treesit-language-available-p 'yaml))
   :ensure nil
-  :if (and (fboundp 'treesit-available-p)
-           (treesit-available-p))
-  :commands (yaml-ts-mode)
   :after yaml-mode
+  :init
+  (add-to-list 'major-mode-remap-alist '(yaml-mode . yaml-ts-mode))
   :hook
   (yaml-ts-mode-hook . display-line-numbers-mode)
   (yaml-ts-mode-hook . flymake-mode)
@@ -492,11 +479,8 @@ Lisp function does not specify a special indentation."
            (featurep 'treesit)
            (treesit-language-available-p 'python))
   :ensure nil
-  :preface
-  (if (treesit-language-available-p 'python)
-      (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))
-    (message "rust-ts-mode: tree-sitter module for python not available"))
-  :ensure nil
+  :init
+  (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))
   :general
   (:keymaps 'python-mode-map
    :states 'insert
