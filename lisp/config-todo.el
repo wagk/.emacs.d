@@ -141,10 +141,8 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
           (group (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
           word-boundary)
      (1 'config-todo-date-face))
-    ;; Tags #word or @word
-    (,(rx (group "#" (one-or-more (any alnum "-" "_"))))
-     (1 'config-todo-tag-face))
-    (,(rx (group "@" (one-or-more (any alnum "-" "_"))))
+    ;; Tags #word or @word (only when delimited by spaces or at line boundaries)
+    (,(rx (or line-start " ") (group (any "#@") (one-or-more (any alnum "-" "_"))) (or " " line-end))
      (1 'config-todo-tag-face))
     ;; File paths ~/...
     (,(rx (group "~/" (one-or-more (not (any space)))))
