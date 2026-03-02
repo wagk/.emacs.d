@@ -610,7 +610,10 @@ assume # starts a comment."
                 :inherit sol-superlight-background))))
   :init
   (evil-ex-define-cmd "jj" #'majutsu)
-  (evil-ex-define-cmd "bl[ame]" #'majutsu-annotate-addition))
+  (evil-ex-define-cmd "bl[ame]" #'(lambda ()
+                                    (interactive)
+                                    (require 'magit)
+                                    (majutsu-annotate-addition))))
 
 ;; (use-package jj-mode
 ;;   :after evil
