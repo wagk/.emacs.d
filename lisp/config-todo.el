@@ -157,11 +157,6 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
 
 ;;; Commands
 
-(defvar-keymap config-todo-mode-map
-  "C-c C-c" #'config-todo-do
-  "C-c C-k" #'config-todo-skip
-  "C-c C-s" #'config-todo-organize)
-
 (cl-defun config-todo-organize ()
   "Normalize each line and then sort buffer."
   (interactive)
@@ -194,7 +189,7 @@ Lower rank sorts first. Unknown keywords get a high rank."
                                (rb (config-todo--keyword-rank (config-todo--line-keyword b))))
                            (if (= ra rb)
                                (string> (downcase a) (downcase b))
-                             (< ra rb)))))))
+                             (> ra rb)))))))
     (delete-region (point-min) (point-max))
     (insert (string-join sorted "\n") "\n")))
 
@@ -416,7 +411,8 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
    :keymaps 'config-todo-mode-map
    :states 'normal
    "C-c C-c" #'config-todo-do
-   "C-c C-s" #'config-todo-skip))
+   "C-c C-s" #'(lambda () (interactive)
+                 (evil-ex-sort (point-min) (point-max) "i"))))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
