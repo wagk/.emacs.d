@@ -147,7 +147,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
           word-boundary)
      (1 'config-todo-date-face))
     ;; Tags #word or @word (only when delimited by spaces or at line boundaries)
-    (,(rx (or line-start " ") (group (any "#@") (one-or-more (any alnum "-" "_"))) (or " " line-end))
+    (,(rx (or line-start " ") (group (any "#@") (one-or-more (any alnum "-" "_"))) word-boundary)
      (1 'config-todo-tag-face))
     ;; URLs
     (,(rx (group (or "https://" "http://") (one-or-more (not (any space)))))
