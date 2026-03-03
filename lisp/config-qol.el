@@ -734,6 +734,7 @@
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
   :custom
+  (eat-shell-prompt-annotation-position 'left-margin)
   (eat-term-scrollback-size nil)
   (eat-term-inside-emacs "true")
   (eat-enable-yank-to-terminal t)
