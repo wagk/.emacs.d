@@ -98,6 +98,11 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   "Face for file paths (~/...)."
   :group 'config-todo)
 
+(defface config-todo-link-face
+  `((t . (:inherit link)))
+  "Face for URLs."
+  :group 'config-todo)
+
 ;;; Regexps
 
 (defconst config-todo-timestamp-rx
@@ -144,6 +149,9 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     ;; Tags #word or @word (only when delimited by spaces or at line boundaries)
     (,(rx (or line-start " ") (group (any "#@") (one-or-more (any alnum "-" "_"))) (or " " line-end))
      (1 'config-todo-tag-face))
+    ;; URLs
+    (,(rx (group (or "https://" "http://") (one-or-more (not (any space)))))
+     (1 'config-todo-link-face))
     ;; File paths ~/...
     (,(rx (group "~/" (one-or-more (not (any space)))))
      (1 'config-todo-filepath-face))
@@ -383,6 +391,19 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
               (completion-table-dynamic (lambda (_) (config-todo--collect-tags)))
               :exclusive 'no)))))
 
+(cl-defun config-todo-tag-word ()
+  "Toggle a # prefix on the word under point."
+  (interactive)
+  (if (eq (char-before) ?#)
+      ;; Point is right after #; remove it.
+      (delete-char -1)
+    (if (eq (char-after) ?#)
+        ;; Point is on #; remove it.
+        (delete-char 1)
+      ;; No # adjacent; insert one before the word.
+      (skip-chars-backward "[:alnum:]_-")
+      (insert "#"))))
+
 (cl-defun config-todo-open ()
   "Open `config-todo-file' and activate `config-todo-mode'."
   (interactive)
@@ -409,6 +430,7 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
    :keymaps 'config-todo-mode-map
    :states 'normal
    "C-c C-c" #'config-todo-do
+   "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
                  (evil-ex-sort (point-min) (point-max) "i"))))
 
