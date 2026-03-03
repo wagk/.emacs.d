@@ -2,7 +2,8 @@
 
 ;; config-todo -- line-based TODO file mode
 ;;
-;; Schema: KIND DATE [DATE] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
+;; Schema: [PREFIX] KIND DATE [DATE] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
+;; PREFIX: optional alphanumeric grouping prefix (e.g. "foobar")
 ;; KIND: TODO, DONE, SKIP, SIDE
 ;; Sort order is defined by `config-todo-kind-order'.
 
@@ -103,23 +104,36 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   "Face for URLs."
   :group 'config-todo)
 
+(defface config-todo-group-face
+  `((t . (:inherit sol-light-foreground)))
+  "Face for grouping prefix."
+  :group 'config-todo)
+
 ;;; Regexps
 
 (defconst config-todo-timestamp-rx
   (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
 
+(defconst config-todo-group-prefix-rx
+  (rx line-start (group (one-or-more (any alnum "-" "_"))) " "
+      (group (or "TODO" "DONE" "SKIP" "SIDE")) word-boundary)
+  "Regexp matching a grouping prefix before a KIND keyword.")
+
 (defconst config-todo-font-lock-keywords
-  `(;; DONE lines: entire line gets strikethrough + faded
-    (,(rx line-start "DONE" (zero-or-more any) line-end)
+  `(;; Grouping prefix
+    (,config-todo-group-prefix-rx
+     (1 'config-todo-group-face))
+    ;; DONE lines: entire line gets strikethrough + faded
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "DONE" (zero-or-more any) line-end)
      (0 'config-todo-done-line-face t))
     ;; DONE annotations: override strikethrough for the result part
-    (,(rx line-start "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
     ;; SKIP lines: same styling as DONE
-    (,(rx line-start "SKIP" (zero-or-more any) line-end)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "SKIP" (zero-or-more any) line-end)
      (0 'config-todo-skip-line-face t))
-    (,(rx line-start "SKIP" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "SKIP" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
     ;; Priority +++
@@ -129,14 +143,14 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     ;; something's wrong with how this interacts with other faces
     ;; (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) (optional "\n"))
     ;;   (0 'config-todo-priority-line-face append))
-    ;; KIND keywords at start of line
-    (,(rx line-start (group "TODO") word-boundary)
+    ;; KIND keywords at start of line (with optional group prefix)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
-    (,(rx line-start (group "DONE") word-boundary)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "DONE") word-boundary)
      (1 'config-todo-done-face))
-    (,(rx line-start (group "SKIP") word-boundary)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "SKIP") word-boundary)
      (1 'config-todo-skip-face))
-    (,(rx line-start (group "SIDE") word-boundary)
+    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "SIDE") word-boundary)
      (1 'config-todo-side-face))
     ;; Deadline !!!YYYY-MM-DD
     (,(rx (group (>= 1 "!") (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
@@ -173,8 +187,8 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   (goto-char (point-min)))
 
 (cl-defun config-todo--line-keyword (line)
-  "Extract the leading keyword from LINE, or empty string if none."
-  (if (string-match (rx bos (group (+ upper))) line)
+  "Extract the KIND keyword from LINE, skipping any grouping prefix."
+  (if (string-match (rx bos (optional (one-or-more (any alnum "-" "_")) " ") (group (+ upper))) line)
       (match-string 1 line)
     ""))
 
@@ -221,9 +235,10 @@ Lower rank sorts first. Unknown keywords get a high rank."
         (insert line "\n")))))
 
 (cl-defun config-todo--normalize-line (line)
-  "Trim LINE. Return nil if the line is date-only."
+  "Trim LINE. Return nil if the line is date-only (with optional prefix)."
   (let ((line (string-trim line)))
     (if (string-match (rx line-start
+                          (optional (one-or-more (any alnum "-" "_")) " ")
                           (optional (any "A-Z") (one-or-more (any "A-Z")))
                           (optional " ")
                           (regexp config-todo-timestamp-rx)
@@ -285,39 +300,42 @@ Lower rank sorts first. Unknown keywords get a high rank."
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
 When toggling to DONE, insert a completion date after the creation date.
-When toggling back to TODO, remove the completion date."
+Preserves any grouping prefix."
   (save-excursion
     (beginning-of-line)
     (cond
-     ((looking-at (rx "TODO" (group (+ any))))
-      (let ((rest (match-string 1))
+     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) "TODO" (group (+ any))))
+      (let ((prefix (match-string 1))
+            (rest (match-string 2))
             (today (format-time-string "%F")))
         (delete-region (line-beginning-position) (line-end-position))
-        (insert "DONE" rest)
+        (insert prefix "DONE" rest)
         ;; Insert completion date after the creation date
         (beginning-of-line)
-        (when (looking-at (rx "DONE "
+        (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ") "DONE "
                               (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                      "-" (any "0-3") (any digit))))
           (goto-char (match-end 1))
           (insert " " today))))
-     ((looking-at (rx (group (or "DONE" "SKIP"))))
-      (let* ((kind (match-string 1))
+     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) (group (or "DONE" "SKIP"))))
+      (let* ((prefix (match-string 1))
+             (kind (match-string 2))
              (line (buffer-substring-no-properties
                     (line-beginning-position) (line-end-position))))
         (delete-region (line-beginning-position) (line-end-position))
         ;; Replace DONE/SKIP with TODO and remove the second date if present
         (let ((new-line (replace-regexp-in-string
-                         (rx line-start (or "DONE" "SKIP") " "
+                         (rx line-start (group (optional (one-or-more (any alnum "-" "_")) " "))
+                             (or "DONE" "SKIP") " "
                              (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                     "-" (any "0-3") (any digit))
                              " " (= 4 (any digit)) "-" (any "0-1") (any digit)
                              "-" (any "0-3") (any digit))
-                         "TODO \\1"
+                         "\\1TODO \\2"
                          line)))
-          ;; If no second date was present, just swap the prefix
-          (when (string-match (rx line-start (or "DONE" "SKIP")) new-line)
-            (setq new-line (concat "TODO" (substring new-line (length kind)))))
+          ;; If no second date was present, just swap the kind keyword
+          (when (string-match (rx (optional (one-or-more (any alnum "-" "_")) " ") (or "DONE" "SKIP")) new-line)
+            (setq new-line (concat prefix "TODO" (substring line (+ (length prefix) (length kind))))))
           (insert new-line)))))))
 
 (cl-defun config-todo-do ()
@@ -328,35 +346,38 @@ When toggling back to TODO, remove the completion date."
 
 (cl-defun config-todo--toggle-skip ()
   "Toggle the current line between TODO and SKIP.
-Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
+Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE.
+Preserves any grouping prefix."
   (save-excursion
     (beginning-of-line)
     (cond
-     ((looking-at (rx "TODO" (group (+ any))))
-      (let ((rest (match-string 1))
+     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) "TODO" (group (+ any))))
+      (let ((prefix (match-string 1))
+            (rest (match-string 2))
             (today (format-time-string "%F")))
         (delete-region (line-beginning-position) (line-end-position))
-        (insert "SKIP" rest)
+        (insert prefix "SKIP" rest)
         (beginning-of-line)
-        (when (looking-at (rx "SKIP "
+        (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ") "SKIP "
                               (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                      "-" (any "0-3") (any digit))))
           (goto-char (match-end 1))
           (insert " " today))))
-     ((looking-at (rx "SKIP"))
-      (let* ((line (buffer-substring-no-properties
+     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) "SKIP"))
+      (let* ((prefix (match-string 1))
+             (line (buffer-substring-no-properties
                     (line-beginning-position) (line-end-position))))
         (delete-region (line-beginning-position) (line-end-position))
         (let ((new-line (replace-regexp-in-string
-                         (rx line-start "SKIP "
+                         (rx line-start (group (optional (one-or-more (any alnum "-" "_")) " ")) "SKIP "
                              (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                     "-" (any "0-3") (any digit))
                              " " (= 4 (any digit)) "-" (any "0-1") (any digit)
                              "-" (any "0-3") (any digit))
-                         "TODO \\1"
+                         "\\1TODO \\2"
                          line)))
-          (when (string-prefix-p "SKIP" new-line)
-            (setq new-line (concat "TODO" (substring new-line 4))))
+          (when (string-match (rx (optional (one-or-more (any alnum "-" "_")) " ") "SKIP") new-line)
+            (setq new-line (concat prefix "TODO" (substring line (+ (length prefix) 4)))))
           (insert new-line)))))))
 
 (cl-defun config-todo-skip ()
@@ -365,12 +386,34 @@ Behaves like `config-todo--toggle-done' but uses SKIP instead of DONE."
   (save-excursion
     (config-todo--toggle-skip)))
 
-(cl-defun config-todo--prefix-date-on-newline ()
-  "Insert `TODO YYYY-MM-DD ' on empty new lines."
-  (when (and (bolp) (eolp) (not (use-region-p)))
+(cl-defun config-todo--group-prefix-at-point ()
+  "Return the grouping prefix on the current line, or nil."
+  (save-excursion
     (beginning-of-line)
-    (insert (format-time-string "TODO %F "))
-    (end-of-line)))
+    (when (looking-at (rx (group (one-or-more (any alnum "-" "_"))) " "
+                          (or "TODO" "DONE" "SKIP" "SIDE") word-boundary))
+      (match-string-no-properties 1))))
+
+(cl-defun config-todo--prefix-date-on-newline ()
+  "Insert `TODO YYYY-MM-DD ' on empty new lines.
+Copies the grouping prefix from the line where point came from."
+  (when (and (bolp) (eolp) (not (use-region-p)))
+    (let* ((above (save-excursion
+                    (when (zerop (forward-line -1))
+                      (config-todo--group-prefix-at-point))))
+           (below (save-excursion
+                    (when (zerop (forward-line 1))
+                      (config-todo--group-prefix-at-point))))
+           ;; evil-open-above inserts a line above point's original line,
+           ;; so the source line ends up below.
+           (group-prefix (if (eq this-command 'evil-open-above)
+                             below
+                           above)))
+      (beginning-of-line)
+      (insert (if group-prefix
+                  (format-time-string (concat group-prefix " TODO %F "))
+                (format-time-string "TODO %F ")))
+      (end-of-line))))
 
 (cl-defun config-todo--collect-tags ()
   "Return a list of unique tag names (without # or @) from the buffer."
