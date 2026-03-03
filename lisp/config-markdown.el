@@ -81,7 +81,8 @@
   (markdown-mode-map
    :states '(normal insert)
     "<tab>" #'--markdown-complete-or-indent-at-table
-    "TAB" "<tab>")
+    "TAB" "<tab>"
+    "C-l" #'markdown-toggle-gfm-checkbox)
   :init
   (defface --markdown-date-timestamp-face
     '((default . (:weight semi-light)))
