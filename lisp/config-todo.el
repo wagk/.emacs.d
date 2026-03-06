@@ -7,6 +7,8 @@
 ;; KIND: TODO, DONE, SKIP, SIDE
 ;; Sort order is defined by `config-todo-kind-order'.
 
+;; Unit tests at config-todo-tests.el
+
 (defgroup config-todo nil
   "Line-based TODO file mode."
   :group 'personal)
@@ -447,6 +449,33 @@ Copies the grouping prefix from the line where point came from."
       (skip-chars-backward "[:alnum:]_-")
       (insert "#"))))
 
+(cl-defun config-todo-archive-toggle ()
+  "Toggle visibility of DONE and SKIP lines."
+  (interactive)
+  (if (seq-find (lambda (ov) (overlay-get ov 'config-todo-archived))
+                (overlays-in (point-min) (point-max)))
+      (config-todo--archive-show)
+    (config-todo--archive-hide)))
+
+(cl-defun config-todo--archive-hide ()
+  "Hide all DONE and SKIP lines with invisible overlays."
+  (save-excursion
+    (goto-char (point-min))
+    (while (not (eobp))
+      (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ")
+                            (or "DONE" "SKIP") word-boundary))
+        (let ((ov (make-overlay (line-beginning-position)
+                                (min (1+ (line-end-position)) (point-max)))))
+          (overlay-put ov 'config-todo-archived t)
+          (overlay-put ov 'invisible t)))
+      (forward-line))))
+
+(cl-defun config-todo--archive-show ()
+  "Remove all config-todo-archived overlays."
+  (dolist (ov (overlays-in (point-min) (point-max)))
+    (when (overlay-get ov 'config-todo-archived)
+      (delete-overlay ov))))
+
 (cl-defun config-todo-open ()
   "Open `config-todo-file' and activate `config-todo-mode'."
   (interactive)
@@ -473,6 +502,7 @@ Copies the grouping prefix from the line where point came from."
    :keymaps 'config-todo-mode-map
    :states 'normal
    "C-c C-c" #'config-todo-do
+   "C-c C-a" #'config-todo-archive-toggle
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
                  (evil-ex-sort (point-min) (point-max) "i"))))
