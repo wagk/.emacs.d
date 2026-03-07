@@ -1,23 +1,24 @@
 ;; -*- lexical-binding: nil; -*-
 
-;; unload local copy of `project'
-;; lisp stolen from https://github.com/progfolio/elpaca/issues/216
-(cl-defun --elpaca-unload-project (e)
-  (and (featurep 'project) (unload-feature 'project t))
-  (elpaca--continue-build e))
-
-(cl-defun --elpaca-build-project ()
-  (append (butlast (if (file-exists-p (expand-file-name "project" elpaca-builds-directory))
-                       elpaca--pre-built-steps
-                     elpaca-build-steps))
-          (list #'--elpaca-unload-project #'elpaca--activate-package)))
+;; ;; unload local copy of `project'
+;; ;; lisp stolen from https://github.com/progfolio/elpaca/issues/216
+;; (cl-defun --elpaca-unload-project (e)
+;;   (and (featurep 'project) (unload-feature 'project t))
+;;   (elpaca--continue-build e))
+;; 
+;; (cl-defun --elpaca-build-project ()
+;;   (append (butlast (if (file-exists-p (expand-file-name "project" elpaca-builds-directory))
+;;                        elpaca--pre-built-steps
+;;                      elpaca-default-build-steps))
+;;           (list #'--elpaca-unload-project #'elpaca--activate-package)))
 
 (use-package project
-  :ensure `(project
-            :build ,(--elpaca-build-project)
-            :host github
-            :repo "emacs-straight/project"
-            :branch "master")
+  :ensure nil
+  ;; :ensure `(project
+  ;;           ;; :build ,(--elpaca-build-project)
+  ;;           :host github
+  ;;           :repo "emacs-straight/project"
+  ;;           :branch "master")
   :init
   (cl-defun --is-project-p () (project-current))
   (advice-add 'evil-make :before

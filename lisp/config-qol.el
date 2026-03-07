@@ -750,6 +750,7 @@
   ;;                             (eat "bacon")))))
 
 (use-package kubernetes
+  :disabled t ;; seems like it got hacked; wait for it to fix itself
   :commands kubernetes-dispatch
   :after evil
   :init
