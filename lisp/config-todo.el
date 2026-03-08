@@ -3,8 +3,16 @@
 ;; config-todo -- line-based TODO file mode
 ;;
 ;; Schema: [PREFIX] KIND DATE [DATE] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
-;; PREFIX: optional alphanumeric grouping prefix (e.g. "foobar")
-;; KIND: TODO, DONE, SKIP, SIDE
+;;
+;; PREFIX    - optional alphanumeric grouping prefix (e.g. "foobar")
+;; KIND      - TODO, DONE, SKIP, or SIDE
+;; DATE      - ISO 8601 creation date (YYYY-MM-DD)
+;; [DATE]    - ISO 8601 completion date, inserted when marking DONE/SKIP
+;; [PRIORITY]- one or more + characters (e.g. "+", "+++")
+;; [#tag]    - space-delimited #tag or @tag labels
+;; [-- ANNOTATION] - free-form trailing note after " -- "
+;; Deadline  - !!!YYYY-MM-DD inline marker, rendered in red
+;;
 ;; Sort order is defined by `config-todo-kind-order'.
 
 ;; Unit tests at config-todo-tests.el
@@ -114,7 +122,8 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
 ;;; Regexps
 
 (defconst config-todo-timestamp-rx
-  (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
+  (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
+  "Regexp matching an ISO 8601 date (YYYY-MM-DD).")
 
 (defconst config-todo-group-prefix-rx
   (rx line-start (group (one-or-more (any alnum "-" "_"))) " "
@@ -190,6 +199,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
 
 (cl-defun config-todo--line-keyword (line)
   "Extract the KIND keyword from LINE, skipping any grouping prefix."
+  ;; Match the first run of uppercase letters after an optional PREFIX<space>.
   (if (string-match (rx bos (optional (one-or-more (any alnum "-" "_")) " ") (group (+ upper))) line)
       (match-string 1 line)
     ""))
@@ -210,7 +220,11 @@ Lower rank sorts first. Unknown keywords get a high rank."
                          (let ((ra (config-todo--keyword-rank (config-todo--line-keyword a)))
                                (rb (config-todo--keyword-rank (config-todo--line-keyword b))))
                            (if (= ra rb)
+                               ;; Within the same kind, sort reverse-alphabetically
+                               ;; so newer dates (larger strings) rise to the top.
                                (string> (downcase a) (downcase b))
+                             ;; Higher rank index means later in kind-order (e.g. DONE),
+                             ;; which sorts first — pushing completed items to the top.
                              (> ra rb)))))))
     (delete-region (point-min) (point-max))
     (insert (string-join sorted "\n") "\n")))
@@ -221,12 +235,15 @@ Lower rank sorts first. Unknown keywords get a high rank."
                                (point-min) (point-max))
                               "\n" t "[ \t]+"))
          (groups (make-hash-table :test 'equal))
+         ;; Accumulates keywords in first-seen order for later sorting.
          (keywords nil))
     (dolist (line lines)
       (let ((key (config-todo--line-keyword line)))
         (unless (gethash key groups)
           (push key keywords))
+        ;; push reverses insertion order; nreverse below restores it.
         (push line (gethash key groups))))
+    ;; Sort keyword list ascending by kind-order rank (TODO first).
     (setq keywords (sort keywords
                          (lambda (a b)
                            (< (config-todo--keyword-rank a)
@@ -239,6 +256,9 @@ Lower rank sorts first. Unknown keywords get a high rank."
 (cl-defun config-todo--normalize-line (line)
   "Trim LINE. Return nil if the line is date-only (with optional prefix)."
   (let ((line (string-trim line)))
+    ;; A "dangling" line is one whose entire content is [PREFIX] [KIND] DATE
+    ;; with nothing after the date — i.e. the user opened a new line but
+    ;; hasn't typed a description yet.
     (if (string-match (rx line-start
                           (optional (one-or-more (any alnum "-" "_")) " ")
                           (optional (any "A-Z") (one-or-more (any "A-Z")))
@@ -272,6 +292,8 @@ Lower rank sorts first. Unknown keywords get a high rank."
                                 (line-end-position)))))
         (if (or (string-empty-p line)
                 (not (config-todo--normalize-line line)))
+            ;; Delete the line including its newline. Do NOT call forward-line:
+            ;; after deletion the next line is already at point.
             (delete-region (line-beginning-position)
                            (min (1+ (line-end-position)) (point-max)))
           (forward-line))))))
@@ -282,6 +304,7 @@ Lower rank sorts first. Unknown keywords get a high rank."
 (cl-defun config-todo--remove-dangling-line-on-leave ()
   "Remove the previous line if it became dangling after point left it."
   (let ((bol (save-excursion (beginning-of-line) (point))))
+    ;; Only act when point has moved to a different line since last command.
     (when config-todo--prev-line-marker
       (let ((prev (marker-position config-todo--prev-line-marker)))
         (when (and prev (/= prev bol))
@@ -294,6 +317,7 @@ Lower rank sorts first. Unknown keywords get a high rank."
                          (not (config-todo--normalize-line line)))
                 (delete-region (line-beginning-position)
                                (min (1+ (line-end-position)) (point-max)))))))))
+    ;; Advance the marker to the current line for the next command.
     (let ((new-bol (save-excursion (beginning-of-line) (point))))
       (if config-todo--prev-line-marker
           (set-marker config-todo--prev-line-marker new-bol)
@@ -378,6 +402,8 @@ Preserves any grouping prefix."
                              "-" (any "0-3") (any digit))
                          "\\1TODO \\2"
                          line)))
+          ;; Fallback when no completion date was present: swap keyword directly.
+          ;; 4 = (length "SKIP").
           (when (string-match (rx (optional (one-or-more (any alnum "-" "_")) " ") "SKIP") new-line)
             (setq new-line (concat prefix "TODO" (substring line (+ (length prefix) 4)))))
           (insert new-line)))))))
@@ -430,8 +456,10 @@ Copies the grouping prefix from the line where point came from."
   "Completion-at-point function for #tags and @tags."
   (save-excursion
     (let ((end (point)))
+      ;; Walk back over the partial tag name to find the sigil character.
       (skip-chars-backward "[:alnum:]-_")
       (when (memq (char-before) '(?# ?@))
+        ;; point is now at the first char of the tag name, just after # or @.
         (list (point) end
               (completion-table-dynamic (lambda (_) (config-todo--collect-tags)))
               :exclusive 'no)))))
@@ -464,6 +492,8 @@ Copies the grouping prefix from the line where point came from."
     (while (not (eobp))
       (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ")
                             (or "DONE" "SKIP") word-boundary))
+        ;; Include the trailing newline in the overlay so the line takes no
+        ;; vertical space. min guards against going past the buffer end.
         (let ((ov (make-overlay (line-beginning-position)
                                 (min (1+ (line-end-position)) (point-max)))))
           (overlay-put ov 'config-todo-archived t)
@@ -490,6 +520,8 @@ Copies the grouping prefix from the line where point came from."
   (hl-line-mode 1)
   (add-hook 'completion-at-point-functions #'config-todo--capf nil t)
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
+  ;; Append (:append t) so this runs after prefix-date-on-newline; otherwise
+  ;; it could delete a freshly inserted TODO line before the user types anything.
   (add-hook 'post-command-hook #'config-todo--remove-dangling-line-on-leave t t)
   (add-hook 'before-save-hook #'config-todo--remove-dangling-lines nil t))
 
