@@ -734,14 +734,17 @@
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
   :custom
-  (eat-shell-prompt-annotation-position 'left-margin)
+  (eat-shell-prompt-annotation-position 'right-margin)
   (eat-term-scrollback-size nil)
   (eat-term-inside-emacs "true")
   (eat-enable-yank-to-terminal t)
   :init
-  (--evil-define-splits "term" #'eat)
-  (--evil-define-splits "ps" #'eat-project)
-  (--evil-define-splits "ss" "ps"))
+  (--evil-define-splits "term" #'(lambda () (interactive)
+                                   (if (project-current)
+                                       (eat-project)
+                                     (eat))))
+  (--evil-define-splits "ps" "term")
+  (--evil-define-splits "ss" "term"))
   ;; (--evil-define-splits "bacon"
   ;;                       #'(lambda () (interactive)
   ;;                           (when-let* ((project (project-current))
