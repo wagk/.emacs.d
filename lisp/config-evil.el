@@ -250,7 +250,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   (define-advice evil-write (:before-while (&rest args) --reject-typo-filenames)
     "When calling :w I want to reject weird typo filenames"
     (let ((save-name (nth 3 args)))
-      (if (eq (length save-name) 2)
+      (if (and save-name (<= 1 (length save-name) 2))
           (y-or-n-p
            (format "Did you intend to save a file named %s ?" save-name))
         t)))
