@@ -532,6 +532,7 @@ assume # starts a comment."
   :hook (magit-diff-mode-hook . abridge-diff-enable))
 
 (use-package blamer
+  :disabled t ;; looks cool but not all that helpful
   :ensure (:host github :repo "Artawower/blamer.el")
   :after (magit config-theme)
   :custom
