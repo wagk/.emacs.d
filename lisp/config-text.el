@@ -141,7 +141,7 @@
   :after config-theme
   :custom-face
   (tempel-field ((default . (:inherit sol-foreground
-                             :foreground unspecified
+                             :foreground ,sol-violet
                              :background unspecified))))
   (tempel-form ((default . (:inherit sol-foreground
                             :foreground ,sol-orange
