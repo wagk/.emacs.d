@@ -172,7 +172,43 @@ Lisp function does not specify a special indentation."
   (rust-mode-hook . (lambda ()
                       "Use /// instead of /**/"
                       (setq-local block-comment-start nil
-                                  block-comment-end nil)))
+                                  block-comment-end nil)
+                      ;; Wrap `c-ts-common--adaptive-fill-prefix' to
+                      ;; handle markdown list markers (-, *, +, 1.)
+                      ;; in comments.  The default returns the marker
+                      ;; as part of the prefix, causing continuation
+                      ;; lines to repeat it.  Instead, replace the
+                      ;; marker with spaces so continuations align:
+                      ;;   // - item text
+                      ;;   //   continuation
+                      ;;
+                      ;; Note: `c-ts-common--adaptive-fill-prefix' is
+                      ;; internal by naming convention, but it is the
+                      ;; canonical fill-prefix function for all
+                      ;; tree-sitter C-family modes, installed by
+                      ;; `c-ts-common-comment-setup'.  No public API
+                      ;; exists for customizing fill behavior in
+                      ;; `rust-ts-mode' or `c-ts-common'.
+                      (setq-local adaptive-fill-function
+                                  (lambda ()
+                                    (let ((prefix (c-ts-common--adaptive-fill-prefix)))
+                                      (when (and prefix
+                                                 (string-match
+                                                  (rx (group (* (syntax whitespace))
+                                                             "//"
+                                                             (* (or "/" "!"))
+                                                             (* (syntax whitespace))
+                                                       (or (any "-*+")
+                                                           (seq (+ digit) (any ".)")))
+                                                       (+ (syntax whitespace))))
+                                                  prefix))
+                                        (setq prefix
+                                              (concat (match-string 1 prefix)
+                                                      (make-string
+                                                       (- (length prefix)
+                                                          (length (match-string 1 prefix)))
+                                                       ?\s))))
+                                      prefix)))))
   :config
   (with-eval-after-load 'evil-numbers
     (add-hook 'rust-mode-hook
