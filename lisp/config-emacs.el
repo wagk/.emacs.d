@@ -32,7 +32,7 @@
   (truncate-lines t)
   (inhibit-startup-screen t)
   (initial-scratch-message "")
-  (initial-major-mode 'fundamental-mode)
+  (initial-major-mode 'org-mode)
   (require-final-newline t)
   (ring-bell-function 'ignore)
   (tab-width 4)
