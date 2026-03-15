@@ -512,6 +512,21 @@ Copies the grouping prefix from the line where point came from."
   (find-file config-todo-file)
   (config-todo-mode))
 
+(cl-defun config-todo-add (description prefix)
+  "Append a new TODO entry to `config-todo-file'.
+Prompts for DESCRIPTION then an optional group PREFIX (empty means none)."
+  (interactive
+   (list (read-string "Todo: ")
+         (read-string "Group prefix (empty for none): ")))
+  (let ((line (concat (unless (string-empty-p prefix) (concat prefix " "))
+                      (format-time-string "TODO %F ")
+                      description)))
+    (with-current-buffer (find-file-noselect config-todo-file)
+      (goto-char (point-max))
+      (unless (bolp) (insert "\n"))
+      (insert line "\n")
+      (save-buffer))))
+
 ;;; Mode
 
 (define-derived-mode config-todo-mode text-mode "config-todo"
