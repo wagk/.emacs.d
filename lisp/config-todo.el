@@ -452,6 +452,15 @@ Copies the grouping prefix from the line where point came from."
         (push (match-string-no-properties 1) tags)))
     (delete-dups tags)))
 
+(cl-defun config-todo--collect-prefixes ()
+  "Return a list of unique group prefixes from the buffer."
+  (let (prefixes)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward config-todo-group-prefix-rx nil t)
+        (push (match-string-no-properties 1) prefixes)))
+    (delete-dups prefixes)))
+
 (cl-defun config-todo--capf ()
   "Completion-at-point function for #tags and @tags."
   (save-excursion
@@ -516,8 +525,11 @@ Copies the grouping prefix from the line where point came from."
   "Append a new TODO entry to `config-todo-file'.
 Prompts for DESCRIPTION then an optional group PREFIX (empty means none)."
   (interactive
-   (list (read-string "Todo: ")
-         (read-string "Group prefix (empty for none): ")))
+   (list (read-string "TODO: ")
+         (completing-read "Group prefix (empty for none): "
+                          (with-current-buffer (find-file-noselect config-todo-file)
+                            (config-todo--collect-prefixes))
+                          nil nil nil nil "")))
   (let ((line (concat (unless (string-empty-p prefix) (concat prefix " "))
                       (format-time-string "TODO %F ")
                       description)))
