@@ -451,17 +451,9 @@ Copies the grouping prefix from the line where point came from."
   (find-file config-todo-file)
   (config-todo-mode))
 
-(cl-defun config-todo-add (kind description prefix)
+(cl-defun config-todo-append (kind description prefix)
   "Append a new KIND entry to `config-todo-file'.
 Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none)."
-  (interactive
-   (let ((kind (completing-read "Kind: " config-todo-kind-order nil t nil nil "TODO")))
-     (list kind
-           (read-string (concat kind ": "))
-           (completing-read "Group prefix (empty for none): "
-                            (with-current-buffer (find-file-noselect config-todo-file)
-                              (config-todo--collect-prefixes))
-                            nil nil nil nil ""))))
   (let* ((today (format-time-string "%F"))
          (dates (if (string= kind "DONE")
                     (concat today " " today)
@@ -474,6 +466,26 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
       (unless (bolp) (insert "\n"))
       (insert line "\n")
       (save-buffer))))
+
+(cl-defun config-todo-add-todo (description prefix)
+  (interactive
+   (list "TODO"
+         (read-string (concat "TODO: "))
+         (completing-read "Group prefix (empty for none): "
+                          (with-current-buffer (find-file-noselect config-todo-file)
+                            (config-todo--collect-prefixes))
+                          nil nil nil nil "")))
+  (config-todo-append "TODO" description prefix))
+
+(cl-defun config-todo-add-done (description prefix)
+  (interactive
+   (list "DONE"
+         (read-string (concat "DONE: "))
+         (completing-read "Group prefix (empty for none): "
+                          (with-current-buffer (find-file-noselect config-todo-file)
+                            (config-todo--collect-prefixes))
+                          nil nil nil nil "")))
+  (config-todo-append "DONE" description prefix))
 
 ;;; Mode
 
