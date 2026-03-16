@@ -241,6 +241,73 @@
     (config-todo-tag-word)
     (should (equal "word" (buffer-string)))))
 
+;;; config-todo--archive-refile / config-todo--archive-unfile
+
+(ert-deftest config-todo-archive-refile-moves-done-lines ()
+  "Refile removes DONE lines from the buffer and appends them to the done file."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "TODO 2026-03-06 keep\nDONE 2026-01-01 2026-03-06 finished\nTODO 2026-03-07 also keep\n")
+          (config-todo--archive-refile)
+          ;; DONE line removed from the buffer
+          (should (equal "TODO 2026-03-06 keep\nTODO 2026-03-07 also keep\n"
+                         (buffer-string)))
+          ;; DONE line appears in the done file
+          (let ((content (with-temp-buffer
+                           (insert-file-contents done-file)
+                           (buffer-string))))
+            (should (string-match-p "DONE 2026-01-01 2026-03-06 finished" content))))
+      (delete-file done-file))))
+
+(ert-deftest config-todo-archive-refile-preserves-prefix ()
+  "Refile handles DONE lines with grouping prefixes."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "foo DONE 2026-01-01 2026-03-06 task\nTODO 2026-03-06 keep\n")
+          (config-todo--archive-refile)
+          (should (equal "TODO 2026-03-06 keep\n" (buffer-string)))
+          (let ((content (with-temp-buffer
+                           (insert-file-contents done-file)
+                           (buffer-string))))
+            (should (string-match-p "foo DONE 2026-01-01 2026-03-06 task" content))))
+      (delete-file done-file))))
+
+(ert-deftest config-todo-archive-refile-multiple-done ()
+  "Refile moves all DONE lines and preserves their order."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "DONE 2026-01-01 2026-03-01 first\nTODO 2026-03-06 keep\nDONE 2026-02-01 2026-03-02 second\n")
+          (config-todo--archive-refile)
+          (should (equal "TODO 2026-03-06 keep\n" (buffer-string)))
+          (let ((lines (with-temp-buffer
+                         (insert-file-contents done-file)
+                         (split-string (string-trim (buffer-string)) "\n"))))
+            (should (= 2 (length lines)))
+            (should (string-match-p "first" (nth 0 lines)))
+            (should (string-match-p "second" (nth 1 lines)))))
+      (delete-file done-file))))
+
+(ert-deftest config-todo-archive-toggle-refiles-when-done-present ()
+  "Toggle refiles when DONE lines exist in the buffer."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "TODO 2026-03-06 keep\nDONE 2026-01-01 2026-03-06 finished\n")
+          (config-todo-archive-toggle)
+          (should-not (string-match-p "DONE" (buffer-string)))
+          (let ((content (with-temp-buffer
+                           (insert-file-contents done-file)
+                           (buffer-string))))
+            (should (string-match-p "DONE 2026-01-01 2026-03-06 finished" content))))
+      (delete-file done-file))))
+
 ;;; config-todo-group-prefix-rx
 
 (ert-deftest config-todo-group-prefix-rx-matches ()

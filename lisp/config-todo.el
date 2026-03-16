@@ -26,6 +26,11 @@
   :group 'config-todo
   :type 'file)
 
+(defcustom config-todo-done-file "~/DONE"
+  "Archive file for completed (DONE) items."
+  :group 'config-todo
+  :type 'file)
+
 (defcustom config-todo-kind-order '("TODO" "DONE")
   "Order of KIND keywords for sorting.
 Keywords earlier in the list appear first. Unknown keywords sort last."
@@ -418,34 +423,36 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
       (skip-chars-backward "[:alnum:]_-")
       (insert "#"))))
 
-(cl-defun config-todo-archive-toggle ()
-  "Toggle visibility of DONE lines."
+(cl-defun config-todo-archive-refile ()
+  "Refile DONE lines from `config-todo-file' into `config-todo-done-file'."
   (interactive)
-  (if (seq-find (lambda (ov) (overlay-get ov 'config-todo-archived))
-                (overlays-in (point-min) (point-max)))
-      (config-todo--archive-show)
-    (config-todo--archive-hide)))
+  (config-todo--archive-refile))
 
-(cl-defun config-todo--archive-hide ()
-  "Hide all DONE lines with invisible overlays."
-  (save-excursion
-    (goto-char (point-min))
-    (while (not (eobp))
-      (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ")
+(cl-defun config-todo--archive-refile ()
+  "Move all DONE lines from the current buffer into `config-todo-done-file'."
+  (let (done-lines)
+    (save-excursion
+      (goto-char (point-min))
+      (while (not (eobp))
+        (if (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ")
                             "DONE" word-boundary))
-        ;; Include the trailing newline in the overlay so the line takes no
-        ;; vertical space. min guards against going past the buffer end.
-        (let ((ov (make-overlay (line-beginning-position)
-                                (min (1+ (line-end-position)) (point-max)))))
-          (overlay-put ov 'config-todo-archived t)
-          (overlay-put ov 'invisible t)))
-      (forward-line))))
+            (let ((line (buffer-substring-no-properties
+                         (line-beginning-position) (line-end-position))))
+              (push line done-lines)
+              (delete-region (line-beginning-position)
+                             (min (1+ (line-end-position)) (point-max))))
+          (forward-line))))
+    (when done-lines
+      (with-current-buffer (find-file-noselect config-todo-done-file)
+        (goto-char (point-max))
+        (unless (or (= (point-min) (point-max)) (bolp))
+          (insert "\n"))
+        (dolist (line (nreverse done-lines))
+          (insert line "\n"))
+        (save-buffer))
+      (message "Archived %d done item(s) to %s"
+               (length done-lines) config-todo-done-file))))
 
-(cl-defun config-todo--archive-show ()
-  "Remove all config-todo-archived overlays."
-  (dolist (ov (overlays-in (point-min) (point-max)))
-    (when (overlay-get ov 'config-todo-archived)
-      (delete-overlay ov))))
 
 (cl-defun config-todo-open ()
   "Open `config-todo-file' and activate `config-todo-mode'."
@@ -509,13 +516,16 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    :keymaps 'config-todo-mode-map
    :states 'normal
    "C-c C-c" #'config-todo-do
-   "C-c C-a" #'config-todo-archive-toggle
+   "C-c C-a" #'config-todo-archive-refile
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
                  (evil-ex-sort (point-min) (point-max) "i"))))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
+               . config-todo-mode))
+(add-to-list 'auto-mode-alist
+             `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-done-file)) "\\'")
                . config-todo-mode))
 
 (provide 'config-todo)

@@ -329,6 +329,7 @@
 
 (use-package flash
   :ensure (:host github :repo "Prgebish/flash" :branch "main")
+  :demand t
   :after (evil config-theme)
   :init
   (evil-ex-define-cmd "f" #'flash-jump)
