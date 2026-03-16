@@ -469,8 +469,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
 
 (cl-defun config-todo-add-todo (description prefix)
   (interactive
-   (list "TODO"
-         (read-string (concat "TODO: "))
+   (list (read-string (concat "TODO: "))
          (completing-read "Group prefix (empty for none): "
                           (with-current-buffer (find-file-noselect config-todo-file)
                             (config-todo--collect-prefixes))
@@ -479,8 +478,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
 
 (cl-defun config-todo-add-done (description prefix)
   (interactive
-   (list "DONE"
-         (read-string (concat "DONE: "))
+   (list (read-string (concat "DONE: "))
          (completing-read "Group prefix (empty for none): "
                           (with-current-buffer (find-file-noselect config-todo-file)
                             (config-todo--collect-prefixes))
