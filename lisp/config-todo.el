@@ -382,13 +382,15 @@ Copies the grouping prefix from the line where point came from."
         (push (match-string-no-properties 1) tags)))
     (delete-dups tags)))
 
-(cl-defun config-todo--collect-prefixes ()
-  "Return a list of unique group prefixes from the buffer."
+(cl-defun config-todo--collect-prefixes (&optional kind)
+  "Return a list of unique group prefixes from the buffer.
+When KIND is non-nil, only collect prefixes from lines with that kind."
   (let (prefixes)
     (save-excursion
       (goto-char (point-min))
       (while (re-search-forward config-todo-group-prefix-rx nil t)
-        (push (match-string-no-properties 1) prefixes)))
+        (when (or (null kind) (string= kind (match-string-no-properties 2)))
+          (push (match-string-no-properties 1) prefixes))))
     (delete-dups prefixes)))
 
 (cl-defun config-todo--capf ()
@@ -472,7 +474,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    (list (read-string (concat "TODO: "))
          (completing-read "Group prefix (empty for none): "
                           (with-current-buffer (find-file-noselect config-todo-file)
-                            (config-todo--collect-prefixes))
+                            (config-todo--collect-prefixes "TODO"))
                           nil nil nil nil "")))
   (config-todo-append "TODO" description prefix))
 

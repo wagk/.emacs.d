@@ -159,6 +159,22 @@
       (should (member "bar" tags))
       (should (member "baz" tags)))))
 
+;;; config-todo--collect-prefixes
+
+(ert-deftest config-todo-collect-prefixes-all ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nbar DONE 2026-03-06 2026-03-06 b\n")
+    (let ((prefixes (config-todo--collect-prefixes)))
+      (should (member "foo" prefixes))
+      (should (member "bar" prefixes)))))
+
+(ert-deftest config-todo-collect-prefixes-filtered ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nbar DONE 2026-03-06 2026-03-06 b\n")
+    (let ((prefixes (config-todo--collect-prefixes "TODO")))
+      (should (member "foo" prefixes))
+      (should-not (member "bar" prefixes)))))
+
 ;;; config-todo--prefix-date-on-newline
 
 (ert-deftest config-todo-prefix-date-copies-prefix-from-above ()
