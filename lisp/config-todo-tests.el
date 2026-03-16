@@ -241,7 +241,7 @@
     (config-todo-tag-word)
     (should (equal "word" (buffer-string)))))
 
-;;; config-todo--archive-refile / config-todo--archive-unfile
+;;; config-todo--archive-refile
 
 (ert-deftest config-todo-archive-refile-moves-done-lines ()
   "Refile removes DONE lines from the buffer and appends them to the done file."
@@ -293,19 +293,50 @@
             (should (string-match-p "second" (nth 1 lines)))))
       (delete-file done-file))))
 
-(ert-deftest config-todo-archive-toggle-refiles-when-done-present ()
-  "Toggle refiles when DONE lines exist in the buffer."
+(ert-deftest config-todo-archive-refile-via-public-command ()
+  "Public command refiles DONE lines."
   (let* ((done-file (make-temp-file "config-todo-done-"))
          (config-todo-done-file done-file))
     (unwind-protect
         (with-temp-buffer
           (insert "TODO 2026-03-06 keep\nDONE 2026-01-01 2026-03-06 finished\n")
-          (config-todo-archive-toggle)
+          (config-todo-archive-refile)
           (should-not (string-match-p "DONE" (buffer-string)))
           (let ((content (with-temp-buffer
                            (insert-file-contents done-file)
                            (buffer-string))))
             (should (string-match-p "DONE 2026-01-01 2026-03-06 finished" content))))
+      (delete-file done-file))))
+
+(ert-deftest config-todo-archive-refile-skips-active-prefix ()
+  "DONE lines with a prefix that still has TODO items are kept."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "foo TODO 2026-03-06 task\nfoo DONE 2026-01-01 2026-03-06 old\nDONE 2026-02-01 2026-03-06 unprefixed\n")
+          (config-todo--archive-refile)
+          ;; foo DONE stays because foo still has a TODO
+          (should (string-match-p "foo DONE" (buffer-string)))
+          ;; unprefixed DONE is refiled
+          (should-not (string-match-p "^DONE" (buffer-string)))
+          (let ((content (with-temp-buffer
+                           (insert-file-contents done-file)
+                           (buffer-string))))
+            (should (string-match-p "unprefixed" content))))
+      (delete-file done-file))))
+
+(ert-deftest config-todo-archive-refile-archives-prefix-when-no-todos ()
+  "DONE lines with a prefix are refiled when no TODO items share that prefix."
+  (let* ((done-file (make-temp-file "config-todo-done-"))
+         (config-todo-done-file done-file))
+    (unwind-protect
+        (with-temp-buffer
+          (insert "foo DONE 2026-01-01 2026-03-06 old\nbar TODO 2026-03-06 other\n")
+          (config-todo--archive-refile)
+          ;; foo DONE is refiled (no foo TODO exists)
+          (should-not (string-match-p "foo DONE" (buffer-string)))
+          (should (string-match-p "bar TODO" (buffer-string))))
       (delete-file done-file))))
 
 ;;; config-todo-group-prefix-rx

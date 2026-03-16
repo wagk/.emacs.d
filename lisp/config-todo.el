@@ -429,18 +429,26 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
   (config-todo--archive-refile))
 
 (cl-defun config-todo--archive-refile ()
-  "Move all DONE lines from the current buffer into `config-todo-done-file'."
-  (let (done-lines)
+  "Move DONE lines from the current buffer into `config-todo-done-file'.
+DONE lines whose prefix group still has TODO items are kept."
+  (let ((active-prefixes (config-todo--collect-prefixes "TODO"))
+        done-lines
+        skipped-prefixes)
     (save-excursion
       (goto-char (point-min))
       (while (not (eobp))
-        (if (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ")
+        (if (looking-at (rx (optional (group (one-or-more (any alnum "-" "_"))) " ")
                             "DONE" word-boundary))
-            (let ((line (buffer-substring-no-properties
-                         (line-beginning-position) (line-end-position))))
-              (push line done-lines)
-              (delete-region (line-beginning-position)
-                             (min (1+ (line-end-position)) (point-max))))
+            (let ((prefix (match-string-no-properties 1)))
+              (if (and prefix (member prefix active-prefixes))
+                  (progn
+                    (cl-pushnew prefix skipped-prefixes :test #'string=)
+                    (forward-line))
+                (push (buffer-substring-no-properties
+                       (line-beginning-position) (line-end-position))
+                      done-lines)
+                (delete-region (line-beginning-position)
+                               (min (1+ (line-end-position)) (point-max)))))
           (forward-line))))
     (when done-lines
       (with-current-buffer (find-file-noselect config-todo-done-file)
@@ -449,9 +457,13 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
           (insert "\n"))
         (dolist (line (nreverse done-lines))
           (insert line "\n"))
+        (delete-duplicate-lines (point-min) (point-max) nil nil nil t)
         (save-buffer))
       (message "Archived %d done item(s) to %s"
-               (length done-lines) config-todo-done-file))))
+               (length done-lines) config-todo-done-file))
+    (when skipped-prefixes
+      (message "Kept done item(s) for active groups: %s"
+               (string-join (sort skipped-prefixes #'string<) ", ")))))
 
 
 (cl-defun config-todo-open ()
