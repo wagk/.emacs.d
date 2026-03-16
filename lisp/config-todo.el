@@ -4,7 +4,7 @@
 ;;
 ;; Schema: [PREFIX] KIND DATE [DATE] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
-;; PREFIX    - optional alphanumeric grouping prefix (e.g. "foobar")
+;; PREFIX    - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
 ;; KIND      - TODO or DONE
 ;; DATE      - ISO 8601 creation date (YYYY-MM-DD)
 ;; [DATE]    - ISO 8601 completion date, inserted when marking DONE
@@ -115,8 +115,11 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
   "Regexp matching an ISO 8601 date (YYYY-MM-DD).")
 
+(defconst config-todo-word-rx (rx (one-or-more (not (any " \t\n"))))
+  "Regexp matching a WORD (any non-whitespace sequence).")
+
 (defconst config-todo-group-prefix-rx
-  (rx line-start (group (one-or-more (any alnum "-" "_"))) " "
+  (rx line-start (group (one-or-more (not (any " \t\n")))) " "
       (group (or "TODO" "DONE")) word-boundary)
   "Regexp matching a grouping prefix before a KIND keyword.")
 
@@ -125,10 +128,10 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
     ;; DONE lines: entire line gets strikethrough + faded
-    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "DONE" (zero-or-more any) line-end)
+    (,(rx line-start (optional (one-or-more (not (any " \t\n"))) " ") "DONE" (zero-or-more any) line-end)
      (0 'config-todo-done-line-face t))
     ;; DONE annotations: override strikethrough for the result part
-    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+    (,(rx line-start (optional (one-or-more (not (any " \t\n"))) " ") "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
     ;; Priority +++
@@ -139,9 +142,9 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     ;; (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) (optional "\n"))
     ;;   (0 'config-todo-priority-line-face append))
     ;; KIND keywords at start of line (with optional group prefix)
-    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "TODO") word-boundary)
+    (,(rx line-start (optional (one-or-more (not (any " \t\n"))) " ") (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
-    (,(rx line-start (optional (one-or-more (any alnum "-" "_")) " ") (group "DONE") word-boundary)
+    (,(rx line-start (optional (one-or-more (not (any " \t\n"))) " ") (group "DONE") word-boundary)
      (1 'config-todo-done-face))
     ;; Deadline !!!YYYY-MM-DD
     (,(rx (group (>= 1 "!") (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
@@ -152,7 +155,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
           word-boundary)
      (1 'config-todo-date-face))
     ;; Tags #word or @word (only when delimited by spaces or at line boundaries)
-    (,(rx (or line-start " ") (group (any "#@") (one-or-more (any alnum "-" "_"))) word-boundary)
+    (,(rx (or line-start " ") (group (any "#@") (one-or-more (not (any " \t\n")))) word-boundary)
      (1 'config-todo-tag-face))
     ;; URLs
     (,(rx (group (or "https://" "http://") (one-or-more (not (any space)))))
@@ -180,7 +183,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
 (cl-defun config-todo--line-keyword (line)
   "Extract the KIND keyword from LINE, skipping any grouping prefix."
   ;; Match the first run of uppercase letters after an optional PREFIX<space>.
-  (if (string-match (rx bos (optional (one-or-more (any alnum "-" "_")) " ") (group (+ upper))) line)
+  (if (string-match (rx bos (optional (one-or-more (not (any " \t\n"))) " ") (group (+ upper))) line)
       (match-string 1 line)
     ""))
 
@@ -240,7 +243,7 @@ Lower rank sorts first. Unknown keywords get a high rank."
     ;; with nothing after the date — i.e. the user opened a new line but
     ;; hasn't typed a description yet.
     (if (string-match (rx line-start
-                          (optional (one-or-more (any alnum "-" "_")) " ")
+                          (optional (one-or-more (not (any " \t\n"))) " ")
                           (optional (any "A-Z") (one-or-more (any "A-Z")))
                           (optional " ")
                           (regexp config-todo-timestamp-rx)
@@ -310,7 +313,7 @@ Preserves any grouping prefix."
   (save-excursion
     (beginning-of-line)
     (cond
-     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) "TODO" (group (+ any))))
+     ((looking-at (rx (group (optional (one-or-more (not (any " \t\n"))) " ")) "TODO" (group (+ any))))
       (let ((prefix (match-string 1))
             (rest (match-string 2))
             (today (format-time-string "%F")))
@@ -318,19 +321,19 @@ Preserves any grouping prefix."
         (insert prefix "DONE" rest)
         ;; Insert completion date after the creation date
         (beginning-of-line)
-        (when (looking-at (rx (optional (one-or-more (any alnum "-" "_")) " ") "DONE "
+        (when (looking-at (rx (optional (one-or-more (not (any " \t\n"))) " ") "DONE "
                               (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                      "-" (any "0-3") (any digit))))
           (goto-char (match-end 1))
           (insert " " today))))
-     ((looking-at (rx (group (optional (one-or-more (any alnum "-" "_")) " ")) "DONE"))
+     ((looking-at (rx (group (optional (one-or-more (not (any " \t\n"))) " ")) "DONE"))
       (let* ((prefix (match-string 1))
              (line (buffer-substring-no-properties
                     (line-beginning-position) (line-end-position))))
         (delete-region (line-beginning-position) (line-end-position))
         ;; Replace DONE with TODO and remove the second date if present
         (let ((new-line (replace-regexp-in-string
-                         (rx line-start (group (optional (one-or-more (any alnum "-" "_")) " "))
+                         (rx line-start (group (optional (one-or-more (not (any " \t\n"))) " "))
                              "DONE" " "
                              (group (= 4 (any digit)) "-" (any "0-1") (any digit)
                                     "-" (any "0-3") (any digit))
@@ -339,7 +342,7 @@ Preserves any grouping prefix."
                          "\\1TODO \\2"
                          line)))
           ;; If no second date was present, just swap the kind keyword
-          (when (string-match (rx (optional (one-or-more (any alnum "-" "_")) " ") "DONE") new-line)
+          (when (string-match (rx (optional (one-or-more (not (any " \t\n"))) " ") "DONE") new-line)
             (setq new-line (concat prefix "TODO" (substring line (+ (length prefix) 4)))))
           (insert new-line)))))))
 
@@ -353,7 +356,7 @@ Preserves any grouping prefix."
   "Return the grouping prefix on the current line, or nil."
   (save-excursion
     (beginning-of-line)
-    (when (looking-at (rx (group (one-or-more (any alnum "-" "_"))) " "
+    (when (looking-at (rx (group (one-or-more (not (any " \t\n")))) " "
                           (or "TODO" "DONE") word-boundary))
       (match-string-no-properties 1))))
 
@@ -383,7 +386,7 @@ Copies the grouping prefix from the line where point came from."
   (let (tags)
     (save-excursion
       (goto-char (point-min))
-      (while (re-search-forward (rx (any "#@") (group (one-or-more (any alnum "-" "_")))) nil t)
+      (while (re-search-forward (rx (any "#@") (group (one-or-more (not (any " \t\n"))))) nil t)
         (push (match-string-no-properties 1) tags)))
     (delete-dups tags)))
 
@@ -437,7 +440,7 @@ DONE lines whose prefix group still has TODO items are kept."
     (save-excursion
       (goto-char (point-min))
       (while (not (eobp))
-        (if (looking-at (rx (optional (group (one-or-more (any alnum "-" "_"))) " ")
+        (if (looking-at (rx (optional (group (one-or-more (not (any " \t\n")))) " ")
                             "DONE" word-boundary))
             (let ((prefix (match-string-no-properties 1)))
               (if (and prefix (member prefix active-prefixes))
@@ -464,7 +467,6 @@ DONE lines whose prefix group still has TODO items are kept."
     (when skipped-prefixes
       (message "Kept done item(s) for active groups: %s"
                (string-join (sort skipped-prefixes #'string<) ", ")))))
-
 
 (cl-defun config-todo-open ()
   "Open `config-todo-file' and activate `config-todo-mode'."
