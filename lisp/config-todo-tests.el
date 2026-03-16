@@ -1,19 +1,21 @@
 ;;; config-todo-tests.el --- config-todo test cases  -*- lexical-binding: t; -*-
 
+;; Stub solarized color variables used by config-todo face definitions,
+;; so tests can run in batch mode without loading the full theme.
+(dolist (var '(sol-red sol-cyan sol-yellow))
+  (unless (boundp var) (set var "#000000")))
+
 (require 'config-todo)
 
 ;;; config-todo--line-keyword
 
 (ert-deftest config-todo-line-keyword-plain ()
   (should (equal "TODO" (config-todo--line-keyword "TODO 2026-03-06 task")))
-  (should (equal "DONE" (config-todo--line-keyword "DONE 2026-03-06 task")))
-  (should (equal "SKIP" (config-todo--line-keyword "SKIP 2026-03-06 task")))
-  (should (equal "SIDE" (config-todo--line-keyword "SIDE 2026-03-06 task"))))
+  (should (equal "DONE" (config-todo--line-keyword "DONE 2026-03-06 task"))))
 
 (ert-deftest config-todo-line-keyword-with-prefix ()
   (should (equal "TODO" (config-todo--line-keyword "foo TODO 2026-03-06 task")))
-  (should (equal "DONE" (config-todo--line-keyword "my-project DONE 2026-03-06 task")))
-  (should (equal "SKIP" (config-todo--line-keyword "a_b SKIP 2026-03-06 task"))))
+  (should (equal "DONE" (config-todo--line-keyword "my-project DONE 2026-03-06 task"))))
 
 (ert-deftest config-todo-line-keyword-no-keyword ()
   (should (equal "" (config-todo--line-keyword "")))
@@ -23,10 +25,6 @@
 
 (ert-deftest config-todo-keyword-rank-known ()
   (should (< (config-todo--keyword-rank "TODO")
-             (config-todo--keyword-rank "SIDE")))
-  (should (< (config-todo--keyword-rank "SIDE")
-             (config-todo--keyword-rank "SKIP")))
-  (should (< (config-todo--keyword-rank "SKIP")
              (config-todo--keyword-rank "DONE"))))
 
 (ert-deftest config-todo-keyword-rank-unknown ()
@@ -91,58 +89,6 @@
   (with-temp-buffer
     (insert "foo DONE 2026-01-01 task")
     (config-todo--toggle-done)
-    (should (equal "foo TODO 2026-01-01 task" (buffer-string)))))
-
-(ert-deftest config-todo-toggle-done-skip-to-todo ()
-  (with-temp-buffer
-    (insert "SKIP 2026-01-01 2026-03-06 task")
-    (config-todo--toggle-done)
-    (should (equal "TODO 2026-01-01 task" (buffer-string)))))
-
-(ert-deftest config-todo-toggle-done-skip-to-todo-preserves-prefix ()
-  (with-temp-buffer
-    (insert "foo SKIP 2026-01-01 2026-03-06 task")
-    (config-todo--toggle-done)
-    (should (equal "foo TODO 2026-01-01 task" (buffer-string)))))
-
-;;; config-todo--toggle-skip
-
-(ert-deftest config-todo-toggle-skip-todo-to-skip ()
-  (with-temp-buffer
-    (insert "TODO 2026-03-06 task")
-    (config-todo--toggle-skip)
-    (should (string-match-p "^SKIP 2026-03-06 [0-9-]+ task$"
-                            (buffer-string)))))
-
-(ert-deftest config-todo-toggle-skip-preserves-prefix ()
-  (with-temp-buffer
-    (insert "foo TODO 2026-03-06 task")
-    (config-todo--toggle-skip)
-    (should (string-match-p "^foo SKIP 2026-03-06 [0-9-]+ task$"
-                            (buffer-string)))))
-
-(ert-deftest config-todo-toggle-skip-skip-to-todo ()
-  (with-temp-buffer
-    (insert "SKIP 2026-01-01 2026-03-06 task")
-    (config-todo--toggle-skip)
-    (should (equal "TODO 2026-01-01 task" (buffer-string)))))
-
-(ert-deftest config-todo-toggle-skip-skip-to-todo-preserves-prefix ()
-  (with-temp-buffer
-    (insert "foo SKIP 2026-01-01 2026-03-06 task")
-    (config-todo--toggle-skip)
-    (should (equal "foo TODO 2026-01-01 task" (buffer-string)))))
-
-(ert-deftest config-todo-toggle-skip-skip-to-todo-no-second-date ()
-  (with-temp-buffer
-    (insert "SKIP 2026-01-01 task")
-    (config-todo--toggle-skip)
-    (should (equal "TODO 2026-01-01 task" (buffer-string)))))
-
-(ert-deftest config-todo-toggle-skip-skip-to-todo-no-second-date-with-prefix ()
-  (with-temp-buffer
-    (insert "foo SKIP 2026-01-01 task")
-    (config-todo--toggle-skip)
     (should (equal "foo TODO 2026-01-01 task" (buffer-string)))))
 
 ;;; config-todo--group-prefix-at-point
