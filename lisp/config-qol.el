@@ -952,4 +952,9 @@ with the project. Switch to it otherwise."
 ;;   :config
 ;;   (claude-code-ide-emacs-tools-setup))
 
+(use-package buffer-terminator
+  :ensure (:host github :repo "jamescherti/buffer-terminator.el" :branch "main")
+  :config
+  (buffer-terminator-mode))
+
 (provide 'config-qol)
