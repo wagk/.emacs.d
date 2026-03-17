@@ -846,7 +846,8 @@
   :after config-evil-helpers
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
-  (claude-code-terminal-backend 'eat)
+  ;; (claude-code-terminal-backend 'eat)
+  (claude-code-terminal-backend 'vterm) ;; claude buffers can get verrrrry big
   (claude-code-toggle-auto-select nil)
   (claude-code-display-window-fn
    ;; note this expects something `windowp' to be returned
