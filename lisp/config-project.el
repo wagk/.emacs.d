@@ -285,8 +285,9 @@
 (use-package projectile
   :ensure (:host github :repo "bbatsov/projectile" :branch "master")
   :after (config-evil-helpers)
+  :custom
+  (projectile-ignored-project-function #'file-remote-p)
   :config
-  (setq projectile-ignored-project-function #'file-remote-p)
   (projectile-mode)
 
   (evil-set-command-property #'projectile-find-file :jump t)
