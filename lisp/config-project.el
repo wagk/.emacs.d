@@ -288,6 +288,10 @@
   :custom
   (projectile-ignored-project-function #'file-remote-p)
   :config
+  ;; makes things veeeeeeeeeeery slow
+  (remove-hook 'dired-before-readin-hook
+      #'projectile-track-known-projects-find-file-hook)
+
   (projectile-mode)
 
   (evil-set-command-property #'projectile-find-file :jump t)
