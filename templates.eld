@@ -141,4 +141,4 @@ org-mode
 
 sh-mode bash-ts-mode
 
-(if "if [ " p " ]; then" n> p n "fi")
+(if "if " p " ; then" n> p n "fi")
