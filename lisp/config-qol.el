@@ -492,7 +492,11 @@
                                       (interactive)
                                       (--launch-terminal-application-in-project "aider"))))
   (with-eval-after-load 'with-editor
-    (add-hook 'vterm-mode-hook #'with-editor-export-editor))
+    (add-hook 'vterm-mode-hook
+              #'(lambda ()
+                  (unless (and (fboundp 'claude-code--buffer-p)
+                               (claude-code--buffer-p (current-buffer)))
+                    (with-editor-export-editor)))))
   (with-eval-after-load 'undo-tree
     (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
   (--evil-define-splits "term" #'vterm))
@@ -919,16 +923,6 @@ with the project. Switch to it otherwise."
           (claude-code-switch-to-buffer)
         (claude-code)))))
 
-;; handle `with-editor-export-editor' so that the claude buffer
-;; isn't polluted
-;; :config
-;; (with-eval-after-load 'with-editor
-;;   (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
-;;  (add-hook 'vterm-mode-hook
-;;             #'(lambda ()
-;;                 (unless (string-equal (buffer-name)
-;;                                       (claude-code-buffer-name))
-;;                   (with-editor-export-editor))))))
 
 (use-package monet
   :ensure (:host github :repo "stevemolitor/monet" :branch "main")
