@@ -5,6 +5,7 @@
 (dolist (var '(sol-red sol-cyan sol-yellow))
   (unless (boundp var) (set var "#000000")))
 
+(require 'cl-lib)
 (require 'config-todo)
 
 ;;; config-todo--line-keyword
@@ -375,6 +376,149 @@
                (lambda (&rest _) "foo")))
       (config-todo-toggle-group))
     (should (equal "random text" (buffer-string)))))
+
+;;; config-todo--indent-at-point
+
+(ert-deftest config-todo-indent-at-point-single-space ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (should (equal " " (config-todo--indent-at-point)))))
+
+(ert-deftest config-todo-indent-at-point-multiple-spaces ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06   task")
+    (goto-char (point-min))
+    (should (equal "   " (config-todo--indent-at-point)))))
+
+(ert-deftest config-todo-indent-at-point-with-done-date ()
+  (with-temp-buffer
+    (insert "DONE 2026-01-01 2026-03-06  task")
+    (goto-char (point-min))
+    (should (equal "  " (config-todo--indent-at-point)))))
+
+(ert-deftest config-todo-indent-at-point-with-prefix ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06   task")
+    (goto-char (point-min))
+    (should (equal "   " (config-todo--indent-at-point)))))
+
+(ert-deftest config-todo-indent-at-point-no-match ()
+  (with-temp-buffer
+    (insert "not a todo line")
+    (goto-char (point-min))
+    (should-not (config-todo--indent-at-point))))
+
+;;; config-todo-increase-indent
+
+(ert-deftest config-todo-increase-indent-basic ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-increase-indent))
+    (should (equal "TODO 2026-03-06  task" (buffer-string)))))
+
+(ert-deftest config-todo-increase-indent-accumulates ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-increase-indent)
+      (config-todo-increase-indent))
+    (should (equal "TODO 2026-03-06   task" (buffer-string)))))
+
+(ert-deftest config-todo-increase-indent-width-4 ()
+  "Default indent-width of 4 adds four spaces."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 4))
+      (config-todo-increase-indent))
+    (should (equal "TODO 2026-03-06     task" (buffer-string)))))
+
+(ert-deftest config-todo-increase-indent-with-prefix ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-increase-indent))
+    (should (equal "foo TODO 2026-03-06  task" (buffer-string)))))
+
+(ert-deftest config-todo-increase-indent-with-done-date ()
+  (with-temp-buffer
+    (insert "DONE 2026-01-01 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-increase-indent))
+    (should (equal "DONE 2026-01-01 2026-03-06  task" (buffer-string)))))
+
+(ert-deftest config-todo-increase-indent-no-op-on-non-todo ()
+  (with-temp-buffer
+    (insert "not a todo line")
+    (goto-char (point-min))
+    (config-todo-increase-indent)
+    (should (equal "not a todo line" (buffer-string)))))
+
+;;; config-todo-decrease-indent
+
+(ert-deftest config-todo-decrease-indent-basic ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06  task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-decrease-indent))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-decrease-indent-stops-at-minimum ()
+  "Decrease does nothing when indent is already a single space."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-decrease-indent))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-decrease-indent-stops-at-minimum-width-4 ()
+  "Decrease with width 4 clamps to minimum single space."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06   task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 4))
+      (config-todo-decrease-indent))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-decrease-indent-with-prefix ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06  task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-decrease-indent))
+    (should (equal "foo TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-decrease-indent-with-done-date ()
+  (with-temp-buffer
+    (insert "DONE 2026-01-01 2026-03-06  task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 1))
+      (config-todo-decrease-indent))
+    (should (equal "DONE 2026-01-01 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-decrease-indent-no-op-on-non-todo ()
+  (with-temp-buffer
+    (insert "not a todo line")
+    (goto-char (point-min))
+    (config-todo-decrease-indent)
+    (should (equal "not a todo line" (buffer-string)))))
+
+(ert-deftest config-todo-increase-decrease-roundtrip ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (let ((config-todo-indent-width 4))
+      (config-todo-increase-indent)
+      (config-todo-decrease-indent))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
 
 ;;; config-todo-group-prefix-rx
 

@@ -37,6 +37,12 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo
   :type '(repeat string))
 
+(defcustom config-todo-indent-width 4
+  "Number of spaces added or removed by `config-todo-increase-indent' and
+`config-todo-decrease-indent'."
+  :group 'config-todo
+  :type 'natnum)
+
 ;;; Faces
 
 (defface config-todo-todo-face
@@ -437,6 +443,57 @@ If it has none, completing-read one from existing prefixes."
             (unless (string-empty-p new)
               (insert new " "))))))))
 
+(cl-defun config-todo-increase-indent ()
+  "Add one space of indentation between the date(s) and description on the current line."
+  (interactive)
+  (save-excursion
+    (beginning-of-line)
+    (when (looking-at (rx (optional (one-or-more (not (any " \t\n"))) " ")
+                          (or "TODO" "DONE") " "
+                          (regexp config-todo-timestamp-rx)
+                          (optional " " (regexp config-todo-timestamp-rx))
+                          (group (+ (any " \t")))))
+      (goto-char (match-beginning 1))
+      (insert (make-string config-todo-indent-width ?\s)))))
+
+(cl-defun config-todo-decrease-indent ()
+  "Remove indentation between the date(s) and description on the current line.
+Removes `config-todo-indent-width' spaces, but never below the minimum single space."
+  (interactive)
+  (save-excursion
+    (beginning-of-line)
+    (when (looking-at (rx (optional (one-or-more (not (any " \t\n"))) " ")
+                          (or "TODO" "DONE") " "
+                          (regexp config-todo-timestamp-rx)
+                          (optional " " (regexp config-todo-timestamp-rx))
+                          (group (+ (any " \t")))))
+      (let* ((indent (match-string 1))
+             (removable (min config-todo-indent-width (1- (length indent)))))
+        (when (> removable 0)
+          (goto-char (match-beginning 1))
+          (delete-char removable))))))
+
+(cl-defun config-todo-move-line-down ()
+  "Move the current line down one line, keeping point on it."
+  (interactive)
+  (unless (save-excursion (forward-line 1) (eobp))
+    (let ((col (current-column)))
+      (beginning-of-line)
+      (forward-line 1)
+      (transpose-lines 1)
+      (forward-line -1)
+      (move-to-column col))))
+
+(cl-defun config-todo-move-line-up ()
+  "Move the current line up one line, keeping point on it."
+  (interactive)
+  (unless (= (line-beginning-position) (point-min))
+    (let ((col (current-column)))
+      (beginning-of-line)
+      (transpose-lines 1)
+      (forward-line -2)
+      (move-to-column col))))
+
 (cl-defun config-todo-tag-word ()
   "Toggle a # prefix on the word under point."
   (interactive)
@@ -558,7 +615,17 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
-                 (evil-ex-sort (point-min) (point-max) "i"))))
+                 (evil-ex-sort (point-min) (point-max) "i"))
+   "M-l" #'config-todo-increase-indent
+   "M-h" #'config-todo-decrease-indent
+   "M-j" #'config-todo-move-line-down
+   "M-k" #'config-todo-move-line-up)
+
+  (general-define-key
+   :keymaps 'config-todo-mode-map
+   :states 'insert
+   "M-l" #'config-todo-increase-indent
+   "M-h" #'config-todo-decrease-indent))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
