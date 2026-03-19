@@ -10,7 +10,7 @@
 ;; [DATE]    - ISO 8601 completion date, inserted when marking DONE
 ;; [PRIORITY]- one or more + characters (e.g. "+", "+++")
 ;; [#tag]    - space-delimited #tag or @tag labels
-;; [-- ANNOTATION] - free-form trailing note after " -- "
+;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
 ;; Deadline  - !!!YYYY-MM-DD inline marker, rendered in red
 ;;
 ;; Sort order is defined by `config-todo-kind-order'.
@@ -360,25 +360,33 @@ Preserves any grouping prefix."
                           (or "TODO" "DONE") word-boundary))
       (match-string-no-properties 1))))
 
+(cl-defun config-todo--indent-at-point ()
+  "Return whitespace between the date and description on the current line."
+  (save-excursion
+    (beginning-of-line)
+    (when (looking-at (rx (optional (one-or-more (not (any " \t\n"))) " ")
+                          (or "TODO" "DONE") " "
+                          (regexp config-todo-timestamp-rx)
+                          (optional " " (regexp config-todo-timestamp-rx))
+                          (group (+ (any " \t")))))
+      (match-string-no-properties 1))))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
-Copies the grouping prefix from the line where point came from."
+Copies the grouping prefix and indentation from the line where point came from."
   (when (and (bolp) (eolp) (not (use-region-p)))
-    (let* ((above (save-excursion
-                    (when (zerop (forward-line -1))
-                      (config-todo--group-prefix-at-point))))
-           (below (save-excursion
-                    (when (zerop (forward-line 1))
-                      (config-todo--group-prefix-at-point))))
-           ;; evil-open-above inserts a line above point's original line,
-           ;; so the source line ends up below.
-           (group-prefix (if (eq this-command 'evil-open-above)
-                             below
-                           above)))
+    (let* ((source-above (not (eq this-command 'evil-open-above)))
+           (group-prefix (save-excursion
+                           (when (zerop (forward-line (if source-above -1 1)))
+                             (config-todo--group-prefix-at-point))))
+           (indent (or (save-excursion
+                         (when (zerop (forward-line (if source-above -1 1)))
+                           (config-todo--indent-at-point)))
+                       " ")))
       (beginning-of-line)
       (insert (if group-prefix
-                  (format-time-string (concat group-prefix " TODO %F "))
-                (format-time-string "TODO %F ")))
+                  (format-time-string (concat group-prefix " TODO %F" indent))
+                (format-time-string (concat "TODO %F" indent))))
       (end-of-line))))
 
 (cl-defun config-todo--collect-tags ()
