@@ -932,7 +932,20 @@ with the project. Switch to it otherwise."
   ;; (monet-diff-tool #'monet-ediff-tool)
   ;; (monet-diff-cleanup-tool #'monet-ediff-cleanup-tool)
   :hook
-  (claude-code-process-environment-functions . monet-start-server-function))
+  (claude-code-process-environment-functions . monet-start-server-function)
+  :config
+  (defun --monet-cleanup-session-for-buffer ()
+    "Stop monet sessions whose originating buffer is being killed."
+    (let ((dying (current-buffer)))
+      (maphash
+       (lambda (key session)
+         (when (eq (monet--session-originating-buffer session) dying)
+           (monet-stop-server key)))
+       monet--sessions)))
+  (add-hook 'claude-code-start-hook
+            (lambda ()
+              (add-hook 'kill-buffer-hook
+                        #'--monet-cleanup-session-for-buffer nil t))))
 
 ;; (use-package claude-code-ide
 ;;   :if (executable-find "claude")
