@@ -288,6 +288,12 @@
   :custom
   (projectile-ignored-project-function #'file-remote-p)
   :config
+  (define-advice projectile-project-root
+      (:before-while (&optional dir) --ignore-remotes)
+    "Skip caring about remote projects as projectile functions super
+slowly over TRAMP."
+    (not (file-remote-p (or dir default-directory))))
+
   ;; makes things veeeeeeeeeeery slow
   (remove-hook 'dired-before-readin-hook
       #'projectile-track-known-projects-find-file-hook)
