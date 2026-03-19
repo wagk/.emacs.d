@@ -413,6 +413,22 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
               (completion-table-dynamic (lambda (_) (config-todo--collect-tags)))
               :exclusive 'no)))))
 
+(cl-defun config-todo-toggle-group ()
+  "Toggle a grouping prefix on the current line.
+If the line has a prefix, remove it.
+If it has none, completing-read one from existing prefixes."
+  (interactive)
+  (save-excursion
+    (beginning-of-line)
+    (let ((prefix (config-todo--group-prefix-at-point)))
+      (if prefix
+          (delete-char (1+ (length prefix)))
+        (when (looking-at (rx (or "TODO" "DONE") word-boundary))
+          (let ((new (completing-read "Group prefix: "
+                                      (config-todo--collect-prefixes))))
+            (unless (string-empty-p new)
+              (insert new " "))))))))
+
 (cl-defun config-todo-tag-word ()
   "Toggle a # prefix on the word under point."
   (interactive)
@@ -531,6 +547,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    :states 'normal
    "C-c C-c" #'config-todo-do
    "C-c C-a" #'config-todo-archive-refile
+   "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
                  (evil-ex-sort (point-min) (point-max) "i"))))

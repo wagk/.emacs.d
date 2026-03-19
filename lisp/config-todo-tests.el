@@ -339,6 +339,43 @@
           (should (string-match-p "bar TODO" (buffer-string))))
       (delete-file done-file))))
 
+;;; config-todo-toggle-group
+
+(ert-deftest config-todo-toggle-group-removes-prefix ()
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (cl-letf (((symbol-function 'completing-read) #'ignore))
+      (config-todo-toggle-group))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-toggle-group-adds-prefix ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (&rest _) "bar")))
+      (config-todo-toggle-group))
+    (should (equal "bar TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-toggle-group-empty-input-no-change ()
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (&rest _) "")))
+      (config-todo-toggle-group))
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
+(ert-deftest config-todo-toggle-group-ignores-non-todo-line ()
+  (with-temp-buffer
+    (insert "random text")
+    (goto-char (point-min))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (&rest _) "foo")))
+      (config-todo-toggle-group))
+    (should (equal "random text" (buffer-string)))))
+
 ;;; config-todo-group-prefix-rx
 
 (ert-deftest config-todo-group-prefix-rx-matches ()
