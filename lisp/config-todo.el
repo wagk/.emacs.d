@@ -308,23 +308,16 @@ Preserves any grouping prefix."
                               (group (regexp config-todo-timestamp-rx))))
           (goto-char (match-end 1))
           (insert " " today))))
-     ((looking-at (rx (group (regexp config-todo--prefix-rx)) "DONE"))
-      (let* ((prefix (match-string 1))
-             (line (buffer-substring-no-properties
-                    (line-beginning-position) (line-end-position))))
+     ((looking-at (rx (group (regexp config-todo--prefix-rx))
+                      "DONE "
+                      (group (regexp config-todo-timestamp-rx))
+                      (optional " " (regexp config-todo-timestamp-rx))
+                      (group (+ any))))
+      (let ((prefix (match-string 1))
+            (date1 (match-string 2))
+            (rest (match-string 3)))
         (delete-region (line-beginning-position) (line-end-position))
-        ;; Replace DONE with TODO and remove the second date if present
-        (let ((new-line (replace-regexp-in-string
-                         (rx line-start (group (regexp config-todo--prefix-rx))
-                             "DONE" " "
-                             (group (regexp config-todo-timestamp-rx))
-                             " " (regexp config-todo-timestamp-rx))
-                         "\\1TODO \\2"
-                         line)))
-          ;; If no second date was present, just swap the kind keyword
-          (when (string-match (rx (regexp config-todo--prefix-rx) "DONE") new-line)
-            (setq new-line (concat prefix "TODO" (substring line (+ (length prefix) 4)))))
-          (insert new-line)))))))
+        (insert prefix "TODO " date1 rest))))))
 
 (cl-defun config-todo-do ()
   "Toggle between TODO and DONE states."
