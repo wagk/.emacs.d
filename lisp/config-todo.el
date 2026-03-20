@@ -479,13 +479,9 @@ Removes `config-todo-indent-width' spaces, but never below the minimum single sp
       (insert "#"))))
 
 (cl-defun config-todo-archive-refile ()
-  "Refile DONE lines from `config-todo-file' into `config-todo-done-file'."
-  (interactive)
-  (config-todo--archive-refile))
-
-(cl-defun config-todo--archive-refile ()
   "Move DONE lines from the current buffer into `config-todo-done-file'.
 DONE lines whose prefix group still has TODO items are kept."
+  (interactive)
   (let ((active-prefixes (config-todo--collect-prefixes "TODO"))
         done-lines
         skipped-prefixes)
@@ -544,7 +540,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
 
 (cl-defun config-todo-add-todo (description prefix)
   (interactive
-   (list (read-string (concat "TODO: "))
+   (list (read-string "TODO: ")
          (completing-read "Group prefix (empty for none): "
                           (with-current-buffer (find-file-noselect config-todo-file)
                             (config-todo--collect-prefixes "TODO"))
@@ -553,7 +549,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
 
 (cl-defun config-todo-add-done (description prefix)
   (interactive
-   (list (read-string (concat "DONE: "))
+   (list (read-string "DONE: ")
          (completing-read "Group prefix (empty for none): "
                           (with-current-buffer (find-file-noselect config-todo-file)
                             (config-todo--collect-prefixes))
@@ -586,7 +582,6 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
-                 ;; (evil-ex-sort (point-min) (point-max) "i"))
                  (evil-ex-sort (point-min) (point-max)))
    "M-l" #'config-todo-increase-indent
    "M-h" #'config-todo-decrease-indent

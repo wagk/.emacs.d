@@ -244,7 +244,7 @@
     (config-todo-tag-word)
     (should (equal "word" (buffer-string)))))
 
-;;; config-todo--archive-refile
+;;; config-todo-archive-refile
 
 (ert-deftest config-todo-archive-refile-moves-done-lines ()
   "Refile removes DONE lines from the buffer and appends them to the done file."
@@ -253,7 +253,7 @@
     (unwind-protect
         (with-temp-buffer
           (insert "TODO 2026-03-06 keep\nDONE 2026-01-01 2026-03-06 finished\nTODO 2026-03-07 also keep\n")
-          (config-todo--archive-refile)
+          (config-todo-archive-refile)
           ;; DONE line removed from the buffer
           (should (equal "TODO 2026-03-06 keep\nTODO 2026-03-07 also keep\n"
                          (buffer-string)))
@@ -271,7 +271,7 @@
     (unwind-protect
         (with-temp-buffer
           (insert "foo DONE 2026-01-01 2026-03-06 task\nTODO 2026-03-06 keep\n")
-          (config-todo--archive-refile)
+          (config-todo-archive-refile)
           (should (equal "TODO 2026-03-06 keep\n" (buffer-string)))
           (let ((content (with-temp-buffer
                            (insert-file-contents done-file)
@@ -286,7 +286,7 @@
     (unwind-protect
         (with-temp-buffer
           (insert "DONE 2026-01-01 2026-03-01 first\nTODO 2026-03-06 keep\nDONE 2026-02-01 2026-03-02 second\n")
-          (config-todo--archive-refile)
+          (config-todo-archive-refile)
           (should (equal "TODO 2026-03-06 keep\n" (buffer-string)))
           (let ((lines (with-temp-buffer
                          (insert-file-contents done-file)
@@ -318,7 +318,7 @@
     (unwind-protect
         (with-temp-buffer
           (insert "foo TODO 2026-03-06 task\nfoo DONE 2026-01-01 2026-03-06 old\nDONE 2026-02-01 2026-03-06 unprefixed\n")
-          (config-todo--archive-refile)
+          (config-todo-archive-refile)
           ;; foo DONE stays because foo still has a TODO
           (should (string-match-p "foo DONE" (buffer-string)))
           ;; unprefixed DONE is refiled
@@ -336,7 +336,7 @@
     (unwind-protect
         (with-temp-buffer
           (insert "foo DONE 2026-01-01 2026-03-06 old\nbar TODO 2026-03-06 other\n")
-          (config-todo--archive-refile)
+          (config-todo-archive-refile)
           ;; foo DONE is refiled (no foo TODO exists)
           (should-not (string-match-p "foo DONE" (buffer-string)))
           (should (string-match-p "bar TODO" (buffer-string))))
