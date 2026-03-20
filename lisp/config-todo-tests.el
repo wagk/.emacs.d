@@ -42,11 +42,13 @@
 (ert-deftest config-todo-normalize-line-removes-dangling ()
   (should-not (config-todo--normalize-line "TODO 2026-03-06"))
   (should-not (config-todo--normalize-line "DONE 2026-03-06"))
+  (should-not (config-todo--normalize-line "DONE 2026-01-01 2026-03-06"))
   (should-not (config-todo--normalize-line "2026-03-06")))
 
 (ert-deftest config-todo-normalize-line-removes-dangling-with-prefix ()
   (should-not (config-todo--normalize-line "foo TODO 2026-03-06"))
-  (should-not (config-todo--normalize-line "my-proj DONE 2026-03-06")))
+  (should-not (config-todo--normalize-line "my-proj DONE 2026-03-06"))
+  (should-not (config-todo--normalize-line "foo DONE 2026-01-01 2026-03-06")))
 
 (ert-deftest config-todo-normalize-line-trims ()
   (should (equal "TODO 2026-03-06 task"

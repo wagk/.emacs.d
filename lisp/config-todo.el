@@ -75,10 +75,6 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   "Face for #tags."
   :group 'config-todo)
 
-(defface config-todo-priority-line-face
-  '((t . ()))
-  "Face for entire TODO lines with priority."
-  :group 'config-todo)
 
 (defface config-todo-annotation-marker-face
   '((t . (:inherit sol-strong-foreground)))
@@ -143,10 +139,6 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
     ;; Priority +++
     (,(rx (group (>= 1 "+")))
      (1 'config-todo-priority-face))
-    ;; ;; TODO lines with priority: background highlight
-    ;; something's wrong with how this interacts with other faces
-    ;; (,(rx line-start "TODO" (one-or-more any) (>= 1 "+") (zero-or-more any) (optional "\n"))
-    ;;   (0 'config-todo-priority-line-face append))
     ;; KIND keywords at start of line (with optional group prefix)
     (,(rx line-start (optional (one-or-more (not (any " \t\n"))) " ") (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
@@ -212,47 +204,24 @@ Lower rank sorts first. Unknown keywords get a high rank."
                                ;; Within the same kind, sort reverse-alphabetically
                                ;; so newer dates (larger strings) rise to the top.
                                (string> (downcase a) (downcase b))
-                             ;; Higher rank index means later in kind-order (e.g. DONE),
-                             ;; which sorts first — pushing completed items to the top.
+                             ;; DONE (rank 1) sorts before TODO (rank 0).
                              (> ra rb)))))))
     (delete-region (point-min) (point-max))
     (insert (string-join sorted "\n") "\n")))
 
-(cl-defun config-todo--group-todos ()
-  "Group lines by `config-todo-kind-order', preserving order within each group."
-  (let* ((lines (split-string (buffer-substring-no-properties
-                               (point-min) (point-max))
-                              "\n" t "[ \t]+"))
-         (groups (make-hash-table :test 'equal))
-         ;; Accumulates keywords in first-seen order for later sorting.
-         (keywords nil))
-    (dolist (line lines)
-      (let ((key (config-todo--line-keyword line)))
-        (unless (gethash key groups)
-          (push key keywords))
-        ;; push reverses insertion order; nreverse below restores it.
-        (push line (gethash key groups))))
-    ;; Sort keyword list ascending by kind-order rank (TODO first).
-    (setq keywords (sort keywords
-                         (lambda (a b)
-                           (< (config-todo--keyword-rank a)
-                              (config-todo--keyword-rank b)))))
-    (delete-region (point-min) (point-max))
-    (dolist (key keywords)
-      (dolist (line (nreverse (gethash key groups)))
-        (insert line "\n")))))
 
 (cl-defun config-todo--normalize-line (line)
   "Trim LINE. Return nil if the line is date-only (with optional prefix)."
   (let ((line (string-trim line)))
-    ;; A "dangling" line is one whose entire content is [PREFIX] [KIND] DATE
-    ;; with nothing after the date — i.e. the user opened a new line but
+    ;; A "dangling" line is one whose entire content is [PREFIX] [KIND] DATE [DATE]
+    ;; with nothing after the date(s) — i.e. the user opened a new line but
     ;; hasn't typed a description yet.
     (if (string-match (rx line-start
                           (optional (one-or-more (not (any " \t\n"))) " ")
                           (optional (any "A-Z") (one-or-more (any "A-Z")))
                           (optional " ")
                           (regexp config-todo-timestamp-rx)
+                          (optional " " (regexp config-todo-timestamp-rx))
                           line-end)
                       line)
         nil line)))
