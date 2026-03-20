@@ -356,7 +356,14 @@ Preserves any grouping prefix."
   "Toggle between TODO and DONE states."
   (interactive)
   (save-excursion
-    (config-todo--toggle-done)))
+    (if (use-region-p)
+        (let ((end (copy-marker (region-end))))
+          (goto-char (region-beginning))
+          (while (< (point) end)
+            (config-todo--toggle-done)
+            (forward-line 1))
+          (set-marker end nil))
+      (config-todo--toggle-done))))
 
 (cl-defun config-todo--group-prefix-at-point ()
   "Return the grouping prefix on the current line, or nil."
@@ -615,7 +622,8 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
-                 (evil-ex-sort (point-min) (point-max) "i"))
+                 ;; (evil-ex-sort (point-min) (point-max) "i"))
+                 (evil-ex-sort (point-min) (point-max)))
    "M-l" #'config-todo-increase-indent
    "M-h" #'config-todo-decrease-indent
    "M-j" #'config-todo-move-line-down
