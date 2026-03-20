@@ -10,6 +10,7 @@
   :demand t
   :ensure nil
   :custom
+  (multiple-terminals-merge-keyboards t)
   (process-connection-type (if (eq system-type 'darwin)
                              nil t))
   (read-process-output-max (* 4 1024 1024))
