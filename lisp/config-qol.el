@@ -825,7 +825,7 @@
    ((default . (:inherit sol-superlight-background)))))
 
 (use-package refine
-  :ensure t
+  :ensure (:host github :repo "Wilfred/refine")
   :general
   (refine-mode-map
    :states 'normal
