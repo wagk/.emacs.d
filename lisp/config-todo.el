@@ -13,7 +13,6 @@
 ;; [#tag]    - space-delimited #tag or @tag labels
 ;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
 ;;
-;; Sort order is defined by `config-todo-kind-order'.
 
 ;; Unit tests at config-todo-tests.el
 
@@ -30,12 +29,6 @@
   "Archive file for completed (DONE) items."
   :group 'config-todo
   :type 'file)
-
-(defcustom config-todo-kind-order '("TODO" "DONE")
-  "Order of KIND keywords for sorting.
-Keywords earlier in the list appear first. Unknown keywords sort last."
-  :group 'config-todo
-  :type '(repeat string))
 
 ;;; Faces
 
@@ -125,11 +118,6 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   (rx (optional (regexp config-todo-word-rx) " "))
   "Regexp matching an optional grouping prefix followed by a space.")
 
-(defconst config-todo--dates-rx
-  (rx (regexp config-todo-timestamp-rx)
-      (optional " " (regexp config-todo-timestamp-rx)))
-  "Regexp matching one or two ISO dates (creation + optional completion).")
-
 (defconst config-todo-number-rx
   (rx (one-or-more digit) (zero-or-more "." (one-or-more digit)) ".")
   "Regexp matching a hierarchical number like 1. or 1.2. or 1.2.1.")
@@ -176,14 +164,74 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
      (2 'config-todo-annotation-face)))
   "Font-lock keywords for `config-todo-mode'.")
 
-;;; Number helpers
+;;; Struct
 
-(defconst config-todo--after-dates-rx
-  (rx (regexp config-todo--prefix-rx)
-      (or "TODO" "DONE") " "
-      (regexp config-todo--dates-rx)
-      " ")
-  "Regexp matching everything up to and including the space after dates.")
+(cl-defstruct config-todo-item
+  prefix kind date done-date ordering priority item)
+
+(cl-defun config-todo--parse-line (&optional line)
+  "Parse LINE (or the current buffer line) into a `config-todo-item', or nil.
+Returns nil for non-todo lines and for dangling lines (no item text)."
+  (let ((str (or line
+                 (buffer-substring-no-properties
+                  (line-beginning-position) (line-end-position)))))
+    ;; Match the fixed fields first: [PREFIX] KIND DATE [DATE] " "
+    (when (string-match
+           (rx line-start
+               (optional (group (regexp config-todo-word-rx)) " ")
+               (group (or "TODO" "DONE")) " "
+               (group (regexp config-todo-timestamp-rx))
+               (optional " " (group (regexp config-todo-timestamp-rx)))
+               " ")
+           str)
+      (let ((prefix    (match-string 1 str))
+            (kind      (match-string 2 str))
+            (date      (match-string 3 str))
+            (done-date (match-string 4 str))
+            (rest      (substring str (match-end 0))))
+        ;; Sequentially consume optional ordering, priority, then item.
+        ;; Each field requires a trailing space (or end-of-string) to match.
+        (let (ordering priority)
+          (when (string-match (rx bos (group (regexp config-todo-number-rx)) (or " " eos)) rest)
+            (setq ordering (match-string 1 rest)
+                  rest     (substring rest (match-end 0))))
+          (when (string-match (rx bos (group (one-or-more "+")) (or " " eos)) rest)
+            (setq priority (match-string 1 rest)
+                  rest     (substring rest (match-end 0))))
+          ;; A dangling line has no item text remaining.
+          (when (not (string-empty-p rest))
+            (make-config-todo-item
+             :prefix    prefix
+             :kind      kind
+             :date      date
+             :done-date done-date
+             :ordering  ordering
+             :priority  priority
+             :item      rest)))))))
+
+(cl-defun config-todo--serialize-item (it)
+  "Serialize a `config-todo-item' back to a line string."
+  (concat
+   (when (config-todo-item-prefix it)
+     (concat (config-todo-item-prefix it) " "))
+   (config-todo-item-kind it) " "
+   (config-todo-item-date it)
+   (when (config-todo-item-done-date it)
+     (concat " " (config-todo-item-done-date it)))
+   " "
+   (when (config-todo-item-ordering it)
+     (concat (config-todo-item-ordering it) " "))
+   (when (config-todo-item-priority it)
+     (concat (config-todo-item-priority it) " "))
+   (config-todo-item-item it)))
+
+(cl-defun config-todo--replace-line (it)
+  "Replace the current buffer line with the serialization of IT."
+  (save-excursion
+    (delete-region (line-beginning-position) (line-end-position))
+    (insert (config-todo--serialize-item it))))
+
+;;; Number helpers
 
 (cl-defun config-todo--parse-number (str)
   "Parse STR like \"1.2.1.\" into list (1 2 1)."
@@ -193,151 +241,48 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   "Format list NUMS like (1 2 1) into \"1.2.1.\"."
   (concat (mapconcat #'number-to-string nums ".") "."))
 
-(cl-defun config-todo--number-at-point ()
-  "Extract the number string from the current line, or nil."
-  (save-excursion
-    (beginning-of-line)
-    (when (looking-at (rx (regexp config-todo--after-dates-rx)
-                          (group (regexp config-todo-number-rx))
-                          " "))
-      (match-string-no-properties 1))))
-
-(cl-defun config-todo--replace-number (new-num-str)
-  "Replace the number on the current line with NEW-NUM-STR.
-If NEW-NUM-STR is nil, remove the number and its trailing space."
-  (save-excursion
-    (beginning-of-line)
-    (when (looking-at (rx (regexp config-todo--after-dates-rx)
-                          (group (regexp config-todo-number-rx) " ")))
-      (replace-match (if new-num-str (concat new-num-str " ") "")
-                     t t nil 1))))
-
-(cl-defun config-todo--insert-number (num-str)
-  "Insert NUM-STR as a number on the current line (which has no number yet)."
-  (save-excursion
-    (beginning-of-line)
-    (when (looking-at (rx (regexp config-todo--after-dates-rx)))
-      (goto-char (match-end 0))
-      (insert num-str " "))))
+(cl-defun config-todo--ordering-at-point ()
+  "Return the ordering string from the current line, or nil."
+  (let ((it (config-todo--parse-line)))
+    (when it (config-todo-item-ordering it))))
 
 (cl-defun config-todo-add-subnumber ()
-  "Append a .1 sublevel to the number; insert 1. if no number exists."
+  "Append a .1 sublevel to the ordering; insert 1. if no ordering exists."
   (interactive)
-  (let ((num (config-todo--number-at-point)))
-    (if num
-        (let ((parsed (config-todo--parse-number num)))
-          (config-todo--replace-number
-           (config-todo--format-number (append parsed '(1)))))
-      (config-todo--insert-number "1.")))
+  (let ((it (config-todo--parse-line)))
+    (when it
+      (if (config-todo-item-ordering it)
+          (setf (config-todo-item-ordering it)
+                (config-todo--format-number
+                 (append (config-todo--parse-number (config-todo-item-ordering it))
+                         '(1))))
+        (setf (config-todo-item-ordering it) "1."))
+      (config-todo--replace-line it)))
   (end-of-line))
 
 (cl-defun config-todo-remove-subnumber ()
-  "Remove the last sublevel; strip the number entirely when single-level."
+  "Remove the last sublevel; strip ordering entirely when single-level."
   (interactive)
-  (let ((num (config-todo--number-at-point)))
-    (when num
-      (let ((parsed (config-todo--parse-number num)))
-        (if (= 1 (length parsed))
-            (config-todo--replace-number nil)
-          (config-todo--replace-number
-           (config-todo--format-number (butlast parsed)))))))
+  (let ((it (config-todo--parse-line)))
+    (when (and it (config-todo-item-ordering it))
+      (let ((parsed (config-todo--parse-number (config-todo-item-ordering it))))
+        (setf (config-todo-item-ordering it)
+              (if (= 1 (length parsed))
+                  nil
+                (config-todo--format-number (butlast parsed))))
+        (config-todo--replace-line it))))
   (end-of-line))
 
 ;;; Commands
 
-(cl-defun config-todo-organize ()
-  "Normalize each line and then sort buffer."
-  (interactive)
-  (config-todo--normalize-every-line)
-  (config-todo--remove-dangling-lines)
-  (delete-duplicate-lines (point-min) (point-max) nil nil nil t)
-  (config-todo--sort-todos)
-  (goto-char (point-min)))
-
-(cl-defun config-todo--line-keyword (line)
-  "Extract the KIND keyword from LINE, skipping any grouping prefix."
-  ;; Match the first run of uppercase letters after an optional PREFIX<space>.
-  (if (string-match (rx bos (regexp config-todo--prefix-rx) (group (+ upper))) line)
-      (match-string 1 line)
-    ""))
-
-(cl-defun config-todo--keyword-rank (keyword)
-  "Return sort rank for KEYWORD based on `config-todo-kind-order'.
-Lower rank sorts first. Unknown keywords get a high rank."
-  (or (cl-position keyword config-todo-kind-order :test #'string=)
-      most-positive-fixnum))
-
-(cl-defun config-todo--line-number (line)
-  "Extract a parsed number list from LINE, or nil."
-  (when (string-match (rx (regexp config-todo--after-dates-rx)
-                          (group (regexp config-todo-number-rx))
-                          " ")
-                      line)
-    (config-todo--parse-number (match-string 1 line))))
-
-(cl-defun config-todo--number< (a b)
-  "Return t if number list A sorts before B.
-Segment-wise numeric comparison; shorter prefixes sort first."
-  (cl-loop for x in a
-           for y in b
-           when (/= x y) return (< x y)
-           finally return (< (length a) (length b))))
-
-(cl-defun config-todo--sort-todos ()
-  "Sort lines by `config-todo-kind-order', then by number/content.
-Numbered lines within the same kind sort by numeric hierarchy ascending.
-Non-numbered lines sort reverse-alphabetically (newer dates first)."
-  (let* ((lines (split-string (buffer-substring-no-properties
-                               (point-min) (point-max))
-                              "\n" t "[ \t]+"))
-         (sorted (sort lines
-                       (lambda (a b)
-                         (let ((ra (config-todo--keyword-rank (config-todo--line-keyword a)))
-                               (rb (config-todo--keyword-rank (config-todo--line-keyword b))))
-                           (if (/= ra rb)
-                               (> ra rb)
-                             (let ((na (config-todo--line-number a))
-                                   (nb (config-todo--line-number b)))
-                               (cond
-                                ;; Both have numbers: sort by hierarchy
-                                ((and na nb) (config-todo--number< na nb))
-                                ;; Numbered before non-numbered
-                                (na t)
-                                (nb nil)
-                                ;; Neither has number: reverse-alpha
-                                (t (string> (downcase a) (downcase b)))))))))))
-    (delete-region (point-min) (point-max))
-    (insert (string-join sorted "\n") "\n")))
-
 
 (cl-defun config-todo--normalize-line (line)
-  "Trim LINE. Return nil if the line is date-only (with optional prefix)."
-  (let ((line (string-trim line)))
-    ;; A "dangling" line is one whose entire content is
-    ;; [PREFIX] [KIND] DATE [DATE] [NUMBER] with no description text.
-    (if (string-match (rx line-start
-                          (regexp config-todo--prefix-rx)
-                          (optional (any "A-Z") (one-or-more (any "A-Z")))
-                          (optional " ")
-                          (regexp config-todo--dates-rx)
-                          (optional " " (regexp config-todo-number-rx))
-                          line-end)
-                      line)
-        nil line)))
+  "Trim LINE. Return nil if dangling (no item text)."
+  (let* ((line (string-trim line))
+         (it (config-todo--parse-line line)))
+    (when (and it (config-todo-item-item it))
+      line)))
 
-(cl-defun config-todo--normalize-every-line ()
-  "Trim lines in buffer."
-  (save-excursion
-    (goto-char (point-min))
-    (while (not (eobp))
-      (let* ((raw (buffer-substring-no-properties
-                   (line-beginning-position)
-                   (line-end-position)))
-             (trimmed (string-trim raw)))
-        (unless (string= raw trimmed)
-          (delete-region (line-beginning-position) (line-end-position))
-          (insert trimmed)))
-      (forward-line))))
 
 (cl-defun config-todo--remove-dangling-lines ()
   "Remove lines that contain only a keyword and date with no description."
@@ -382,33 +327,15 @@ Non-numbered lines sort reverse-alphabetically (newer dates first)."
 
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
-When toggling to DONE, insert a completion date after the creation date.
-Preserves any grouping prefix."
-  (save-excursion
-    (beginning-of-line)
-    (cond
-     ((looking-at (rx (group (regexp config-todo--prefix-rx)) "TODO" (group (+ any))))
-      (let ((prefix (match-string 1))
-            (rest (match-string 2))
-            (today (format-time-string "%F")))
-        (delete-region (line-beginning-position) (line-end-position))
-        (insert prefix "DONE" rest)
-        ;; Insert completion date after the creation date
-        (beginning-of-line)
-        (when (looking-at (rx (regexp config-todo--prefix-rx) "DONE "
-                              (group (regexp config-todo-timestamp-rx))))
-          (goto-char (match-end 1))
-          (insert " " today))))
-     ((looking-at (rx (group (regexp config-todo--prefix-rx))
-                      "DONE "
-                      (group (regexp config-todo-timestamp-rx))
-                      (optional " " (regexp config-todo-timestamp-rx))
-                      (group (+ any))))
-      (let ((prefix (match-string 1))
-            (date1 (match-string 2))
-            (rest (match-string 3)))
-        (delete-region (line-beginning-position) (line-end-position))
-        (insert prefix "TODO " date1 rest))))))
+When toggling to DONE, insert a completion date. Preserves all other fields."
+  (let ((it (config-todo--parse-line)))
+    (when it
+      (if (string= (config-todo-item-kind it) "TODO")
+          (setf (config-todo-item-kind it) "DONE"
+                (config-todo-item-done-date it) (format-time-string "%F"))
+        (setf (config-todo-item-kind it) "TODO"
+              (config-todo-item-done-date it) nil))
+      (config-todo--replace-line it))))
 
 (cl-defun config-todo-do ()
   "Toggle between TODO and DONE states."
@@ -425,11 +352,8 @@ Preserves any grouping prefix."
 
 (cl-defun config-todo--group-prefix-at-point ()
   "Return the grouping prefix on the current line, or nil."
-  (save-excursion
-    (beginning-of-line)
-    (when (looking-at (rx (group (regexp config-todo-word-rx)) " "
-                          (or "TODO" "DONE") word-boundary))
-      (match-string-no-properties 1))))
+  (let ((it (config-todo--parse-line)))
+    (when it (config-todo-item-prefix it))))
 
 (cl-defun config-todo--next-sibling-number (num-str)
   "Return the next sibling number string for NUM-STR.
@@ -450,7 +374,7 @@ a number, the new line gets the next sibling number."
                              (config-todo--group-prefix-at-point))))
            (source-num (save-excursion
                          (when (zerop (forward-line (if source-above -1 1)))
-                           (config-todo--number-at-point))))
+                           (config-todo--ordering-at-point))))
            (number-part (if source-num
                             (concat (config-todo--next-sibling-number source-num) " ")
                           "")))
@@ -475,10 +399,14 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
   (let (prefixes)
     (save-excursion
       (goto-char (point-min))
-      (while (re-search-forward config-todo-group-prefix-rx nil t)
-        (when (or (null kind) (string= kind (match-string-no-properties 2)))
-          (push (match-string-no-properties 1) prefixes))))
-    (delete-dups prefixes)))
+      (while (not (eobp))
+        (let ((it (config-todo--parse-line)))
+          (when (and it
+                     (or (null kind) (string= kind (config-todo-item-kind it)))
+                     (config-todo-item-prefix it))
+            (cl-pushnew (config-todo-item-prefix it) prefixes :test #'string=)))
+        (forward-line)))
+    prefixes))
 
 (cl-defun config-todo--capf ()
   "Completion-at-point function for #tags and @tags."
@@ -509,16 +437,16 @@ If it has none, completing-read one from existing prefixes."
               (insert new " "))))))))
 
 (cl-defun config-todo--adjust-last-segment (delta)
-  "Add DELTA to the last segment of the number on the current line.
-Skip adjustment if the line has no number."
-  (let ((num (config-todo--number-at-point)))
-    (when num
-      (let* ((parsed (config-todo--parse-number num))
+  "Add DELTA to the last segment of the ordering on the current line.
+Skip adjustment if the line has no ordering."
+  (let ((it (config-todo--parse-line)))
+    (when (and it (config-todo-item-ordering it))
+      (let* ((parsed (config-todo--parse-number (config-todo-item-ordering it)))
              (new-last (+ (car (last parsed)) delta)))
         (when (> new-last 0)
-          (config-todo--replace-number
-           (config-todo--format-number
-            (append (butlast parsed) (list new-last)))))))))
+          (setf (config-todo-item-ordering it)
+                (config-todo--format-number (append (butlast parsed) (list new-last))))
+          (config-todo--replace-line it))))))
 
 (cl-defun config-todo-move-line-down ()
   "Move the current line down one line, adjusting numbers."
@@ -574,19 +502,19 @@ DONE lines whose prefix group still has TODO items are kept."
     (save-excursion
       (goto-char (point-min))
       (while (not (eobp))
-        (if (looking-at (rx (optional (group (regexp config-todo-word-rx)) " ")
-                            "DONE" word-boundary))
-            (let ((prefix (match-string-no-properties 1)))
-              (if (and prefix (member prefix active-prefixes))
-                  (progn
-                    (cl-pushnew prefix skipped-prefixes :test #'string=)
-                    (forward-line))
-                (push (buffer-substring-no-properties
-                       (line-beginning-position) (line-end-position))
-                      done-lines)
-                (delete-region (line-beginning-position)
-                               (min (1+ (line-end-position)) (point-max)))))
-          (forward-line))))
+        (let ((it (config-todo--parse-line)))
+          (if (and it (string= (config-todo-item-kind it) "DONE"))
+              (let ((prefix (config-todo-item-prefix it)))
+                (if (and prefix (member prefix active-prefixes))
+                    (progn
+                      (cl-pushnew prefix skipped-prefixes :test #'string=)
+                      (forward-line))
+                  (push (buffer-substring-no-properties
+                         (line-beginning-position) (line-end-position))
+                        done-lines)
+                  (delete-region (line-beginning-position)
+                                 (min (1+ (line-end-position)) (point-max)))))
+            (forward-line)))))
     (when done-lines
       (with-current-buffer (find-file-noselect config-todo-done-file)
         (goto-char (point-max))
@@ -612,12 +540,13 @@ DONE lines whose prefix group still has TODO items are kept."
   "Append a new KIND entry to `config-todo-file'.
 Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none)."
   (let* ((today (format-time-string "%F"))
-         (dates (if (string= kind "DONE")
-                    (concat today " " today)
-                  today))
-         (line (concat (unless (string-empty-p prefix) (concat prefix " "))
-                       kind " " dates " "
-                       description)))
+         (line (config-todo--serialize-item
+                (make-config-todo-item
+                 :prefix    (unless (string-empty-p prefix) prefix)
+                 :kind      kind
+                 :date      today
+                 :done-date (when (string= kind "DONE") today)
+                 :item      description))))
     (with-current-buffer (find-file-noselect config-todo-file)
       (goto-char (point-max))
       (unless (bolp) (insert "\n"))
