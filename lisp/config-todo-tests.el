@@ -23,12 +23,12 @@
     (should (equal "task" (config-todo-item-item it)))))
 
 (ert-deftest config-todo-parse-line-full ()
-  (let ((it (config-todo--parse-line "foo DONE 2026-01-01 2026-03-06 1.2. +++ task #tag -- note")))
+  (let ((it (config-todo--parse-line "foo DONE 2026-01-01 2026-03-06 1.2 +++ task #tag -- note")))
     (should (equal "foo" (config-todo-item-prefix it)))
     (should (equal "DONE" (config-todo-item-kind it)))
     (should (equal "2026-01-01" (config-todo-item-date it)))
     (should (equal "2026-03-06" (config-todo-item-done-date it)))
-    (should (equal "1.2." (config-todo-item-ordering it)))
+    (should (equal '(1 2) (config-todo-item-ordering it)))
     (should (equal "+++" (config-todo-item-priority it)))
     (should (equal "task #tag -- note" (config-todo-item-item it)))))
 
@@ -40,7 +40,7 @@
 
 (ert-deftest config-todo-parse-line-nil-for-dangling ()
   (should-not (config-todo--parse-line "TODO 2026-03-06"))
-  (should-not (config-todo--parse-line "TODO 2026-03-06 1."))
+  (should-not (config-todo--parse-line "TODO 2026-03-06 1"))
   (should-not (config-todo--parse-line "random text"))
   (should-not (config-todo--parse-line "")))
 
@@ -48,8 +48,8 @@
   (dolist (line '("TODO 2026-03-06 task"
                   "foo TODO 2026-03-06 task"
                   "DONE 2026-01-01 2026-03-06 task"
-                  "foo DONE 2026-01-01 2026-03-06 1.2. task"
-                  "TODO 2026-03-06 1. +++ task #foo -- note"
+                  "foo DONE 2026-01-01 2026-03-06 1.2 task"
+                  "TODO 2026-03-06 1 +++ task #foo -- note"
                   "TODO 2026-03-06 +++ task"))
     (should (equal line (config-todo--serialize-item (config-todo--parse-line line))))))
 
@@ -68,9 +68,9 @@
   (should-not (config-todo--normalize-line "2026-03-06")))
 
 (ert-deftest config-todo-normalize-line-removes-dangling-with-number ()
-  (should-not (config-todo--normalize-line "TODO 2026-03-06 1."))
-  (should-not (config-todo--normalize-line "TODO 2026-03-06 1.2."))
-  (should-not (config-todo--normalize-line "foo TODO 2026-03-06 1.2.1.")))
+  (should-not (config-todo--normalize-line "TODO 2026-03-06 1"))
+  (should-not (config-todo--normalize-line "TODO 2026-03-06 1.2"))
+  (should-not (config-todo--normalize-line "foo TODO 2026-03-06 1.2.1")))
 
 (ert-deftest config-todo-normalize-line-removes-dangling-with-prefix ()
   (should-not (config-todo--normalize-line "foo TODO 2026-03-06"))
@@ -389,38 +389,38 @@
       (config-todo-toggle-group))
     (should (equal "random text" (buffer-string)))))
 
-;;; config-todo--parse-number / config-todo--format-number
+;;; config-todo--parse-ordering / config-todo--format-ordering
 
 (ert-deftest config-todo-parse-number-single ()
-  (should (equal '(1) (config-todo--parse-number "1."))))
+  (should (equal '(1) (config-todo--parse-ordering "1"))))
 
 (ert-deftest config-todo-parse-number-multi ()
-  (should (equal '(1 2 1) (config-todo--parse-number "1.2.1."))))
+  (should (equal '(1 2 1) (config-todo--parse-ordering "1.2.1"))))
 
 (ert-deftest config-todo-format-number-single ()
-  (should (equal "1." (config-todo--format-number '(1)))))
+  (should (equal "1" (config-todo--format-ordering '(1)))))
 
 (ert-deftest config-todo-format-number-multi ()
-  (should (equal "1.2.1." (config-todo--format-number '(1 2 1)))))
+  (should (equal "1.2.1" (config-todo--format-ordering '(1 2 1)))))
 
 (ert-deftest config-todo-parse-format-roundtrip ()
-  (dolist (str '("1." "1.2." "1.2.1." "10.20.30."))
-    (should (equal str (config-todo--format-number
-                        (config-todo--parse-number str))))))
+  (dolist (str '("1" "1.2" "1.2.1" "10.20.30"))
+    (should (equal str (config-todo--format-ordering
+                        (config-todo--parse-ordering str))))))
 
 ;;; config-todo--ordering-at-point
 
 (ert-deftest config-todo-ordering-at-point-present ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2. task")
+    (insert "TODO 2026-03-06 1.2 task")
     (goto-char (point-min))
-    (should (equal "1.2." (config-todo--ordering-at-point)))))
+    (should (equal '(1 2) (config-todo--ordering-at-point)))))
 
 (ert-deftest config-todo-ordering-at-point-single ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1. task")
+    (insert "TODO 2026-03-06 1 task")
     (goto-char (point-min))
-    (should (equal "1." (config-todo--ordering-at-point)))))
+    (should (equal '(1) (config-todo--ordering-at-point)))))
 
 (ert-deftest config-todo-ordering-at-point-absent ()
   (with-temp-buffer
@@ -430,15 +430,15 @@
 
 (ert-deftest config-todo-ordering-at-point-with-prefix ()
   (with-temp-buffer
-    (insert "foo TODO 2026-03-06 1.2.1. task")
+    (insert "foo TODO 2026-03-06 1.2.1 task")
     (goto-char (point-min))
-    (should (equal "1.2.1." (config-todo--ordering-at-point)))))
+    (should (equal '(1 2 1) (config-todo--ordering-at-point)))))
 
 (ert-deftest config-todo-ordering-at-point-with-done-date ()
   (with-temp-buffer
-    (insert "DONE 2026-01-01 2026-03-06 1. task")
+    (insert "DONE 2026-01-01 2026-03-06 1 task")
     (goto-char (point-min))
-    (should (equal "1." (config-todo--ordering-at-point)))))
+    (should (equal '(1) (config-todo--ordering-at-point)))))
 
 (ert-deftest config-todo-ordering-at-point-non-todo ()
   (with-temp-buffer
@@ -453,35 +453,35 @@
     (insert "TODO 2026-03-06 task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
-    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1 task" (buffer-string)))))
 
 (ert-deftest config-todo-add-subnumber-appends-sublevel ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2. task")
+    (insert "TODO 2026-03-06 1.2 task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
-    (should (equal "TODO 2026-03-06 1.2.1. task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1.2.1 task" (buffer-string)))))
 
 (ert-deftest config-todo-add-subnumber-with-prefix ()
   (with-temp-buffer
     (insert "foo TODO 2026-03-06 task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
-    (should (equal "foo TODO 2026-03-06 1. task" (buffer-string)))))
+    (should (equal "foo TODO 2026-03-06 1 task" (buffer-string)))))
 
 (ert-deftest config-todo-remove-subnumber-strips-single ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1. task")
+    (insert "TODO 2026-03-06 1 task")
     (goto-char (point-min))
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 task" (buffer-string)))))
 
 (ert-deftest config-todo-remove-subnumber-pops-sublevel ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2.1. task")
+    (insert "TODO 2026-03-06 1.2.1 task")
     (goto-char (point-min))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2. task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
 
 (ert-deftest config-todo-remove-subnumber-no-op-without-number ()
   (with-temp-buffer
@@ -492,21 +492,21 @@
 
 (ert-deftest config-todo-add-remove-roundtrip ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2. task")
+    (insert "TODO 2026-03-06 1.2 task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2. task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
 
 ;;; config-todo--prefix-date-on-newline with ordering
 
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2. task\n")
+    (insert "TODO 2026-03-06 1.2 task\n")
     (goto-char (point-max))
     (let ((this-command 'evil-open-below))
       (config-todo--prefix-date-on-newline))
-    (should (string-match-p "^TODO [0-9-]+ 1\\.3\\. $"
+    (should (string-match-p "^TODO [0-9-]+ 1\\.3 $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
 

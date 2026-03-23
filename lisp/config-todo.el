@@ -4,13 +4,13 @@
 ;;
 ;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
-;; PREFIX    - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
-;; KIND      - TODO or DONE
-;; DATE      - ISO 8601 creation date (YYYY-MM-DD)
-;; [DATE]    - ISO 8601 completion date, inserted when marking DONE
-;; [NUMBER]  - hierarchical number like 1. or 1.2. or 1.2.1. (digits separated by ., trailing .)
-;; [PRIORITY]- one or more + characters (e.g. "+", "+++")
-;; [#tag]    - space-delimited #tag or @tag labels
+;; PREFIX     - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
+;; KIND       - TODO or DONE
+;; DATE       - ISO 8601 creation date (YYYY-MM-DD)
+;; [DATE]     - ISO 8601 completion date, inserted when marking DONE
+;; [ORDERING] - hierarchical number like 1 or 1.2 or 1.2.1 (digits separated by .)
+;; [PRIORITY] - one or more + characters (e.g. "+", "+++")
+;; [#tag]     - space-delimited #tag or @tag labels
 ;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
 ;;
 
@@ -59,7 +59,6 @@
   "Face for #tags."
   :group 'config-todo)
 
-
 (defface config-todo-annotation-marker-face
   '((t . (:inherit sol-strong-foreground)))
   "Face for the -- marker in annotations."
@@ -95,7 +94,7 @@
   "Face for grouping prefix."
   :group 'config-todo)
 
-(defface config-todo-number-face
+(defface config-todo-ordering-face
   `((t . (:inherit sol-strong-foreground)))
   "Face for hierarchical numbers (1.2.1.)."
   :group 'config-todo)
@@ -118,9 +117,9 @@
   (rx (optional (regexp config-todo-word-rx) " "))
   "Regexp matching an optional grouping prefix followed by a space.")
 
-(defconst config-todo-number-rx
-  (rx (one-or-more digit) (zero-or-more "." (one-or-more digit)) ".")
-  "Regexp matching a hierarchical number like 1. or 1.2. or 1.2.1.")
+(defconst config-todo-ordering-rx
+  (rx (one-or-more digit) (zero-or-more "." (one-or-more digit)))
+  "Regexp matching a hierarchical number like 1 or 1.2 or 1.2.1.")
 
 (defconst config-todo-font-lock-keywords
   `(;; Grouping prefix
@@ -147,8 +146,8 @@
           word-boundary)
      (1 'config-todo-date-face))
     ;; Hierarchical numbers (1. or 1.2. or 1.2.1.)
-    (,(rx (or line-start " ") (group (regexp config-todo-number-rx)) " ")
-     (1 'config-todo-number-face))
+    (,(rx (or line-start " ") (group (regexp config-todo-ordering-rx)) " ")
+     (1 'config-todo-ordering-face))
     ;; Tags #word or @word (only when delimited by spaces or at line boundaries)
     (,(rx (or line-start " ") (group (any "#@") (regexp config-todo-word-rx)) word-boundary)
      (1 'config-todo-tag-face))
@@ -167,6 +166,7 @@
 ;;; Struct
 
 (cl-defstruct config-todo-item
+  "Maps to a single line of the TODO file"
   prefix kind date done-date ordering priority item)
 
 (cl-defun config-todo--parse-line (&optional line)
@@ -175,7 +175,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
   (let ((str (or line
                  (buffer-substring-no-properties
                   (line-beginning-position) (line-end-position)))))
-    ;; Match the fixed fields first: [PREFIX] KIND DATE [DATE] " "
+    ;; Match the fixed fields: [PREFIX] KIND DATE [DATE] " "
     (when (string-match
            (rx line-start
                (optional (group (regexp config-todo-word-rx)) " ")
@@ -184,30 +184,38 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
                (optional " " (group (regexp config-todo-timestamp-rx)))
                " ")
            str)
-      (let ((prefix    (match-string 1 str))
-            (kind      (match-string 2 str))
-            (date      (match-string 3 str))
-            (done-date (match-string 4 str))
-            (rest      (substring str (match-end 0))))
-        ;; Sequentially consume optional ordering, priority, then item.
-        ;; Each field requires a trailing space (or end-of-string) to match.
-        (let (ordering priority)
-          (when (string-match (rx bos (group (regexp config-todo-number-rx)) (or " " eos)) rest)
-            (setq ordering (match-string 1 rest)
-                  rest     (substring rest (match-end 0))))
-          (when (string-match (rx bos (group (one-or-more "+")) (or " " eos)) rest)
-            (setq priority (match-string 1 rest)
-                  rest     (substring rest (match-end 0))))
-          ;; A dangling line has no item text remaining.
-          (when (not (string-empty-p rest))
-            (make-config-todo-item
-             :prefix    prefix
-             :kind      kind
-             :date      date
-             :done-date done-date
-             :ordering  ordering
-             :priority  priority
-             :item      rest)))))))
+      (let* ((prefix    (match-string 1 str))
+             (kind      (match-string 2 str))
+             (date      (match-string 3 str))
+             (done-date (match-string 4 str))
+             (rest      (substring str (match-end 0)))
+             ;; Consume optional ordering, then optional priority.
+             ;; Each requires trailing space or end-of-string.
+             (ordering  (when (string-match
+                               (rx bos (group (regexp config-todo-ordering-rx))
+                                   (or " " eos))
+                               rest)
+                          ;; Capture match data before calling --parse-ordering, which
+                          ;; calls split-string internally and would reset match-data.
+                          (let ((end (match-end 0))
+                                (s   (match-string 1 rest)))
+                            (setq rest (substring rest end))
+                            (config-todo--parse-ordering s))))
+             (priority  (when (string-match
+                               (rx bos (group (one-or-more "+")) (or " " eos))
+                               rest)
+                          (prog1 (match-string 1 rest)
+                            (setq rest (substring rest (match-end 0)))))))
+        ;; A dangling line has no item text remaining.
+        (when (not (string-empty-p rest))
+          (make-config-todo-item
+           :prefix    prefix
+           :kind      kind
+           :date      date
+           :done-date done-date
+           :ordering  ordering
+           :priority  priority
+           :item      rest))))))
 
 (cl-defun config-todo--serialize-item (it)
   "Serialize a `config-todo-item' back to a line string."
@@ -220,7 +228,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
      (concat " " (config-todo-item-done-date it)))
    " "
    (when (config-todo-item-ordering it)
-     (concat (config-todo-item-ordering it) " "))
+     (concat (config-todo--format-ordering (config-todo-item-ordering it)) " "))
    (when (config-todo-item-priority it)
      (concat (config-todo-item-priority it) " "))
    (config-todo-item-item it)))
@@ -233,13 +241,13 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
 
 ;;; Number helpers
 
-(cl-defun config-todo--parse-number (str)
-  "Parse STR like \"1.2.1.\" into list (1 2 1)."
-  (mapcar #'string-to-number (split-string (string-trim-right str "\\.") "\\.")))
+(cl-defun config-todo--parse-ordering (str)
+  "Parse STR like \"1.2.1\" into list (1 2 1)."
+  (mapcar #'string-to-number (split-string str "\\.")))
 
-(cl-defun config-todo--format-number (nums)
-  "Format list NUMS like (1 2 1) into \"1.2.1.\"."
-  (concat (mapconcat #'number-to-string nums ".") "."))
+(cl-defun config-todo--format-ordering (nums)
+  "Format list NUMS like (1 2 1) into \"1.2.1\"."
+  (mapconcat #'number-to-string nums "."))
 
 (cl-defun config-todo--ordering-at-point ()
   "Return the ordering string from the current line, or nil."
@@ -253,10 +261,8 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
     (when it
       (if (config-todo-item-ordering it)
           (setf (config-todo-item-ordering it)
-                (config-todo--format-number
-                 (append (config-todo--parse-number (config-todo-item-ordering it))
-                         '(1))))
-        (setf (config-todo-item-ordering it) "1."))
+                (append (config-todo-item-ordering it) '(1)))
+        (setf (config-todo-item-ordering it) '(1)))
       (config-todo--replace-line it)))
   (end-of-line))
 
@@ -265,22 +271,25 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when (and it (config-todo-item-ordering it))
-      (let ((parsed (config-todo--parse-number (config-todo-item-ordering it))))
-        (setf (config-todo-item-ordering it)
-              (if (= 1 (length parsed))
-                  nil
-                (config-todo--format-number (butlast parsed))))
-        (config-todo--replace-line it))))
+      (setf (config-todo-item-ordering it)
+            (let ((o (config-todo-item-ordering it)))
+              (if (= 1 (length o)) nil (butlast o))))
+      (config-todo--replace-line it)))
   (end-of-line))
 
 ;;; Commands
 
 
 (cl-defun config-todo--normalize-line (line)
-  "Trim LINE. Return nil if dangling (no item text)."
+  "Trim LINE. Return nil if dangling (no item text).
+A line is dangling when the only remaining text after KIND and dates
+is an ordering number or another bare date (parser backtracking artifact)."
   (let* ((line (string-trim line))
-         (it (config-todo--parse-line line)))
-    (when (and it (config-todo-item-item it))
+         (it   (config-todo--parse-line line))
+         (item (and it (config-todo-item-item it))))
+    (when (and item
+               (not (string-match (rx bos (regexp config-todo-timestamp-rx) eos) item))
+               (not (string-match (rx bos (regexp config-todo-ordering-rx) eos) item)))
       line)))
 
 
@@ -355,14 +364,13 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
   (let ((it (config-todo--parse-line)))
     (when it (config-todo-item-prefix it))))
 
-(cl-defun config-todo--next-sibling-number (num-str)
-  "Return the next sibling number string for NUM-STR.
-E.g. \"1.2.\" -> \"1.3.\", \"3.\" -> \"4.\"."
-  (let* ((parsed (config-todo--parse-number num-str))
-         (last-seg (car (last parsed))))
-    (config-todo--format-number
-     (append (butlast parsed) (list (1+ last-seg))))))
+(cl-defun config-todo--next-sibling-number (ordering)
+  "Return the next sibling ordering list for ORDERING.
+E.g. (1 2) -> (1 3), (3) -> (4)."
+  (append (butlast ordering) (list (1+ (car (last ordering))))))
 
+;; TODO (pangt): figure out how to leverage
+;; config-todo--prev-line-marker so we do not have to hardcode
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line. When the source line has
@@ -376,7 +384,9 @@ a number, the new line gets the next sibling number."
                          (when (zerop (forward-line (if source-above -1 1)))
                            (config-todo--ordering-at-point))))
            (number-part (if source-num
-                            (concat (config-todo--next-sibling-number source-num) " ")
+                            (concat (config-todo--format-ordering
+                                     (config-todo--next-sibling-number source-num))
+                                    " ")
                           "")))
       (beginning-of-line)
       (insert (if group-prefix
@@ -441,15 +451,15 @@ If it has none, completing-read one from existing prefixes."
 Skip adjustment if the line has no ordering."
   (let ((it (config-todo--parse-line)))
     (when (and it (config-todo-item-ordering it))
-      (let* ((parsed (config-todo--parse-number (config-todo-item-ordering it)))
-             (new-last (+ (car (last parsed)) delta)))
+      (let* ((o        (config-todo-item-ordering it))
+             (new-last (+ (car (last o)) delta)))
         (when (> new-last 0)
           (setf (config-todo-item-ordering it)
-                (config-todo--format-number (append (butlast parsed) (list new-last))))
+                (append (butlast o) (list new-last)))
           (config-todo--replace-line it))))))
 
 (cl-defun config-todo-move-line-down ()
-  "Move the current line down one line, adjusting numbers."
+  "Move the current line down one line, adjusting ordering."
   (interactive)
   (unless (save-excursion (forward-line 1) (eobp))
     (let ((col (current-column)))
@@ -465,7 +475,7 @@ Skip adjustment if the line has no ordering."
       (move-to-column col))))
 
 (cl-defun config-todo-move-line-up ()
-  "Move the current line up one line, adjusting numbers."
+  "Move the current line up one line, adjusting ordering."
   (interactive)
   (unless (= (line-beginning-position) (point-min))
     (let ((col (current-column)))
@@ -597,17 +607,17 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
-                 (evil-ex-sort (point-min) (point-max)))
-   "M-l" #'config-todo-add-subnumber
-   "M-h" #'config-todo-remove-subnumber
-   "M-j" #'config-todo-move-line-down
-   "M-k" #'config-todo-move-line-up)
+                 (evil-ex-sort (point-min) (point-max)))))
+   ;; "M-l" #'config-todo-add-subnumber
+   ;; "M-h" #'config-todo-remove-subnumber
+   ;; "M-j" #'config-todo-move-line-down
+   ;; "M-k" #'config-todo-move-line-up)
 
-  (general-define-key
-   :keymaps 'config-todo-mode-map
-   :states 'insert
-   "M-l" #'config-todo-add-subnumber
-   "M-h" #'config-todo-remove-subnumber))
+  ;; (general-define-key
+  ;;  :keymaps 'config-todo-mode-map
+  ;;  :states 'insert
+  ;;  "M-l" #'config-todo-add-subnumber
+  ;;  "M-h" #'config-todo-remove-subnumber))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
