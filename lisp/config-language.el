@@ -296,6 +296,7 @@ Lisp function does not specify a special indentation."
   :ensure (:host github :repo "zkry/yaml.el" :branch "master"))
 
 (use-package yaml-pro
+  :disabled t ;; too damn slow
   :ensure (:host github :repo "zkry/yaml-pro" :branch "master")
   :hook
   (yaml-mode-hook . yaml-pro-mode)
