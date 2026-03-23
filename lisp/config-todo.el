@@ -103,7 +103,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo)
 
 (defface config-todo-number-face
-  `((t . (:foreground ,sol-yellow :inherit sol-foreground)))
+  `((t . (:inherit sol-strong-foreground)))
   "Face for hierarchical numbers (1.2.1.)."
   :group 'config-todo)
 
