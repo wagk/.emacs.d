@@ -310,7 +310,10 @@ is an ordering number or another bare date (parser backtracking artifact)."
           (forward-line))))))
 
 (defvar-local config-todo--prev-line-marker nil
-  "Marker at the beginning of the line point was on before the last command.")
+  "Marker at the beginning of the line point was on before the last command.
+Uses insertion type t so that text inserted at the marker position (as
+evil-open-above does) advances the marker past the insertion, keeping it
+on the original source line rather than the newly created empty line.")
 
 (cl-defun config-todo--remove-dangling-line-on-leave ()
   "Remove the previous line if it became dangling after point left it."
@@ -329,10 +332,12 @@ is an ordering number or another bare date (parser backtracking artifact)."
                 (delete-region (line-beginning-position)
                                (min (1+ (line-end-position)) (point-max)))))))))
     ;; Advance the marker to the current line for the next command.
+    ;; NOTE: set-marker's third arg is a buffer, not an insertion type.
+    ;; Insertion type t is set once via copy-marker and persists on the marker object.
     (let ((new-bol (save-excursion (beginning-of-line) (point))))
       (if config-todo--prev-line-marker
           (set-marker config-todo--prev-line-marker new-bol)
-        (setq config-todo--prev-line-marker (copy-marker new-bol))))))
+        (setq config-todo--prev-line-marker (copy-marker new-bol t))))))
 
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
@@ -369,30 +374,36 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
 E.g. (1 2) -> (1 3), (3) -> (4)."
   (append (butlast ordering) (list (1+ (car (last ordering))))))
 
-;; TODO (pangt): figure out how to leverage
-;; config-todo--prev-line-marker so we do not have to hardcode
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
-Copies the grouping prefix from the source line. When the source line has
-a number, the new line gets the next sibling number."
-  (when (and (bolp) (eolp) (not (use-region-p)))
-    (let* ((source-above (not (eq this-command 'evil-open-above)))
-           (group-prefix (save-excursion
-                           (when (zerop (forward-line (if source-above -1 1)))
-                             (config-todo--group-prefix-at-point))))
-           (source-num (save-excursion
-                         (when (zerop (forward-line (if source-above -1 1)))
-                           (config-todo--ordering-at-point))))
-           (number-part (if source-num
-                            (concat (config-todo--format-ordering
-                                     (config-todo--next-sibling-number source-num))
-                                    " ")
-                          "")))
-      (beginning-of-line)
-      (insert (if group-prefix
-                  (format-time-string (concat group-prefix " TODO %F " number-part))
-                (format-time-string (concat "TODO %F " number-part))))
-      (end-of-line))))
+Copies the grouping prefix and ordering from the source line (tracked via
+`config-todo--prev-line-marker'). The marker must be on the immediately
+adjacent line; if it's further away a warning is shown and insertion is skipped."
+  (when (and (bolp) (eolp) (not (use-region-p))
+             config-todo--prev-line-marker)
+    (let* ((m     (marker-position config-todo--prev-line-marker))
+           (above (save-excursion (forward-line -1) (line-beginning-position)))
+           (below (save-excursion (forward-line  1) (line-beginning-position))))
+      (when m
+        (if (or (= m above) (= m below))
+            (let* ((group-prefix (save-excursion
+                                   (goto-char m)
+                                   (config-todo--group-prefix-at-point)))
+                   (source-num   (save-excursion
+                                   (goto-char m)
+                                   (config-todo--ordering-at-point)))
+                   (number-part  (if source-num
+                                     (concat (config-todo--format-ordering
+                                              (config-todo--next-sibling-number source-num))
+                                             " ")
+                                   "")))
+              (beginning-of-line)
+              (insert (if group-prefix
+                          (format-time-string (concat group-prefix " TODO %F " number-part))
+                        (format-time-string (concat "TODO %F " number-part))))
+              (end-of-line))
+          (message "config-todo: marker not adjacent (marker=%d above=%d below=%d)"
+                   m above below))))))
 
 (cl-defun config-todo--collect-tags ()
   "Return a list of unique tag names (without # or @) from the buffer."

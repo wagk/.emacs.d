@@ -194,8 +194,9 @@
   (with-temp-buffer
     (insert "foo TODO 2026-03-06 task\n")
     (goto-char (point-max))
-    (let ((this-command 'evil-open-below))
-      (config-todo--prefix-date-on-newline))
+    (setq config-todo--prev-line-marker
+          (copy-marker (save-excursion (forward-line -1) (point)) t))
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "foo TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
@@ -204,8 +205,9 @@
   (with-temp-buffer
     (insert "TODO 2026-03-06 task\n")
     (goto-char (point-max))
-    (let ((this-command 'evil-open-below))
-      (config-todo--prefix-date-on-newline))
+    (setq config-todo--prev-line-marker
+          (copy-marker (save-excursion (forward-line -1) (point)) t))
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
@@ -214,8 +216,28 @@
   (with-temp-buffer
     (insert "\nfoo TODO 2026-03-06 task")
     (goto-char (point-min))
-    (let ((this-command 'evil-open-above))
-      (config-todo--prefix-date-on-newline))
+    (setq config-todo--prev-line-marker
+          (copy-marker (save-excursion (forward-line 1) (point)) t))
+    (config-todo--prefix-date-on-newline)
+    (should (string-match-p "foo TODO [0-9-]+ $"
+                            (buffer-substring (line-beginning-position)
+                                              (line-end-position))))))
+
+(ert-deftest config-todo-prefix-date-marker-survives-open-above-insertion ()
+  "Marker with insertion type t stays on source line when evil-open-above
+inserts a newline at the marker's position."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 task")
+    (goto-char (point-min))
+    ;; Set marker on the source line's BOL — exactly what would happen after
+    ;; the previous command's remove-dangling hook run.
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
+    ;; Simulate evil-open-above: insert newline at BOL, move point to new line.
+    (goto-char (line-beginning-position))
+    (insert "\n")
+    (forward-line -1)
+    ;; Now point is on the empty new line; source is on the line below.
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "foo TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
@@ -225,8 +247,9 @@
   (with-temp-buffer
     (insert "bar TODO 2026-03-06 task\n\nTODO 2026-03-06 task")
     (goto-char (1+ (length "bar TODO 2026-03-06 task\n")))
-    (let ((this-command 'evil-open-above))
-      (config-todo--prefix-date-on-newline))
+    (setq config-todo--prev-line-marker
+          (copy-marker (save-excursion (forward-line 1) (point)) t))
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
@@ -503,9 +526,9 @@
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()
   (with-temp-buffer
     (insert "TODO 2026-03-06 1.2 task\n")
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
     (goto-char (point-max))
-    (let ((this-command 'evil-open-below))
-      (config-todo--prefix-date-on-newline))
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ 1\\.3 $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
@@ -513,9 +536,9 @@
 (ert-deftest config-todo-prefix-date-no-number-no-sibling ()
   (with-temp-buffer
     (insert "TODO 2026-03-06 task\n")
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
     (goto-char (point-max))
-    (let ((this-command 'evil-open-below))
-      (config-todo--prefix-date-on-newline))
+    (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
