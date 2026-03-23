@@ -61,7 +61,9 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
   :group 'config-todo)
 
 (defface config-todo-priority-face
-  `((t . (:inherit (sol-strong-foreground sol-superlight-background))))
+  `((t . (:foreground unspecified
+          :background ,sol-red
+          :inherit (sol-superlight-foreground))))
   "Face for priority markers (+++)."
   :group 'config-todo)
 
