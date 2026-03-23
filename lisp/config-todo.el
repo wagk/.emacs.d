@@ -12,7 +12,6 @@
 ;; [PRIORITY]- one or more + characters (e.g. "+", "+++")
 ;; [#tag]    - space-delimited #tag or @tag labels
 ;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
-;; Deadline  - !!!YYYY-MM-DD inline marker, rendered in red
 ;;
 ;; Sort order is defined by `config-todo-kind-order'.
 
@@ -60,11 +59,6 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
           :background ,sol-red
           :inherit (sol-superlight-foreground))))
   "Face for priority markers (+++)."
-  :group 'config-todo)
-
-(defface config-todo-deadline-face
-  `((t . (:foreground ,sol-red)))
-  "Face for deadline markers (!!!YYYY-MM-DD)."
   :group 'config-todo)
 
 (defface config-todo-tag-face
@@ -159,10 +153,7 @@ Keywords earlier in the list appear first. Unknown keywords sort last."
      (1 'config-todo-todo-face))
     (,(rx line-start (regexp config-todo--prefix-rx) (group "DONE") word-boundary)
      (1 'config-todo-done-face))
-    ;; Deadline !!!YYYY-MM-DD
-    (,(rx (group (>= 1 "!") (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
-     (1 'config-todo-deadline-face))
-    ;; ISO dates (not part of deadline)
+    ;; ISO dates
     (,(rx word-boundary
           (group (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
           word-boundary)
