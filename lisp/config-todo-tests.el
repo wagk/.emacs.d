@@ -528,6 +528,32 @@ inserts a newline at the marker's position."
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
+(ert-deftest config-todo-remove-subnumber-increments-from-above-deep ()
+  "Popping a level uses the line above's element at that depth + 1."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1.2.1 task A\nTODO 2026-03-06 1.2.2 task B")
+    (goto-char (point-max))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 1.2.1 task A\nTODO 2026-03-06 1.3 task B"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-remove-subnumber-increments-from-above-single ()
+  "Popping to depth 1 uses the line above's first element + 1."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1.1 task A\nTODO 2026-03-06 1.2 task B")
+    (goto-char (point-max))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 1.1 task A\nTODO 2026-03-06 2. task B"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-remove-subnumber-no-above-falls-back ()
+  "Without a line above, falls back to plain butlast."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1.2.3 task")
+    (goto-char (point-min))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
+
 (ert-deftest config-todo-ordering-full-cycle ()
   "Full M-l / M-h cycle: none -> 1. -> 1.1 -> 1.1 -> 1. -> none."
   (with-temp-buffer

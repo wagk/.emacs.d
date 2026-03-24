@@ -269,14 +269,31 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
   (end-of-line))
 
 (cl-defun config-todo-remove-subnumber ()
-  "Remove the last sublevel; strip ordering entirely when single-level."
+  "Remove the last sublevel; strip ordering entirely when single-level.
+When removing a level, if the line above has an ordering whose prefix
+matches the new (shallower) ordering, the last element is set to the line
+above's element at that depth + 1, keeping sibling ordering consistent."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when (and it (config-todo-item-ordering it))
-      (setf (config-todo-item-ordering it)
-            (let ((o (config-todo-item-ordering it)))
-              (if (= 1 (length o)) nil (butlast o))))
-      (config-todo--replace-line it)))
+      (let* ((o     (config-todo-item-ordering it))
+             (new-o (when (> (length o) 1) (butlast o))))
+        (setf (config-todo-item-ordering it)
+              (when new-o
+                (let* ((depth        (length new-o))
+                       (prefix       (butlast new-o))
+                       (above        (when (> (line-number-at-pos) 1)
+                                       (save-excursion
+                                         (forward-line -1)
+                                         (config-todo--ordering-at-point))))
+                       (above-at-lvl (when (and above (>= (length above) depth))
+                                       (nth (1- depth) above)))
+                       (above-prefix (when above-at-lvl
+                                       (cl-subseq above 0 (1- depth)))))
+                  (if (and above-at-lvl (equal above-prefix prefix))
+                      (append prefix (list (1+ above-at-lvl)))
+                    new-o))))
+        (config-todo--replace-line it))))
   (end-of-line))
 
 ;;; Commands
