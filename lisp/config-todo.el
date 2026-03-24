@@ -388,9 +388,11 @@ E.g. (1 2) -> (1 3), (3) -> (4)."
 
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
-Copies the grouping prefix and ordering from the source line (tracked via
+Copies the grouping prefix from the source line (tracked via
 `config-todo--prev-line-marker'). The marker must be on the immediately
-adjacent line; if it's further away a warning is shown and insertion is skipped."
+adjacent line; if it's further away a warning is shown and insertion is skipped.
+Ordering is always read from the line directly above, with the last element
+incremented to form a sibling."
   (when (and (bolp) (eolp) (not (use-region-p))
              config-todo--prev-line-marker)
     (let* ((m     (marker-position config-todo--prev-line-marker))
@@ -402,17 +404,16 @@ adjacent line; if it's further away a warning is shown and insertion is skipped.
                                    (goto-char m)
                                    (config-todo--group-prefix-at-point)))
                    (source-num   (save-excursion
-                                   (goto-char m)
+                                   (forward-line -1)
                                    (config-todo--ordering-at-point)))
-                   (number-part  (if source-num
-                                     (concat (config-todo--format-ordering
-                                              (config-todo--next-sibling-number source-num))
-                                             " ")
-                                   "")))
+                   (number-part  (when source-num
+                                   (concat (config-todo--format-ordering
+                                            (config-todo--next-sibling-number source-num))
+                                           " "))))
               (beginning-of-line)
               (insert (if group-prefix
-                          (format-time-string (concat group-prefix " TODO %F " number-part))
-                        (format-time-string (concat "TODO %F " number-part))))
+                          (format-time-string (concat group-prefix " TODO %F " (or number-part "")))
+                        (format-time-string (concat "TODO %F " (or number-part "")))))
               (end-of-line))
           (message "config-todo: marker not adjacent (marker=%d above=%d below=%d)"
                    m above below))))))
