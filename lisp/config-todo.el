@@ -471,21 +471,52 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
               (completion-table-dynamic (lambda (_) (config-todo--collect-tags)))
               :exclusive 'no)))))
 
+(cl-defun config-todo--toggle-group-line (new-prefix)
+  "Toggle the group prefix on the current line.
+If NEW-PREFIX is nil, remove any existing prefix.
+If NEW-PREFIX is a string, add it when the line has no prefix."
+  (beginning-of-line)
+  (let ((current (config-todo--group-prefix-at-point)))
+    (cond
+     ((and (null new-prefix) current)
+      (delete-char (1+ (length current))))
+     ((and new-prefix (null current)
+           (looking-at (rx (or "TODO" "DONE") word-boundary)))
+      (insert new-prefix " ")))))
+
 (cl-defun config-todo-toggle-group ()
-  "Toggle a grouping prefix on the current line.
-If the line has a prefix, remove it.
-If it has none, completing-read one from existing prefixes."
+  "Toggle a grouping prefix on the current line or active region.
+Determines the action from the first line: if it has a prefix, remove it
+from all lines; if not, completing-read one prefix and add it to all lines."
   (interactive)
-  (save-excursion
-    (beginning-of-line)
-    (let ((prefix (config-todo--group-prefix-at-point)))
-      (if prefix
-          (delete-char (1+ (length prefix)))
-        (when (looking-at (rx (or "TODO" "DONE") word-boundary))
-          (let ((new (completing-read "Group prefix: "
-                                      (config-todo--collect-prefixes))))
-            (unless (string-empty-p new)
-              (insert new " "))))))))
+  (if (use-region-p)
+      (let* ((end (copy-marker (region-end)))
+             (any-prefix (save-excursion
+                           (goto-char (region-beginning))
+                           (beginning-of-line)
+                           (catch 'found
+                             (while (< (point) end)
+                               (when (config-todo--group-prefix-at-point)
+                                 (throw 'found t))
+                               (forward-line 1)))))
+             (new-prefix (unless any-prefix
+                           (let ((p (completing-read "Group prefix: "
+                                                     (config-todo--collect-prefixes))))
+                             (unless (string-empty-p p) p)))))
+        (save-excursion
+          (goto-char (region-beginning))
+          (beginning-of-line)
+          (while (< (point) end)
+            (config-todo--toggle-group-line new-prefix)
+            (forward-line 1)))
+        (set-marker end nil))
+    (save-excursion
+      (beginning-of-line)
+      (let ((prefix (config-todo--group-prefix-at-point)))
+        (config-todo--toggle-group-line (unless prefix
+                                          (let ((p (completing-read "Group prefix: "
+                                                                    (config-todo--collect-prefixes))))
+                                            (unless (string-empty-p p) p))))))))
 
 (cl-defun config-todo--adjust-last-segment (delta)
   "Add DELTA to the last segment of the ordering on the current line.
@@ -654,6 +685,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states 'insert
+   "C-c C-g" #'config-todo-toggle-group
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber))
 
