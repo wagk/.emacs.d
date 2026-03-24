@@ -520,6 +520,31 @@ inserts a newline at the marker's position."
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 task" (buffer-string)))))
 
+(ert-deftest config-todo-remove-subnumber-to-single-level ()
+  "Popping from two levels yields 1. (trailing dot), not 1."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1.2 task")
+    (goto-char (point-min))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
+
+(ert-deftest config-todo-ordering-full-cycle ()
+  "Full M-l / M-h cycle: none -> 1. -> 1.1 -> 1.1 -> 1. -> none."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task")
+    (goto-char (point-min))
+    (config-todo-add-subnumber)
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))
+    (goto-char (point-min))
+    (config-todo-add-subnumber)
+    (should (equal "TODO 2026-03-06 1.1 task" (buffer-string)))
+    (goto-char (point-min))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))
+    (goto-char (point-min))
+    (config-todo-remove-subnumber)
+    (should (equal "TODO 2026-03-06 task" (buffer-string)))))
+
 (ert-deftest config-todo-add-remove-roundtrip ()
   (with-temp-buffer
     (insert "TODO 2026-03-06 1.2 task")

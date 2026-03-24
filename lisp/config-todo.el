@@ -630,17 +630,14 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'(lambda () (interactive)
-                 (evil-ex-sort (point-min) (point-max)))))
-   ;; "M-l" #'config-todo-add-subnumber
-   ;; "M-h" #'config-todo-remove-subnumber
-   ;; "M-j" #'config-todo-move-line-down
-   ;; "M-k" #'config-todo-move-line-up)
-
-  ;; (general-define-key
-  ;;  :keymaps 'config-todo-mode-map
-  ;;  :states 'insert
-  ;;  "M-l" #'config-todo-add-subnumber
-  ;;  "M-h" #'config-todo-remove-subnumber))
+                 (evil-ex-sort (point-min) (point-max)))
+   "M-l" #'config-todo-add-subnumber
+   "M-h" #'config-todo-remove-subnumber)
+  (general-define-key
+   :keymaps 'config-todo-mode-map
+   :states 'insert
+   "M-l" #'config-todo-add-subnumber
+   "M-h" #'config-todo-remove-subnumber))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
