@@ -289,6 +289,8 @@ above's element at that depth + 1, keeping sibling ordering consistent."
                        ;; Only use anchor when its prefix at this depth matches.
                        (anchor-prefix (when (and anchor (>= (length anchor) depth))
                                         (cl-subseq anchor 0 (1- depth)))))
+                  ;; At depth-1 both anchor-prefix and prefix are nil; (equal nil nil)=t
+                  ;; is intentional: any depth-1 anchor is in the same top-level group.
                   (if (and anchor (>= (length anchor) depth)
                            (equal anchor-prefix prefix))
                       ;; Delegate sibling numbering to assign-orderings.
@@ -427,7 +429,8 @@ Items may not grow by more than one level at a time."
                            ;; prev as the shared prefix, increment element at depth d.
                            (append (cl-subseq prev 0 (1- d))
                                    (list (1+ (nth (1- d) prev))))
-                         ;; Exactly one level deeper: first child.
+                         ;; Exactly one level deeper (or first item with no anchor): first child.
+                         ;; When prev=nil and d=1, this fires and correctly returns (1).
                          (append prev (list 1)))))
              (setq prev new)
              new))))
