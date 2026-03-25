@@ -586,9 +586,9 @@ inserts a newline at the marker's position."
   (should (null (config-todo--assign-orderings nil nil))))
 
 (ert-deftest config-todo-assign-orderings-no-anchor ()
-  "Without anchor, numbering starts at 1."
-  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. task A")
-                      (config-todo--parse-line "TODO 2026-03-06 2. task B")))
+  "Without anchor, numbering starts at 1 regardless of input ordering values."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 99. task A")
+                      (config-todo--parse-line "TODO 2026-03-06 88. task B")))
          (result (config-todo--assign-orderings items nil)))
     (should (equal '(1) (nth 0 result)))
     (should (equal '(2) (nth 1 result)))))
@@ -600,18 +600,18 @@ inserts a newline at the marker's position."
     (should (equal '(2) (nth 0 result)))))
 
 (ert-deftest config-todo-assign-orderings-children-reset ()
-  "Going shallower uses prev prefix and increments at the target depth."
+  "Going shallower by any amount uses prev prefix and increments at target depth."
   (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. A")
                       (config-todo--parse-line "TODO 2026-03-06 1.1 B")
-                      (config-todo--parse-line "TODO 2026-03-06 1.2 C")
+                      (config-todo--parse-line "TODO 2026-03-06 1.1.1 C")
                       (config-todo--parse-line "TODO 2026-03-06 2. D")
                       (config-todo--parse-line "TODO 2026-03-06 2.1 E")))
          (result (config-todo--assign-orderings items nil)))
-    (should (equal '(1)   (nth 0 result)))
-    (should (equal '(1 1) (nth 1 result)))
-    (should (equal '(1 2) (nth 2 result)))
-    (should (equal '(2)   (nth 3 result)))
-    (should (equal '(2 1) (nth 4 result)))))
+    (should (equal '(1)     (nth 0 result)))
+    (should (equal '(1 1)   (nth 1 result)))
+    (should (equal '(1 1 1) (nth 2 result)))
+    (should (equal '(2)     (nth 3 result)))
+    (should (equal '(2 1)   (nth 4 result)))))
 
 (ert-deftest config-todo-assign-orderings-skips-unordered ()
   "Items without orderings get nil in the result; ordered items are unaffected."
