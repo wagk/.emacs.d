@@ -489,13 +489,19 @@ incremented to form a sibling."
             (let* ((group-prefix (save-excursion
                                    (goto-char m)
                                    (config-todo--group-prefix-at-point)))
-                   (source-num   (save-excursion
+                   (anchor       (save-excursion
                                    (forward-line -1)
                                    (config-todo--ordering-at-point)))
-                   (number-part  (when source-num
-                                   (concat (config-todo--format-ordering
-                                            (config-todo--next-sibling-number source-num))
-                                           " "))))
+                   ;; Placeholder has the same depth as anchor so assign-orderings
+                   ;; produces a same-depth sibling (not a forced depth-1 item).
+                   (new-ordering (when anchor
+                                   (car (config-todo--assign-orderings
+                                         (list (make-config-todo-item
+                                                :kind "TODO" :date "" :item ""
+                                                :ordering (make-list (length anchor) 0)))
+                                         anchor))))
+                   (number-part  (when new-ordering
+                                   (concat (config-todo--format-ordering new-ordering) " "))))
               (beginning-of-line)
               (insert (if group-prefix
                           (format-time-string (concat group-prefix " TODO %F " (or number-part "")))
