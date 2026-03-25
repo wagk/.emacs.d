@@ -311,7 +311,6 @@ is an ordering number or another bare date (parser backtracking artifact)."
                (not (string-match (rx bos (regexp config-todo-ordering-rx) eos) item)))
       line)))
 
-
 (cl-defun config-todo--remove-dangling-lines ()
   "Remove lines that contain only a keyword and date with no description."
   (save-excursion
