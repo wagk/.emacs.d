@@ -282,16 +282,22 @@ above's element at that depth + 1, keeping sibling ordering consistent."
               (when new-o
                 (let* ((depth        (length new-o))
                        (prefix       (butlast new-o))
-                       (above        (when (> (line-number-at-pos) 1)
+                       (anchor       (when (> (line-number-at-pos) 1)
                                        (save-excursion
                                          (forward-line -1)
                                          (config-todo--ordering-at-point))))
-                       (above-at-lvl (when (and above (>= (length above) depth))
-                                       (nth (1- depth) above)))
-                       (above-prefix (when above-at-lvl
-                                       (cl-subseq above 0 (1- depth)))))
-                  (if (and above-at-lvl (equal above-prefix prefix))
-                      (append prefix (list (1+ above-at-lvl)))
+                       ;; Only use anchor when its prefix at this depth matches.
+                       (anchor-prefix (when (and anchor (>= (length anchor) depth))
+                                        (cl-subseq anchor 0 (1- depth)))))
+                  (if (and anchor (>= (length anchor) depth)
+                           (equal anchor-prefix prefix))
+                      ;; Delegate sibling numbering to assign-orderings.
+                      (car (config-todo--assign-orderings
+                            (list (make-config-todo-item
+                                   :kind "TODO" :date "" :item ""
+                                   :ordering (make-list depth 0)))
+                            anchor))
+                    ;; Prefix doesn't match: use plain butlast result.
                     new-o))))
         (config-todo--replace-line it))))
   (end-of-line))
@@ -396,11 +402,6 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
   "Return the grouping prefix on the current line, or nil."
   (let ((it (config-todo--parse-line)))
     (when it (config-todo-item-prefix it))))
-
-(cl-defun config-todo--next-sibling-number (ordering)
-  "Return the next sibling ordering list for ORDERING.
-E.g. (1 2) -> (1 3), (3) -> (4)."
-  (append (butlast ordering) (list (1+ (car (last ordering))))))
 
 (cl-defun config-todo--assign-orderings (items &optional anchor)
   "Given a list of `config-todo-item' structs and an optional ANCHOR ordering,
