@@ -402,6 +402,36 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
 E.g. (1 2) -> (1 3), (3) -> (4)."
   (append (butlast ordering) (list (1+ (car (last ordering))))))
 
+(cl-defun config-todo--assign-orderings (items &optional anchor)
+  "Given a list of `config-todo-item' structs and an optional ANCHOR ordering,
+return a parallel list of new ordering lists (nil for items that have no ordering).
+
+ANCHOR is the ordering of the line immediately above the first item; it seeds
+PREV so the first ordered item becomes the natural successor of the anchor.
+
+Algorithm: carry PREV (last emitted ordering) as state.  For each item at
+depth D:
+  - D <= length(prev): same or shallower -- slice prefix, increment element at D.
+  - D =  length(prev)+1: one level deeper -- append 1 to prev (first child).
+Items may not grow by more than one level at a time."
+  (let ((prev anchor))
+    (mapcar
+     (lambda (it)
+       (let ((o (config-todo-item-ordering it)))
+         (if (null o)
+             nil
+           (let* ((d   (length o))
+                  (new (if (<= d (length prev))
+                           ;; Same depth or shallower: keep first d-1 elements of
+                           ;; prev as the shared prefix, increment element at depth d.
+                           (append (cl-subseq prev 0 (1- d))
+                                   (list (1+ (nth (1- d) prev))))
+                         ;; Exactly one level deeper: first child.
+                         (append prev (list 1)))))
+             (setq prev new)
+             new))))
+     items)))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via

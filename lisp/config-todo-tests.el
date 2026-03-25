@@ -579,6 +579,74 @@ inserts a newline at the marker's position."
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
 
+;;; config-todo--assign-orderings
+
+(ert-deftest config-todo-assign-orderings-empty ()
+  "No rows → empty result."
+  (should (null (config-todo--assign-orderings nil nil))))
+
+(ert-deftest config-todo-assign-orderings-no-anchor ()
+  "Without anchor, numbering starts at 1."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. task A")
+                      (config-todo--parse-line "TODO 2026-03-06 2. task B")))
+         (result (config-todo--assign-orderings items nil)))
+    (should (equal '(1) (nth 0 result)))
+    (should (equal '(2) (nth 1 result)))))
+
+(ert-deftest config-todo-assign-orderings-with-anchor ()
+  "Anchor (1) means sibling starts at 2."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 99. task A")))
+         (result (config-todo--assign-orderings items '(1))))
+    (should (equal '(2) (nth 0 result)))))
+
+(ert-deftest config-todo-assign-orderings-children-reset ()
+  "Going shallower uses prev prefix and increments at the target depth."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. A")
+                      (config-todo--parse-line "TODO 2026-03-06 1.1 B")
+                      (config-todo--parse-line "TODO 2026-03-06 1.2 C")
+                      (config-todo--parse-line "TODO 2026-03-06 2. D")
+                      (config-todo--parse-line "TODO 2026-03-06 2.1 E")))
+         (result (config-todo--assign-orderings items nil)))
+    (should (equal '(1)   (nth 0 result)))
+    (should (equal '(1 1) (nth 1 result)))
+    (should (equal '(1 2) (nth 2 result)))
+    (should (equal '(2)   (nth 3 result)))
+    (should (equal '(2 1) (nth 4 result)))))
+
+(ert-deftest config-todo-assign-orderings-skips-unordered ()
+  "Items without orderings get nil in the result; ordered items are unaffected."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. A")
+                      (config-todo--parse-line "TODO 2026-03-06 task B")
+                      (config-todo--parse-line "TODO 2026-03-06 2. C")))
+         (result (config-todo--assign-orderings items nil)))
+    (should (equal '(1) (nth 0 result)))
+    (should (null        (nth 1 result)))
+    (should (equal '(2) (nth 2 result)))))
+
+(ert-deftest config-todo-assign-orderings-anchor-depth-2-same-depth-sibling ()
+  "Depth-2 anchor seeds both counters; depth-2 item becomes sibling."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1.3 A")
+                      (config-todo--parse-line "TODO 2026-03-06 1.4 B")))
+         (result (config-todo--assign-orderings items '(1 2))))
+    (should (equal '(1 3) (nth 0 result)))
+    (should (equal '(1 4) (nth 1 result)))))
+
+(ert-deftest config-todo-assign-orderings-anchor-depth-2-shallower-item ()
+  "Depth-1 item following a depth-2 anchor increments depth-1 counter."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 2. A")))
+         (result (config-todo--assign-orderings items '(1 2))))
+    ;; prev=(1 2), D=1 <= 2: prefix=[], increment prev[0]=1 -> 2.
+    (should (equal '(2) (nth 0 result)))))
+
+(ert-deftest config-todo-assign-orderings-nil-prev-depth-gt-1 ()
+  "Documents accepted behavior: nil prev + depth > 1 violates the constraint.
+The deeper branch fires and returns depth-1 (1), not depth-2 (1 1).
+Callers must ensure the first item does not exceed depth 1 without an anchor."
+  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1.1 A")))
+         (result (config-todo--assign-orderings items nil)))
+    ;; Precondition violation: depth-2 item with no anchor produces (1), not (1 1).
+    (should (equal '(1) (nth 0 result)))))
+
 ;;; config-todo--prefix-date-on-newline with ordering
 
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()
