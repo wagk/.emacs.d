@@ -647,6 +647,42 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     ;; Precondition violation: depth-2 item with no anchor produces (1), not (1 1).
     (should (equal '(1) (nth 0 result)))))
 
+;;; config-todo--renumber-region
+
+(ert-deftest config-todo-renumber-region-siblings ()
+  "Renumber two siblings so they are sequential from 1."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 5. task A\nTODO 2026-03-06 99. task B\n")
+    (config-todo--renumber-region (point-min) (point-max))
+    (should (equal "TODO 2026-03-06 1. task A\nTODO 2026-03-06 2. task B\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-region-with-anchor ()
+  "With anchor above the region, numbering continues from anchor."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. anchor\nTODO 2026-03-06 99. task A\nTODO 2026-03-06 99. task B\n")
+    ;; Renumber only lines 2 and 3 (the region after the anchor line).
+    (let ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      (config-todo--renumber-region start (point-max)))
+    (should (equal "TODO 2026-03-06 1. anchor\nTODO 2026-03-06 2. task A\nTODO 2026-03-06 3. task B\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-region-children-preserved ()
+  "Parent-child depth relationships are preserved during renumbering."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 99. A\nTODO 2026-03-06 99.99 B\nTODO 2026-03-06 99.99 C\nTODO 2026-03-06 99. D\n")
+    (config-todo--renumber-region (point-min) (point-max))
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 1.1 B\nTODO 2026-03-06 1.2 C\nTODO 2026-03-06 2. D\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-region-skips-unordered ()
+  "Lines without orderings are left untouched."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 task B\nTODO 2026-03-06 99. C\n")
+    (config-todo--renumber-region (point-min) (point-max))
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 task B\nTODO 2026-03-06 2. C\n"
+                   (buffer-string)))))
+
 ;;; config-todo--prefix-date-on-newline with ordering
 
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()

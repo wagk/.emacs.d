@@ -432,6 +432,46 @@ Items may not grow by more than one level at a time."
              new))))
      items)))
 
+(cl-defun config-todo--renumber-region (start end)
+  "Renumber all ordered TODO lines between START and END.
+The ordering of the line immediately above START (if any) is used as the
+anchor so that the region's first ordered item continues sequentially from
+its predecessor."
+  (let* (;; Collect (bol . item) pairs for each parseable line in region.
+         (entries
+          (save-excursion
+            (goto-char start)
+            (beginning-of-line)
+            (let (acc)
+              (while (< (point) end)
+                (let ((it (config-todo--parse-line)))
+                  (when it
+                    (push (cons (line-beginning-position) it) acc)))
+                (forward-line 1))
+              (nreverse acc))))
+         ;; Anchor: ordering of the line just above START.  The guard checks
+         ;; whether START's line is not the first line of the buffer.  Using
+         ;; `(> start (point-min))' would be wrong: if START falls mid-way
+         ;; through line 1, it is > point-min yet there is still no line above.
+         (anchor
+          (when (> (save-excursion (goto-char start) (line-beginning-position))
+                   (point-min))
+            (save-excursion
+              (goto-char start)
+              (forward-line -1)
+              (config-todo--ordering-at-point))))
+         ;; Compute new orderings in one pure call.
+         (new-orderings
+          (config-todo--assign-orderings (mapcar #'cdr entries) anchor)))
+    ;; Apply backwards so earlier buffer positions stay valid.
+    (cl-mapcar (lambda (entry new-o)
+                 (save-excursion
+                   (goto-char (car entry))
+                   (setf (config-todo-item-ordering (cdr entry)) new-o)
+                   (config-todo--replace-line (cdr entry))))
+               (nreverse entries)
+               (nreverse new-orderings))))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via
