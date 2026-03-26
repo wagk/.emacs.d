@@ -582,21 +582,26 @@ incremented to form a sibling."
                    (anchor       (save-excursion
                                    (forward-line -1)
                                    (config-todo--ordering-at-point)))
-                   ;; Placeholder has the same depth as anchor so assign-orderings
+                   ;; Placeholder ordering has the same depth as anchor so renumber-region
                    ;; produces a same-depth sibling (not a forced depth-1 item).
-                   (new-ordering (when anchor
-                                   (car (config-todo--assign-orderings
-                                         (list (make-config-todo-item
-                                                :kind "TODO" :date "" :item ""
-                                                :ordering (make-list (length anchor) 0)))
-                                         anchor))))
-                   (number-part  (when new-ordering
-                                   (concat (config-todo--format-ordering new-ordering) " "))))
+                   (placeholder-part (when anchor
+                                       (concat (config-todo--format-ordering
+                                                (make-list (length anchor) 1))
+                                               " "))))
               (beginning-of-line)
+              ;; Insert with a "_" placeholder description so the line is parseable by
+              ;; renumber-region (parse-line returns nil for lines without a description).
               (insert (if group-prefix
-                          (format-time-string (concat group-prefix " TODO %F " (or number-part "")))
-                        (format-time-string (concat "TODO %F " (or number-part "")))))
-              (end-of-line))
+                          (format-time-string (concat group-prefix " TODO %F " (or placeholder-part "") "_"))
+                        (format-time-string (concat "TODO %F " (or placeholder-part "") "_"))))
+              ;; Renumber just this line; auto-detects anchor from the line above.
+              (when anchor
+                (config-todo--renumber-region
+                 (line-beginning-position)
+                 (save-excursion (forward-line 1) (point))))
+              ;; Remove the "_" placeholder and leave cursor at end of line for typing.
+              (end-of-line)
+              (delete-char -1))
           (message "config-todo: marker not adjacent (marker=%d above=%d below=%d)"
                    m above below))))))
 
