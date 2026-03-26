@@ -436,11 +436,16 @@ Items may not grow by more than one level at a time."
              new))))
      items)))
 
-(cl-defun config-todo--renumber-region (start end)
+(cl-defun config-todo--renumber-region (start end &optional (anchor :auto))
   "Renumber all ordered TODO lines between START and END.
 The ordering of the line immediately above START (if any) is used as the
 anchor so that the region's first ordered item continues sequentially from
-its predecessor."
+its predecessor.
+
+ANCHOR controls the starting offset:
+- If omitted (or :auto), detect from the line above START.
+- If supplied explicitly (including nil), use that value directly.
+  Passing nil forces numbering from 1 regardless of what is above the region."
   (let* (;; Collect (bol . item) pairs for each parseable line in region.
          (entries
           (save-excursion
@@ -453,17 +458,18 @@ its predecessor."
                     (push (cons (line-beginning-position) it) acc)))
                 (forward-line 1))
               (nreverse acc))))
-         ;; Anchor: ordering of the line just above START.  The guard checks
-         ;; whether START's line is not the first line of the buffer.  Using
-         ;; `(> start (point-min))' would be wrong: if START falls mid-way
-         ;; through line 1, it is > point-min yet there is still no line above.
+         ;; Anchor: if :auto, detect from the line above START (the default).
+         ;; Callers may pass an explicit anchor — including nil to force
+         ;; numbering from 1 regardless of what is above the region.
          (anchor
-          (when (> (save-excursion (goto-char start) (line-beginning-position))
-                   (point-min))
-            (save-excursion
-              (goto-char start)
-              (forward-line -1)
-              (config-todo--ordering-at-point))))
+          (if (eq anchor :auto)
+              (when (> (save-excursion (goto-char start) (line-beginning-position))
+                       (point-min))
+                (save-excursion
+                  (goto-char start)
+                  (forward-line -1)
+                  (config-todo--ordering-at-point)))
+            anchor))
          ;; Compute new orderings in one pure call.
          (new-orderings
           (config-todo--assign-orderings (mapcar #'cdr entries) anchor)))
@@ -519,6 +525,39 @@ or `point-max' if the group runs to end of buffer.  See
         (forward-line 1))
       ;; Now on the last line of the group.  Return start of the following line.
       (save-excursion (forward-line 1) (point)))))
+
+(cl-defun config-todo--renumber-after-deletion (pos)
+  "Renumber the ordering group at POS after a line has been deleted.
+
+POS should be the position of the first line that follows the deleted
+line — or any position within the tail of the group that still needs
+renumbering.
+
+If POS is not on a valid ordered TODO line, do nothing.
+
+Finds the full extent of the ordering group via
+`config-todo--ordering-group-start' and `config-todo--ordering-group-end',
+then determines the anchor:
+- If POS is the first line of its group: anchor is nil (renumber from 1).
+- Otherwise: anchor is the ordering of the line immediately above POS.
+
+The anchor guard uses `line-beginning-position' rather than a bare
+comparison against POS, because POS may fall mid-way through a line."
+  (save-excursion
+    (goto-char pos)
+    (let ((it (config-todo--parse-line)))
+      (when (and it (config-todo-item-ordering it))
+        (let* ((group-start (config-todo--ordering-group-start pos))
+               (group-end   (config-todo--ordering-group-end   pos))
+               (anchor
+                (when (> (save-excursion (goto-char pos)
+                                         (line-beginning-position))
+                         group-start)
+                  (save-excursion
+                    (goto-char pos)
+                    (forward-line -1)
+                    (config-todo--ordering-at-point)))))
+          (config-todo--renumber-region pos group-end anchor))))))
 
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.

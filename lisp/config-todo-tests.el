@@ -747,6 +747,62 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     (let ((line3 (save-excursion (goto-char (point-min)) (forward-line 2) (point))))
       (should (= (config-todo--ordering-group-end (point-min)) line3)))))
 
+;;; config-todo--renumber-region with explicit anchor
+
+(ert-deftest config-todo-renumber-region-explicit-nil-anchor ()
+  "Passing nil anchor explicitly forces numbering from 1, ignoring the line above."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 5. anchor-above\nTODO 2026-03-06 99. task A\nTODO 2026-03-06 99. task B\n")
+    (let ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      ;; Explicit nil: do not use line 1 as anchor even though it exists.
+      (config-todo--renumber-region start (point-max) nil))
+    (should (equal "TODO 2026-03-06 5. anchor-above\nTODO 2026-03-06 1. task A\nTODO 2026-03-06 2. task B\n"
+                   (buffer-string)))))
+
+;;; config-todo--renumber-after-deletion
+
+(ert-deftest config-todo-renumber-after-deletion-middle-child ()
+  "Deleting a middle child renumbers the remaining child."
+  ;; Before: 1. A / 1.1 B / 1.2 C / 2. D   (delete 1.1 B)
+  ;; After deletion the buffer is: 1. A / 1.2 C / 2. D
+  ;; renumber-after-deletion at "1.2 C" should produce: 1. A / 1.1 C / 2. D
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 1.2 C\nTODO 2026-03-06 2. D\n")
+    (let ((pos (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      (config-todo--renumber-after-deletion pos))
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 1.1 C\nTODO 2026-03-06 2. D\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-after-deletion-first-sibling ()
+  "Deleting the first sibling renumbers the group from 1."
+  ;; Before: 1. A / 2. B / 3. C   (delete 1. A)
+  ;; After deletion: 2. B / 3. C
+  ;; renumber-after-deletion at "2. B" (now first in group, no anchor) → 1. B / 2. C
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 2. B\nTODO 2026-03-06 3. C\n")
+    (config-todo--renumber-after-deletion (point-min))
+    (should (equal "TODO 2026-03-06 1. B\nTODO 2026-03-06 2. C\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-after-deletion-prefix-boundary ()
+  "Renumbering stops at a prefix boundary and does not cross into another group."
+  ;; Buffer: 1. A / 2. B / foo 3. C   (foo group is separate)
+  ;; After deleting the original first sibling, pos is at "2. B".
+  ;; group-end stops before "foo 3. C", so only 2. B is renumbered.
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 2. B\nfoo TODO 2026-03-06 3. C\n")
+    (config-todo--renumber-after-deletion (point-min))
+    (should (equal "TODO 2026-03-06 1. B\nfoo TODO 2026-03-06 3. C\n"
+                   (buffer-string)))))
+
+(ert-deftest config-todo-renumber-after-deletion-no-op-on-unordered ()
+  "If pos falls on an unordered line, do nothing."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task A\nTODO 2026-03-06 2. B\n")
+    (config-todo--renumber-after-deletion (point-min))
+    (should (equal "TODO 2026-03-06 task A\nTODO 2026-03-06 2. B\n"
+                   (buffer-string)))))
+
 ;;; config-todo--prefix-date-on-newline with ordering
 
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()
