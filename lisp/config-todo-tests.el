@@ -683,6 +683,70 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 task B\nTODO 2026-03-06 2. C\n"
                    (buffer-string)))))
 
+;;; config-todo--ordering-group-start
+
+(ert-deftest config-todo-ordering-group-start-single-line ()
+  "A single ordered line at point-min is its own group start."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. task A\n")
+    (should (= (config-todo--ordering-group-start (point-min)) (point-min)))))
+
+(ert-deftest config-todo-ordering-group-start-multi-line ()
+  "Walking back from the third sibling reaches the first line."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B\nTODO 2026-03-06 3. C\n")
+    (let ((line3 (save-excursion (goto-char (point-min)) (forward-line 2) (point))))
+      (should (= (config-todo--ordering-group-start line3) (point-min))))))
+
+(ert-deftest config-todo-ordering-group-start-stops-at-prefix-boundary ()
+  "A line with a different prefix terminates the backward walk."
+  (with-temp-buffer
+    ;; Line 1 has prefix "foo"; line 2 has no prefix.  They are separate groups.
+    (insert "foo TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B\n")
+    (let ((line2 (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      (should (= (config-todo--ordering-group-start line2) line2)))))
+
+(ert-deftest config-todo-ordering-group-start-stops-at-unordered-line ()
+  "An unordered line terminates the backward walk."
+  (with-temp-buffer
+    ;; Line 1 is unordered; lines 2-3 form a group.
+    (insert "TODO 2026-03-06 task X\nTODO 2026-03-06 2. B\nTODO 2026-03-06 3. C\n")
+    (let ((line3 (save-excursion (goto-char (point-min)) (forward-line 2) (point))))
+      ;; Walking back from line 3: line 2 is ordered+same prefix → move there.
+      ;; From line 2: line 1 is unordered → stop.  Result = line 2.
+      (let ((line2 (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+        (should (= (config-todo--ordering-group-start line3) line2))))))
+
+;;; config-todo--ordering-group-end
+
+(ert-deftest config-todo-ordering-group-end-single-line ()
+  "A single ordered line's group ends at the start of the next line."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 task B\n")
+    (let ((line2 (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      (should (= (config-todo--ordering-group-end (point-min)) line2)))))
+
+(ert-deftest config-todo-ordering-group-end-multi-line ()
+  "Walking forward from the first sibling reaches point-max."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B\nTODO 2026-03-06 3. C\n")
+    (should (= (config-todo--ordering-group-end (point-min)) (point-max)))))
+
+(ert-deftest config-todo-ordering-group-end-stops-at-prefix-boundary ()
+  "A line with a different prefix terminates the forward walk."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nfoo TODO 2026-03-06 2. B\n")
+    (let ((line2 (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
+      (should (= (config-todo--ordering-group-end (point-min)) line2)))))
+
+(ert-deftest config-todo-ordering-group-end-stops-at-unordered-line ()
+  "An unordered line terminates the forward walk."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B\nTODO 2026-03-06 task C\n")
+    ;; Group is lines 1-2; line 3 is unordered.  End = start of line 3.
+    (let ((line3 (save-excursion (goto-char (point-min)) (forward-line 2) (point))))
+      (should (= (config-todo--ordering-group-end (point-min)) line3)))))
+
 ;;; config-todo--prefix-date-on-newline with ordering
 
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()

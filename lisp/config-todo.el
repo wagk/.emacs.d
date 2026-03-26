@@ -476,6 +476,50 @@ its predecessor."
                (nreverse entries)
                (nreverse new-orderings))))
 
+(cl-defun config-todo--ordering-group-start (pos)
+  "Return the buffer position of the first line of the ordering group at POS.
+An ordering group is a maximal contiguous sequence of lines where every
+line is a valid `config-todo-item', has an ordering, and shares the same
+prefix (including nil).  Walk backward from POS until either the buffer
+start or a line that breaks one of those conditions is reached."
+  (save-excursion
+    (goto-char pos)
+    (beginning-of-line)
+    (let* ((it     (config-todo--parse-line))
+           (prefix (and it (config-todo-item-prefix it))))
+      (while (and (> (line-beginning-position) (point-min))
+                  (let ((prev (save-excursion
+                                (forward-line -1)
+                                (config-todo--parse-line))))
+                    (and prev
+                         (config-todo-item-ordering prev)
+                         (equal (config-todo-item-prefix prev) prefix))))
+        (forward-line -1))
+      (line-beginning-position))))
+
+(cl-defun config-todo--ordering-group-end (pos)
+  "Return the buffer position AFTER the last line of the ordering group at POS.
+Returns the `line-beginning-position' of the first line not in the group,
+or `point-max' if the group runs to end of buffer.  See
+`config-todo--ordering-group-start' for the group definition."
+  (save-excursion
+    (goto-char pos)
+    (beginning-of-line)
+    (let* ((it     (config-todo--parse-line))
+           (prefix (and it (config-todo-item-prefix it))))
+      ;; Walk forward as long as the next line belongs to the same group.
+      (while (and (not (eobp))
+                  (let ((next (save-excursion
+                                (forward-line 1)
+                                (and (not (eobp))
+                                     (config-todo--parse-line)))))
+                    (and next
+                         (config-todo-item-ordering next)
+                         (equal (config-todo-item-prefix next) prefix))))
+        (forward-line 1))
+      ;; Now on the last line of the group.  Return start of the following line.
+      (save-excursion (forward-line 1) (point)))))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via
