@@ -487,7 +487,8 @@ ANCHOR controls the starting offset:
 An ordering group is a maximal contiguous sequence of lines where every
 line is a valid `config-todo-item', has an ordering, and shares the same
 prefix (including nil).  Walk backward from POS until either the buffer
-start or a line that breaks one of those conditions is reached."
+start or a line that breaks one of those conditions is reached.
+POS is assumed to be on a valid ordered TODO line."
   (save-excursion
     (goto-char pos)
     (beginning-of-line)
@@ -542,7 +543,9 @@ then determines the anchor:
 - Otherwise: anchor is the ordering of the line immediately above POS.
 
 The anchor guard uses `line-beginning-position' rather than a bare
-comparison against POS, because POS may fall mid-way through a line."
+comparison against POS, because POS may fall mid-way through a line.
+Only lines from POS to the end of the group are renumbered; lines
+before POS are assumed to already be correctly numbered."
   (save-excursion
     (goto-char pos)
     (let ((it (config-todo--parse-line)))
