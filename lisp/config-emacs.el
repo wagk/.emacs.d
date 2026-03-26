@@ -228,8 +228,7 @@ The DWIM behaviour of this command is as follows:
   (header-line
    ((default . (:underline nil
                 :inverse-video nil
-                :box nil
-                :overline t
+                :box unspecified
                 :foreground unspecified
                 :background unspecified
                 :inherit sol-superlight-box))))
@@ -238,7 +237,7 @@ The DWIM behaviour of this command is as follows:
                 :inherit header-line))))
   (header-line-inactive
    ((default . (:box unspecified
-                :inherit sol-superlight-box))))
+                :inherit header-line))))
   (help-key-binding
    ((default . (:foreground ,sol-yellow
                 :box nil
@@ -1238,7 +1237,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                             :background unspecified
                             :underline unspecified
                             :bold nil
-                            :box nil
+                            :box unspecified
                             :inherit (sol-superlight-background
                                       sol-foreground)))))
   (tab-bar-tab-inactive ((default . (:foreground unspecified
