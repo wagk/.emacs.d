@@ -9,6 +9,7 @@
 ;; Also known as `emacs-lisp-mode'
 (use-package elisp-mode
   :ensure nil
+  :after config-theme
   :custom
   ;; (lisp-indent-function #'common-lisp-indent-function)
   (lisp-indent-function #'lisp-indent-function)
@@ -23,7 +24,7 @@ in dynamic mode."
                              (:propertize "/dyn"
                               help-echo "Using old dynamic scoping mode\n\
 mouse-1: Enable lexical-binding mode"
-                              face default
+                              face mode-line-highlight
                               mouse-face mode-line-highlight
                               local-map ,elisp--dynlex-modeline-map)))))
   :hook (;; (emacs-lisp-mode-hook . update-evil-shift-width)

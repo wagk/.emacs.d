@@ -196,24 +196,19 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-foreground-i))))
   (vertical-border
    ((default . (:foreground unspecified
-                ;; :inherit sol-superlight-foreground))))
-                :inherit sol-foreground-i))
+                :inherit sol-superlight-foreground))
+                ;; :inherit sol-foreground-i))
     (((type nil)) . (:inherit (sol-background sol-superlight-foreground)))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
                 :inverse-video nil
-                :inherit sol-superlight-box))))
+                :box t
+                ;; :inherit sol-superlight-box))))
+                :inherit sol-light-foreground))))
   (mode-line-active
-   ((default . (:inherit (sol-light-foreground)))
-    (((type nil)) . (:inherit sol-light-foreground))))
-  (mode-line-emphasis
-   ((default . (:inherit sol-light-foreground))))
-  (mode-line-highlight
-   ((default . (:inherit sol-light-foreground))))
-  (mode-line-buffer-id
    ((default . (:box unspecified
-                :inherit sol-foreground))))
+                :inherit sol-superlight-box))))
   (mode-line-inactive
    ((default . (:inverse-video nil
                 :foreground unspecified
@@ -221,15 +216,29 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-superlight-foreground)))
+                :inherit (sol-superlight-foreground sol-superlight-box)))
     (((type nil)) . (:inherit sol-superlight-foreground))))
+  (mode-line-emphasis
+   ((default . (:inherit sol-light-foreground))))
+  (mode-line-highlight
+   ((default . (:inherit sol-light-foreground))))
+  (mode-line-buffer-id
+   ((default . (:box unspecified
+                :inherit sol-foreground))))
   (header-line
    ((default . (:underline nil
                 :inverse-video nil
+                :box nil
+                :overline t
                 :foreground unspecified
-                :background unspecified))))
+                :background unspecified
+                :inherit sol-superlight-box))))
   (header-line-active
-   ((default . (:inherit header-line))))
+   ((default . (:box unspecified
+                :inherit header-line))))
+  (header-line-inactive
+   ((default . (:box unspecified
+                :inherit sol-superlight-box))))
   (help-key-binding
    ((default . (:foreground ,sol-yellow
                 :box nil
@@ -474,7 +483,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 ;; (cl-defun --elpaca-unload-track-changes (e)
 ;;   (and (featurep 'track-changes) (unload-feature 'track-changes t))
 ;;   (elpaca--continue-build e))
-;; 
+;;
 ;; (cl-defun --elpaca-build-track-changes ()
 ;;   (append (butlast (if (file-exists-p (expand-file-name "track-changes" elpaca-builds-directory))
 ;;                        elpaca--pre-built-steps
@@ -482,7 +491,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 ;;           (list #'--elpaca-unload-track-changes #'elpaca--activate-package)))
 
 (use-package track-changes
-	     :ensure nil
+  :ensure nil
   ;; :ensure `(track-changes
   ;;           ;; :build ,(--elpaca-build-track-changes)
   ;;           :host github
