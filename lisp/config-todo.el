@@ -257,22 +257,60 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
     (when it (config-todo-item-ordering it))))
 
 (cl-defun config-todo-add-subnumber ()
-  "Append a .1 sublevel to the ordering; insert 1. if no ordering exists."
+  "Append a .1 sublevel to the ordering; insert 1. if no ordering exists.
+
+When the item already has an ordering, this is a no-op if the new depth
+would exceed the preceding same-group item's depth by more than 1 (an
+invalid depth gap per `config-todo--assign-orderings').
+
+When inserting an initial ordering on an unordered item, the whole merged
+group is renumbered in case the new item bridges adjacent ordered groups."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when it
-      (if (config-todo-item-ordering it)
-          (setf (config-todo-item-ordering it)
-                (append (config-todo-item-ordering it) '(1)))
-        (setf (config-todo-item-ordering it) '(1)))
-      (config-todo--replace-line it)))
+      (let ((o (config-todo-item-ordering it)))
+        (if o
+            ;; Item already has ordering: check depth validity before modifying.
+            (let ((prev-o
+                   (when (> (line-number-at-pos) 1)
+                     (save-excursion
+                       (forward-line -1)
+                       (let ((prev-it (config-todo--parse-line)))
+                         ;; Only use predecessor when it is in the same group
+                         ;; (same text prefix and has an ordering).
+                         (when (and prev-it
+                                    (config-todo-item-ordering prev-it)
+                                    (equal (config-todo-item-prefix prev-it)
+                                           (config-todo-item-prefix it)))
+                           (config-todo-item-ordering prev-it)))))))
+              ;; No-op when current depth already exceeds preceding item's:
+              ;; appending one more level creates a gap assign-orderings
+              ;; cannot bridge.
+              (unless (and prev-o (> (length o) (length prev-o)))
+                (setf (config-todo-item-ordering it) (append o '(1)))
+                (config-todo--replace-line it)
+                (let* ((pos        (point))
+                       (new-o      (config-todo-item-ordering it))
+                       (next-start (save-excursion (forward-line 1) (point)))
+                       (grp-end    (config-todo--ordering-group-end pos)))
+                  (when (< next-start grp-end)
+                    (config-todo--renumber-region next-start grp-end new-o)))))
+          ;; Item has no ordering: insert 1. and renumber the combined group
+          ;; in case this joins previously separate groups above and below.
+          (setf (config-todo-item-ordering it) '(1))
+          (config-todo--replace-line it)
+          (config-todo--renumber-group-at-point)))))
   (end-of-line))
 
 (cl-defun config-todo-remove-subnumber ()
   "Remove the last sublevel; strip ordering entirely when single-level.
 When removing a level, if the line above has an ordering whose prefix
 matches the new (shallower) ordering, the last element is set to the line
-above's element at that depth + 1, keeping sibling ordering consistent."
+above's element at that depth + 1, keeping sibling ordering consistent.
+
+When the ordering is stripped entirely, the original group is split in two.
+Both halves are renumbered independently (each starting from 1) since they
+are now separate groups."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when (and it (config-todo-item-ordering it))
@@ -301,7 +339,34 @@ above's element at that depth + 1, keeping sibling ordering consistent."
                             anchor))
                     ;; Prefix doesn't match: use plain butlast result.
                     new-o))))
-        (config-todo--replace-line it))))
+        (config-todo--replace-line it)
+        (if (null (config-todo-item-ordering it))
+            ;; Ordering was stripped entirely: the original group is now split.
+            ;; Renumber both halves independently with nil anchor (from 1 each).
+            ;; Both group boundaries are found fresh after replace-line to avoid
+            ;; stale positions; group-end computed after replace-line as well.
+            (let ((cur-start (line-beginning-position)))
+              (save-excursion
+                (forward-line -1)
+                (when (config-todo--ordering-at-point)
+                  (config-todo--renumber-region
+                   (config-todo--ordering-group-start (point))
+                   cur-start nil)))
+              (save-excursion
+                (forward-line 1)
+                (when (config-todo--ordering-at-point)
+                  (config-todo--renumber-region
+                   (point)
+                   (config-todo--ordering-group-end (point))
+                   nil))))
+          ;; Ordering was reduced (not stripped): renumber subsequent items
+          ;; with the new shallower ordering as anchor.
+          ;; group-end must be computed after replace-line (line length changed).
+          (let* ((current-o  (config-todo-item-ordering it))
+                 (next-start (save-excursion (forward-line 1) (point)))
+                 (grp-end    (config-todo--ordering-group-end next-start)))
+            (when (< next-start grp-end)
+              (config-todo--renumber-region next-start grp-end current-o)))))))
   (end-of-line))
 
 ;;; Commands
@@ -527,6 +592,15 @@ or `point-max' if the group runs to end of buffer.  See
       ;; Now on the last line of the group.  Return start of the following line.
       (save-excursion (forward-line 1) (point)))))
 
+(cl-defun config-todo--renumber-group-at-point ()
+  "Renumber the entire ordering group containing point.
+Does nothing if point is not on an ordered item."
+  (when (config-todo--ordering-at-point)
+    (let ((pos (point)))
+      (config-todo--renumber-region
+       (config-todo--ordering-group-start pos)
+       (config-todo--ordering-group-end pos)))))
+
 (cl-defun config-todo--renumber-after-deletion (pos)
   "Renumber the ordering group at POS after a line has been deleted.
 
@@ -596,7 +670,16 @@ incremented to form a sibling."
               (insert (if group-prefix
                           (format-time-string (concat group-prefix " TODO %F " (or number-part "")))
                         (format-time-string (concat "TODO %F " (or number-part "")))))
-              (end-of-line))
+              (end-of-line)
+              ;; Renumber items below the new line so the group stays consistent.
+              ;; Only needed when an ordering was inserted; use new-ordering as anchor
+              ;; so items before this line are not disturbed.
+              (when new-ordering
+                (let* ((pos        (point))
+                       (next-start (save-excursion (forward-line 1) (point)))
+                       (grp-end    (config-todo--ordering-group-end pos)))
+                  (when (< next-start grp-end)
+                    (config-todo--renumber-region next-start grp-end new-ordering)))))
           (message "config-todo: marker not adjacent (marker=%d above=%d below=%d)"
                    m above below))))))
 
@@ -704,11 +787,14 @@ Skip adjustment if the line has no ordering."
       (forward-line 1)
       (transpose-lines 1)
       (forward-line -1)
-      ;; Increment moved line (now lower), decrement displaced line (now higher)
+      ;; Increment moved line (now lower), decrement displaced line (now higher).
+      ;; adjust-last-segment handles cross-group cases; renumber-region corrects
+      ;; within-group sequential numbering afterward.
       (config-todo--adjust-last-segment 1)
       (save-excursion
         (forward-line -1)
         (config-todo--adjust-last-segment -1))
+      (config-todo--renumber-group-at-point)
       (move-to-column col))))
 
 (cl-defun config-todo-move-line-up ()
@@ -719,11 +805,14 @@ Skip adjustment if the line has no ordering."
       (beginning-of-line)
       (transpose-lines 1)
       (forward-line -2)
-      ;; Decrement moved line (now higher), increment displaced line (now lower)
+      ;; Decrement moved line (now higher), increment displaced line (now lower).
+      ;; adjust-last-segment handles cross-group cases; renumber-region corrects
+      ;; within-group sequential numbering afterward.
       (config-todo--adjust-last-segment -1)
       (save-excursion
         (forward-line 1)
         (config-todo--adjust-last-segment 1))
+      (config-todo--renumber-group-at-point)
       (move-to-column col))))
 
 (cl-defun config-todo-tag-word ()
