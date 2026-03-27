@@ -221,12 +221,10 @@
   :group 'personal)
 
 (defface sol-superlight-box
-  `((((background light)
-      (type nil)) . (:box (:line-width (-1 . -1)
-                           :color ,sol-termcol-base2)))
-    (((background dark)
-      (type nil)) . (:box (:line-width (-1 . -1)
-                           :color ,sol-termcol-base02)))
+  `((((background light) (type nil)) . (:box (:line-width (-1 . -1)
+                                              :color ,sol-termcol-base2)))
+    (((background dark) (type nil)) . (:box (:line-width (-1 . -1)
+                                             :color ,sol-termcol-base02)))
     (((background light)) . (:box (:line-width (-1 . -1)
                                    :color ,sol-base2)))
     (((background dark)) . (:box (:line-width (-1 . -1)
