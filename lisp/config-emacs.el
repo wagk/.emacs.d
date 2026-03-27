@@ -203,9 +203,8 @@ The DWIM behaviour of this command is as follows:
    ((default . (:foreground unspecified
                 :background unspecified
                 :inverse-video nil
-                :box t
                 ;; :inherit sol-superlight-box))))
-                :inherit sol-light-foreground))))
+                :inherit (sol-light-foreground)))))
   (mode-line-active
    ((default . (:box unspecified
                 :inherit sol-superlight-box))))
