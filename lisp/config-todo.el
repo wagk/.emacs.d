@@ -839,4 +839,10 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-done-file)) "\\'")
                . config-todo-mode))
 
+(with-eval-after-load 'config-evil-helpers
+  (--evil-define-splits "todo"
+                        #'(lambda () (interactive)
+                            (find-file (expand-file-name config-todo-file))))
+  (evil-ex-define-cmd "ntodo" #'config-todo-add-todo))
+
 (provide 'config-todo)
