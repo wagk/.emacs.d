@@ -486,11 +486,20 @@ inserts a newline at the marker's position."
     (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
 (ert-deftest config-todo-add-subnumber-appends-sublevel ()
+  "Add subnumber to an item that has a preceding sibling in the group."
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2 task")
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B")
+    (goto-char (point-max))
+    (config-todo-add-subnumber)
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 1.1 B" (buffer-string)))))
+
+(ert-deftest config-todo-add-subnumber-no-op-when-first-in-group ()
+  "Add subnumber is a no-op on the first item in a group (no valid parent)."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 1. task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
-    (should (equal "TODO 2026-03-06 1.2.1 task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
 (ert-deftest config-todo-add-subnumber-with-prefix ()
   (with-temp-buffer
@@ -507,11 +516,12 @@ inserts a newline at the marker's position."
     (should (equal "TODO 2026-03-06 task" (buffer-string)))))
 
 (ert-deftest config-todo-remove-subnumber-pops-sublevel ()
+  "Popping a level on a solo item reduces to depth 1 (groups always start from 1.)."
   (with-temp-buffer
     (insert "TODO 2026-03-06 1.2.1 task")
     (goto-char (point-min))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
 (ert-deftest config-todo-remove-subnumber-no-op-without-number ()
   (with-temp-buffer
@@ -528,76 +538,67 @@ inserts a newline at the marker's position."
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
-(ert-deftest config-todo-remove-subnumber-increments-from-above-deep ()
-  "Popping a level uses the line above's element at that depth + 1."
+(ert-deftest config-todo-remove-subnumber-in-group-deep ()
+  "Popping a level within a valid group moves the item to become a sibling."
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2.1 task A\nTODO 2026-03-06 1.2.2 task B")
+    (insert "TODO 2026-03-06 1. root\nTODO 2026-03-06 1.1 task A\nTODO 2026-03-06 1.1.1 task B")
     (goto-char (point-max))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2.1 task A\nTODO 2026-03-06 1.3 task B"
+    (should (equal "TODO 2026-03-06 1. root\nTODO 2026-03-06 1.1 task A\nTODO 2026-03-06 1.2 task B"
                    (buffer-string)))))
 
-(ert-deftest config-todo-remove-subnumber-increments-from-above-single ()
-  "Popping to depth 1 uses the line above's first element + 1."
+(ert-deftest config-todo-remove-subnumber-to-top-level-in-group ()
+  "Popping to depth 1 within a group makes the item a top-level sibling."
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.1 task A\nTODO 2026-03-06 1.2 task B")
+    (insert "TODO 2026-03-06 1. root\nTODO 2026-03-06 1.1 task A\nTODO 2026-03-06 1.2 task B")
     (goto-char (point-max))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.1 task A\nTODO 2026-03-06 2. task B"
+    (should (equal "TODO 2026-03-06 1. root\nTODO 2026-03-06 1.1 task A\nTODO 2026-03-06 2. task B"
                    (buffer-string)))))
 
-(ert-deftest config-todo-remove-subnumber-no-above-falls-back ()
-  "Without a line above, falls back to plain butlast."
+(ert-deftest config-todo-remove-subnumber-solo-reduces-to-depth-1 ()
+  "A solo item at any depth reduces toward 1. on each call; renumber collapses it."
   (with-temp-buffer
     (insert "TODO 2026-03-06 1.2.3 task")
     (goto-char (point-min))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))))
 
 (ert-deftest config-todo-ordering-full-cycle ()
-  "Full M-l / M-h cycle: none -> 1. -> 1.1 -> 1.1 -> 1. -> none."
+  "none → 1. → none cycle for a single item."
   (with-temp-buffer
     (insert "TODO 2026-03-06 task")
     (goto-char (point-min))
     (config-todo-add-subnumber)
     (should (equal "TODO 2026-03-06 1. task" (buffer-string)))
     (goto-char (point-min))
-    (config-todo-add-subnumber)
-    (should (equal "TODO 2026-03-06 1.1 task" (buffer-string)))
-    (goto-char (point-min))
-    (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1. task" (buffer-string)))
-    (goto-char (point-min))
     (config-todo-remove-subnumber)
     (should (equal "TODO 2026-03-06 task" (buffer-string)))))
 
 (ert-deftest config-todo-add-remove-roundtrip ()
+  "Add subnumber then remove returns to original ordering in a two-item group."
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1.2 task")
-    (goto-char (point-min))
+    (insert "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B")
+    (goto-char (point-max))
     (config-todo-add-subnumber)
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 1.1 B" (buffer-string)))
+    (goto-char (point-max))
     (config-todo-remove-subnumber)
-    (should (equal "TODO 2026-03-06 1.2 task" (buffer-string)))))
+    (should (equal "TODO 2026-03-06 1. A\nTODO 2026-03-06 2. B" (buffer-string)))))
 
 ;;; config-todo--assign-orderings
 
 (ert-deftest config-todo-assign-orderings-empty ()
   "No rows → empty result."
-  (should (null (config-todo--assign-orderings nil nil))))
+  (should (null (config-todo--assign-orderings nil))))
 
 (ert-deftest config-todo-assign-orderings-no-anchor ()
-  "Without anchor, numbering starts at 1 regardless of input ordering values."
+  "Numbering always starts at 1 regardless of input ordering values."
   (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 99. task A")
                       (config-todo--parse-line "TODO 2026-03-06 88. task B")))
-         (result (config-todo--assign-orderings items nil)))
+         (result (config-todo--assign-orderings items)))
     (should (equal '(1) (nth 0 result)))
     (should (equal '(2) (nth 1 result)))))
-
-(ert-deftest config-todo-assign-orderings-with-anchor ()
-  "Anchor (1) means sibling starts at 2."
-  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 99. task A")))
-         (result (config-todo--assign-orderings items '(1))))
-    (should (equal '(2) (nth 0 result)))))
 
 (ert-deftest config-todo-assign-orderings-children-reset ()
   "Going shallower by any amount uses prev prefix and increments at target depth."
@@ -606,7 +607,7 @@ inserts a newline at the marker's position."
                       (config-todo--parse-line "TODO 2026-03-06 1.1.1 C")
                       (config-todo--parse-line "TODO 2026-03-06 2. D")
                       (config-todo--parse-line "TODO 2026-03-06 2.1 E")))
-         (result (config-todo--assign-orderings items nil)))
+         (result (config-todo--assign-orderings items)))
     (should (equal '(1)     (nth 0 result)))
     (should (equal '(1 1)   (nth 1 result)))
     (should (equal '(1 1 1) (nth 2 result)))
@@ -618,33 +619,17 @@ inserts a newline at the marker's position."
   (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1. A")
                       (config-todo--parse-line "TODO 2026-03-06 task B")
                       (config-todo--parse-line "TODO 2026-03-06 2. C")))
-         (result (config-todo--assign-orderings items nil)))
+         (result (config-todo--assign-orderings items)))
     (should (equal '(1) (nth 0 result)))
     (should (null        (nth 1 result)))
     (should (equal '(2) (nth 2 result)))))
 
-(ert-deftest config-todo-assign-orderings-anchor-depth-2-same-depth-sibling ()
-  "Depth-2 anchor seeds both counters; depth-2 item becomes sibling."
-  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1.3 A")
-                      (config-todo--parse-line "TODO 2026-03-06 1.4 B")))
-         (result (config-todo--assign-orderings items '(1 2))))
-    (should (equal '(1 3) (nth 0 result)))
-    (should (equal '(1 4) (nth 1 result)))))
-
-(ert-deftest config-todo-assign-orderings-anchor-depth-2-shallower-item ()
-  "Depth-1 item following a depth-2 anchor increments depth-1 counter."
-  (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 2. A")))
-         (result (config-todo--assign-orderings items '(1 2))))
-    ;; prev=(1 2), D=1 <= 2: prefix=[], increment prev[0]=1 -> 2.
-    (should (equal '(2) (nth 0 result)))))
-
-(ert-deftest config-todo-assign-orderings-nil-prev-depth-gt-1 ()
-  "Documents accepted behavior: nil prev + depth > 1 violates the constraint.
-The deeper branch fires and returns depth-1 (1), not depth-2 (1 1).
-Callers must ensure the first item does not exceed depth 1 without an anchor."
+(ert-deftest config-todo-assign-orderings-depth-gt-1-first-item ()
+  "Documents accepted behavior: depth > 1 as the first item collapses to depth 1.
+Groups must start at depth 1; this documents the constraint, not a desired feature."
   (let* ((items (list (config-todo--parse-line "TODO 2026-03-06 1.1 A")))
-         (result (config-todo--assign-orderings items nil)))
-    ;; Precondition violation: depth-2 item with no anchor produces (1), not (1 1).
+         (result (config-todo--assign-orderings items)))
+    ;; Depth-2 item with no preceding item produces (1), not (1 1).
     (should (equal '(1) (nth 0 result)))))
 
 ;;; config-todo--renumber-region
@@ -657,14 +642,14 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     (should (equal "TODO 2026-03-06 1. task A\nTODO 2026-03-06 2. task B\n"
                    (buffer-string)))))
 
-(ert-deftest config-todo-renumber-region-with-anchor ()
-  "With anchor above the region, numbering continues from anchor."
+(ert-deftest config-todo-renumber-region-always-from-1 ()
+  "Renumbering always starts from 1, ignoring any ordering on the line above."
   (with-temp-buffer
-    (insert "TODO 2026-03-06 1. anchor\nTODO 2026-03-06 99. task A\nTODO 2026-03-06 99. task B\n")
-    ;; Renumber only lines 2 and 3 (the region after the anchor line).
+    (insert "TODO 2026-03-06 5. anchor\nTODO 2026-03-06 99. task A\nTODO 2026-03-06 99. task B\n")
+    ;; Renumber only lines 2 and 3; they start from 1 regardless of the 5. above.
     (let ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
       (config-todo--renumber-region start (point-max)))
-    (should (equal "TODO 2026-03-06 1. anchor\nTODO 2026-03-06 2. task A\nTODO 2026-03-06 3. task B\n"
+    (should (equal "TODO 2026-03-06 5. anchor\nTODO 2026-03-06 1. task A\nTODO 2026-03-06 2. task B\n"
                    (buffer-string)))))
 
 (ert-deftest config-todo-renumber-region-children-preserved ()
@@ -747,18 +732,6 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     (let ((line3 (save-excursion (goto-char (point-min)) (forward-line 2) (point))))
       (should (= (config-todo--ordering-group-end (point-min)) line3)))))
 
-;;; config-todo--renumber-region with explicit anchor
-
-(ert-deftest config-todo-renumber-region-explicit-nil-anchor ()
-  "Passing nil anchor explicitly forces numbering from 1, ignoring the line above."
-  (with-temp-buffer
-    (insert "TODO 2026-03-06 5. anchor-above\nTODO 2026-03-06 99. task A\nTODO 2026-03-06 99. task B\n")
-    (let ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point))))
-      ;; Explicit nil: do not use line 1 as anchor even though it exists.
-      (config-todo--renumber-region start (point-max) nil))
-    (should (equal "TODO 2026-03-06 5. anchor-above\nTODO 2026-03-06 1. task A\nTODO 2026-03-06 2. task B\n"
-                   (buffer-string)))))
-
 ;;; config-todo--renumber-after-deletion
 
 (ert-deftest config-todo-renumber-after-deletion-middle-child ()
@@ -811,7 +784,7 @@ Callers must ensure the first item does not exceed depth 1 without an anchor."
     (setq config-todo--prev-line-marker (copy-marker (point-min) t))
     (goto-char (point-max))
     (config-todo--prefix-date-on-newline)
-    (should (string-match-p "^TODO [0-9-]+ 1\\.3 $"
+    (should (string-match-p "^TODO [0-9-]+ 1\\.1 $"
                             (buffer-substring (line-beginning-position)
                                               (line-end-position))))))
 

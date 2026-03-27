@@ -191,7 +191,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
                " "
                (optional (group (regexp config-todo-ordering-rx)) " ") ; 5: ordering
                (optional (group (regexp config-todo-priority-rx)) " ") ; 6: priority
-               (group (one-or-more any)))                            ; 7: item
+               (group (zero-or-more any)))                           ; 7: item
            str)
       ;; Capture all groups before any call that resets match-data
       ;; (config-todo--parse-ordering uses split-string internally).
@@ -259,44 +259,30 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
 (cl-defun config-todo-add-subnumber ()
   "Append a .1 sublevel to the ordering; insert 1. if no ordering exists.
 
-When the item already has an ordering, this is a no-op if the new depth
-would exceed the preceding same-group item's depth by more than 1 (an
-invalid depth gap per `config-todo--assign-orderings').
+When the item already has an ordering, this is a no-op when there is no
+immediately preceding same-group item (the depth increase would produce an
+invalid first item), or when the current depth already exceeds its depth.
 
-When inserting an initial ordering on an unordered item, the whole merged
-group is renumbered in case the new item bridges adjacent ordered groups."
+When inserting on an unordered item, the whole merged group is renumbered."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when it
       (let ((o (config-todo-item-ordering it)))
         (if o
-            ;; Item already has ordering: check depth validity before modifying.
             (let ((prev-o
                    (when (> (line-number-at-pos) 1)
                      (save-excursion
                        (forward-line -1)
                        (let ((prev-it (config-todo--parse-line)))
-                         ;; Only use predecessor when it is in the same group
-                         ;; (same text prefix and has an ordering).
                          (when (and prev-it
                                     (config-todo-item-ordering prev-it)
                                     (equal (config-todo-item-prefix prev-it)
                                            (config-todo-item-prefix it)))
                            (config-todo-item-ordering prev-it)))))))
-              ;; No-op when current depth already exceeds preceding item's:
-              ;; appending one more level creates a gap assign-orderings
-              ;; cannot bridge.
-              (unless (and prev-o (> (length o) (length prev-o)))
+              (when (and prev-o (<= (length o) (length prev-o)))
                 (setf (config-todo-item-ordering it) (append o '(1)))
                 (config-todo--replace-line it)
-                (let* ((pos        (point))
-                       (new-o      (config-todo-item-ordering it))
-                       (next-start (save-excursion (forward-line 1) (point)))
-                       (grp-end    (config-todo--ordering-group-end pos)))
-                  (when (< next-start grp-end)
-                    (config-todo--renumber-region next-start grp-end new-o)))))
-          ;; Item has no ordering: insert 1. and renumber the combined group
-          ;; in case this joins previously separate groups above and below.
+                (config-todo--renumber-group-at-point)))
           (setf (config-todo-item-ordering it) '(1))
           (config-todo--replace-line it)
           (config-todo--renumber-group-at-point)))))
@@ -304,69 +290,34 @@ group is renumbered in case the new item bridges adjacent ordered groups."
 
 (cl-defun config-todo-remove-subnumber ()
   "Remove the last sublevel; strip ordering entirely when single-level.
-When removing a level, if the line above has an ordering whose prefix
-matches the new (shallower) ordering, the last element is set to the line
-above's element at that depth + 1, keeping sibling ordering consistent.
 
 When the ordering is stripped entirely, the original group is split in two.
-Both halves are renumbered independently (each starting from 1) since they
-are now separate groups."
+Both halves are renumbered independently (each from 1) since they are now
+separate groups."
   (interactive)
   (let ((it (config-todo--parse-line)))
     (when (and it (config-todo-item-ordering it))
       (let* ((o     (config-todo-item-ordering it))
              (new-o (when (> (length o) 1) (butlast o))))
-        (setf (config-todo-item-ordering it)
-              (when new-o
-                (let* ((depth        (length new-o))
-                       (prefix       (butlast new-o))
-                       (anchor       (when (> (line-number-at-pos) 1)
-                                       (save-excursion
-                                         (forward-line -1)
-                                         (config-todo--ordering-at-point))))
-                       ;; Only use anchor when its prefix at this depth matches.
-                       (anchor-prefix (when (and anchor (>= (length anchor) depth))
-                                        (cl-subseq anchor 0 (1- depth)))))
-                  ;; At depth-1 both anchor-prefix and prefix are nil; (equal nil nil)=t
-                  ;; is intentional: any depth-1 anchor is in the same top-level group.
-                  (if (and anchor (>= (length anchor) depth)
-                           (equal anchor-prefix prefix))
-                      ;; Delegate sibling numbering to assign-orderings.
-                      (car (config-todo--assign-orderings
-                            (list (make-config-todo-item
-                                   :kind "TODO" :date "" :item ""
-                                   :ordering (make-list depth 0)))
-                            anchor))
-                    ;; Prefix doesn't match: use plain butlast result.
-                    new-o))))
+        (setf (config-todo-item-ordering it) new-o)
         (config-todo--replace-line it)
-        (if (null (config-todo-item-ordering it))
-            ;; Ordering was stripped entirely: the original group is now split.
-            ;; Renumber both halves independently with nil anchor (from 1 each).
-            ;; Both group boundaries are found fresh after replace-line to avoid
-            ;; stale positions; group-end computed after replace-line as well.
+        (if (null new-o)
+            ;; Ordering stripped: split into two groups, renumber each from 1.
             (let ((cur-start (line-beginning-position)))
               (save-excursion
                 (forward-line -1)
                 (when (config-todo--ordering-at-point)
                   (config-todo--renumber-region
                    (config-todo--ordering-group-start (point))
-                   cur-start nil)))
+                   cur-start)))
               (save-excursion
                 (forward-line 1)
                 (when (config-todo--ordering-at-point)
                   (config-todo--renumber-region
                    (point)
-                   (config-todo--ordering-group-end (point))
-                   nil))))
-          ;; Ordering was reduced (not stripped): renumber subsequent items
-          ;; with the new shallower ordering as anchor.
-          ;; group-end must be computed after replace-line (line length changed).
-          (let* ((current-o  (config-todo-item-ordering it))
-                 (next-start (save-excursion (forward-line 1) (point)))
-                 (grp-end    (config-todo--ordering-group-end next-start)))
-            (when (< next-start grp-end)
-              (config-todo--renumber-region next-start grp-end current-o)))))))
+                   (config-todo--ordering-group-end (point))))))
+          ;; Ordering reduced: renumber the whole group.
+          (config-todo--renumber-group-at-point)))))
   (end-of-line))
 
 ;;; Commands
@@ -380,6 +331,7 @@ is an ordering number or another bare date (parser backtracking artifact)."
          (it   (config-todo--parse-line line))
          (item (and it (config-todo-item-item it))))
     (when (and item
+               (not (string-empty-p item))
                (not (string-match (rx bos (regexp config-todo-timestamp-rx) eos) item))
                (not (string-match (rx bos (regexp config-todo-ordering-rx) eos) item)))
       line)))
@@ -470,19 +422,16 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
   (let ((it (config-todo--parse-line)))
     (when it (config-todo-item-prefix it))))
 
-(cl-defun config-todo--assign-orderings (items &optional anchor)
-  "Given a list of `config-todo-item' structs and an optional ANCHOR ordering,
-return a parallel list of new ordering lists (nil for items that have no ordering).
+(cl-defun config-todo--assign-orderings (items)
+  "Given a list of `config-todo-item' structs, return a parallel list of new
+ordering lists (nil for items that have no ordering).
 
-ANCHOR is the ordering of the line immediately above the first item; it seeds
-PREV so the first ordered item becomes the natural successor of the anchor.
-
-Algorithm: carry PREV (last emitted ordering) as state.  For each item at
-depth D:
+Numbering always starts from 1.  Algorithm: carry PREV (last emitted ordering)
+as state.  For each item at depth D:
   - D <= length(prev): same or shallower -- slice prefix, increment element at D.
   - D =  length(prev)+1: one level deeper -- append 1 to prev (first child).
 Items may not grow by more than one level at a time."
-  (let ((prev anchor))
+  (let ((prev nil))
     (mapcar
      (lambda (it)
        (let ((o (config-todo-item-ordering it)))
@@ -501,18 +450,10 @@ Items may not grow by more than one level at a time."
              new))))
      items)))
 
-(cl-defun config-todo--renumber-region (start end &optional (anchor :auto))
+(cl-defun config-todo--renumber-region (start end)
   "Renumber all ordered TODO lines between START and END.
-The ordering of the line immediately above START (if any) is used as the
-anchor so that the region's first ordered item continues sequentially from
-its predecessor.
-
-ANCHOR controls the starting offset:
-- If omitted (or :auto), detect from the line above START.
-- If supplied explicitly (including nil), use that value directly.
-  Passing nil forces numbering from 1 regardless of what is above the region."
-  (let* (;; Collect (bol . item) pairs for each parseable line in region.
-         (entries
+Numbering always starts from 1, preserving depth structure."
+  (let* ((entries
           (save-excursion
             (goto-char start)
             (beginning-of-line)
@@ -523,21 +464,8 @@ ANCHOR controls the starting offset:
                     (push (cons (line-beginning-position) it) acc)))
                 (forward-line 1))
               (nreverse acc))))
-         ;; Anchor: if :auto, detect from the line above START (the default).
-         ;; Callers may pass an explicit anchor — including nil to force
-         ;; numbering from 1 regardless of what is above the region.
-         (anchor
-          (if (eq anchor :auto)
-              (when (> (save-excursion (goto-char start) (line-beginning-position))
-                       (point-min))
-                (save-excursion
-                  (goto-char start)
-                  (forward-line -1)
-                  (config-todo--ordering-at-point)))
-            anchor))
-         ;; Compute new orderings in one pure call.
          (new-orderings
-          (config-todo--assign-orderings (mapcar #'cdr entries) anchor)))
+          (config-todo--assign-orderings (mapcar #'cdr entries))))
     ;; Apply backwards so earlier buffer positions stay valid.
     (cl-mapcar (lambda (entry new-o)
                  (save-excursion
@@ -603,46 +531,18 @@ Does nothing if point is not on an ordered item."
 
 (cl-defun config-todo--renumber-after-deletion (pos)
   "Renumber the ordering group at POS after a line has been deleted.
-
-POS should be the position of the first line that follows the deleted
-line — or any position within the tail of the group that still needs
-renumbering.
-
-If POS is not on a valid ordered TODO line, do nothing.
-
-Finds the full extent of the ordering group via
-`config-todo--ordering-group-start' and `config-todo--ordering-group-end',
-then determines the anchor:
-- If POS is the first line of its group: anchor is nil (renumber from 1).
-- Otherwise: anchor is the ordering of the line immediately above POS.
-
-The anchor guard uses `line-beginning-position' rather than a bare
-comparison against POS, because POS may fall mid-way through a line.
-Only lines from POS to the end of the group are renumbered; lines
-before POS are assumed to already be correctly numbered."
+If POS is not on a valid ordered TODO line, do nothing."
   (save-excursion
     (goto-char pos)
-    (let ((it (config-todo--parse-line)))
-      (when (and it (config-todo-item-ordering it))
-        (let* ((group-start (config-todo--ordering-group-start pos))
-               (group-end   (config-todo--ordering-group-end   pos))
-               (anchor
-                (when (> (save-excursion (goto-char pos)
-                                         (line-beginning-position))
-                         group-start)
-                  (save-excursion
-                    (goto-char pos)
-                    (forward-line -1)
-                    (config-todo--ordering-at-point)))))
-          (config-todo--renumber-region pos group-end anchor))))))
+    (config-todo--renumber-group-at-point)))
 
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via
 `config-todo--prev-line-marker'). The marker must be on the immediately
 adjacent line; if it's further away a warning is shown and insertion is skipped.
-Ordering is always read from the line directly above, with the last element
-incremented to form a sibling."
+Ordering depth is taken from the line directly above; a placeholder of that
+depth is inserted, then the group is renumbered to assign the correct value."
   (when (and (bolp) (eolp) (not (use-region-p))
              config-todo--prev-line-marker)
     (let* ((m     (marker-position config-todo--prev-line-marker))
@@ -653,33 +553,22 @@ incremented to form a sibling."
             (let* ((group-prefix (save-excursion
                                    (goto-char m)
                                    (config-todo--group-prefix-at-point)))
-                   (anchor       (save-excursion
+                   (above-depth  (save-excursion
                                    (forward-line -1)
-                                   (config-todo--ordering-at-point)))
-                   ;; Placeholder has the same depth as anchor so assign-orderings
-                   ;; produces a same-depth sibling (not a forced depth-1 item).
-                   (new-ordering (when anchor
-                                   (car (config-todo--assign-orderings
-                                         (list (make-config-todo-item
-                                                :kind "TODO" :date "" :item ""
-                                                :ordering (make-list (length anchor) 0)))
-                                         anchor))))
-                   (number-part  (when new-ordering
-                                   (concat (config-todo--format-ordering new-ordering) " "))))
+                                   (let ((above-o (config-todo--ordering-at-point)))
+                                     (and above-o (length above-o)))))
+                   (number-part  (when above-depth
+                                   (concat (config-todo--format-ordering
+                                            (make-list above-depth 1))
+                                           " "))))
               (beginning-of-line)
               (insert (if group-prefix
                           (format-time-string (concat group-prefix " TODO %F " (or number-part "")))
                         (format-time-string (concat "TODO %F " (or number-part "")))))
               (end-of-line)
-              ;; Renumber items below the new line so the group stays consistent.
-              ;; Only needed when an ordering was inserted; use new-ordering as anchor
-              ;; so items before this line are not disturbed.
-              (when new-ordering
-                (let* ((pos        (point))
-                       (next-start (save-excursion (forward-line 1) (point)))
-                       (grp-end    (config-todo--ordering-group-end pos)))
-                  (when (< next-start grp-end)
-                    (config-todo--renumber-region next-start grp-end new-ordering)))))
+              (when above-depth
+                (config-todo--renumber-group-at-point))
+              (end-of-line))
           (message "config-todo: marker not adjacent (marker=%d above=%d below=%d)"
                    m above below))))))
 
