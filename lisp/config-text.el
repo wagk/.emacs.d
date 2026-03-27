@@ -251,6 +251,8 @@
    ((default . (:inherit breadcrumb-imenu-crumbs-face))))
   :config
   (breadcrumb-mode)
+  (define-advice breadcrumb--header-line (:filter-return (line) --add-spaces)
+    (concat "  " line))
   (with-eval-after-load 'so-long
     (add-hook 'so-long-mode-hook #'(lambda ()
                                      (breadcrumb-local-mode -1)))))
