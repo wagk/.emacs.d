@@ -5,7 +5,7 @@
 ;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
 ;; GROUP      - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
-;; KIND       - TODO or DONE
+;; KIND       - TODO, DONE, or NOTE
 ;; DATE       - ISO 8601 creation date (YYYY-MM-DD)
 ;; [DATE]     - ISO 8601 completion date, inserted when marking DONE
 ;; [ORDERING] - hierarchical number like 1 or 1.2 or 1.2.1 (digits separated by .)
@@ -40,6 +40,11 @@
 (defface config-todo-done-face
   '((t . (:strike-through t :inherit sol-light-foreground)))
   "Face for DONE keyword."
+  :group 'config-todo)
+
+(defface config-todo-note-face
+  '((t . (:inherit sol-foreground)))
+  "Face for NOTE keyword."
   :group 'config-todo)
 
 (defface config-todo-date-face
@@ -110,7 +115,7 @@
 
 (defconst config-todo-group-prefix-rx
   (rx line-start (group (regexp config-todo-word-rx)) " "
-      (group (or "TODO" "DONE")) word-boundary)
+      (group (or "TODO" "DONE" "NOTE")) word-boundary)
   "Regexp matching a grouping prefix before a KIND keyword.")
 
 (defconst config-todo--prefix-rx
@@ -185,7 +190,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
     (when (string-match
            (rx line-start
                (optional (group (regexp config-todo-word-rx)) " ")   ; 1: prefix
-               (group (or "TODO" "DONE")) " "                        ; 2: kind
+               (group (or "TODO" "DONE" "NOTE")) " "                 ; 2: kind
                (group (regexp config-todo-timestamp-rx))             ; 3: date
                (optional " " (group (regexp config-todo-timestamp-rx))) ; 4: done-date
                " "
