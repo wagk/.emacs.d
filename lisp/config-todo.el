@@ -775,6 +775,24 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
   (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t))
 
 (with-eval-after-load 'evil
+  (evil-define-motion config-todo-forward-section (count)
+    "Move to the line before the next separator, or end of buffer."
+    :type line
+    (dotimes (_ (or count 1))
+      (end-of-line)
+      (if (re-search-forward config-todo-separator-rx nil t)
+          (forward-line -1)
+        (goto-char (point-max)))))
+
+  (evil-define-motion config-todo-backward-section (count)
+    "Move to the line after the previous separator, or beginning of buffer."
+    :type line
+    (dotimes (_ (or count 1))
+      (beginning-of-line)
+      (if (re-search-backward config-todo-separator-rx nil t)
+          (forward-line 1)
+        (goto-char (point-min)))))
+
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states '(normal insert)
@@ -789,7 +807,9 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    ;; "C-c C-s" #'(lambda () (interactive)
    ;;               (evil-ex-sort (point-min) (point-max)))
    "M-l" #'config-todo-add-subnumber
-   "M-h" #'config-todo-remove-subnumber)
+   "M-h" #'config-todo-remove-subnumber
+   "]]" #'config-todo-forward-section
+   "[[" #'config-todo-backward-section)
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states 'insert
