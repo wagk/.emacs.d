@@ -8,6 +8,7 @@
   :demand t
   :custom
   (vertico-count 10)
+  (vertico-preselect 'first)
   :general
   (vertico-map
    "M-j" 'vertico-previous
