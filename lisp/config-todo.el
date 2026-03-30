@@ -14,6 +14,18 @@
 ;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
 ;;
 
+;; Design:
+;; we need to determine just how far do we want to do wrt to "simply
+;; run :sort". This conflicts fundamentally with ORDERING, which wants
+;; to be sort resistant (we solved this by having the ordering be a
+;; sequence of numbers that is resistent to sorting, but we still need
+;; to draw a line in the sand for this)
+
+;; Feature requests:
+;; - Separators, so we can emulate different queues (intended to be
+;;   another grouping mechanism a higher level from GROUP).
+
+
 ;; Unit tests at config-todo-tests.el
 
 (defgroup config-todo nil
