@@ -4,6 +4,9 @@
 ;;
 ;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
+;; Separator lines (ignored by parser, used to segment the file):
+;;   QUEUE-KIND ---...
+;;
 ;; GROUP      - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
 ;; KIND       - TODO, DONE, or NOTE
 ;; DATE       - ISO 8601 creation date (YYYY-MM-DD)
@@ -20,10 +23,6 @@
 ;; to be sort resistant (we solved this by having the ordering be a
 ;; sequence of numbers that is resistent to sorting, but we still need
 ;; to draw a line in the sand for this)
-
-;; Feature requests:
-;; - Separators, so we can emulate different queues (intended to be
-;;   another grouping mechanism a higher level from GROUP).
 
 
 ;; Unit tests at config-todo-tests.el
@@ -111,6 +110,11 @@
   "Face for grouping prefix."
   :group 'config-todo)
 
+(defface config-todo-separator-face
+  `((t . (:weight bold :inherit sol-strong-foreground)))
+  "Face for separator lines (QUEUE-KIND ---)."
+  :group 'config-todo)
+
 (defface config-todo-ordering-face
   `((t . (:inherit sol-strong-foreground)))
   "Face for hierarchical numbers (1.2.1.)."
@@ -141,12 +145,19 @@
 Single-level orderings require a trailing dot (1.) to disambiguate from
 plain description text.")
 
+(defconst config-todo-separator-rx
+  (rx line-start (group (one-or-more (not (any " \t\n"))) " " (>= 3 "-")) line-end)
+  "Regexp matching a separator line like \"QUEUE-KIND ---\".")
+
 (defconst config-todo-priority-rx
   (rx (one-or-more "+"))
   "Regexp matching a priority marker like + or +++.")
 
 (defconst config-todo-font-lock-keywords
-  `(;; Grouping prefix
+  `(;; Separator lines (QUEUE-KIND ---)
+    (,config-todo-separator-rx
+     (1 'config-todo-separator-face))
+    ;; Grouping prefix
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
     ;; DONE lines: entire line gets strikethrough + faded
@@ -839,8 +850,8 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    "C-c C-a" #'config-todo-archive-refile
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
-   "C-c C-s" #'(lambda () (interactive)
-                 (evil-ex-sort (point-min) (point-max)))
+   ;; "C-c C-s" #'(lambda () (interactive)
+   ;;               (evil-ex-sort (point-min) (point-max)))
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber)
   (general-define-key
