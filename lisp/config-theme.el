@@ -267,27 +267,29 @@
   "Global default for errors."
   :group 'personal)
 
-(defun --set-default-face ()
-  ;; Update standard faces
-  (custom-set-faces
-   ;; sol-foreground
-   `(default ((((background light) (type nil)) .
-               (:foreground ,sol-termcol-base00 :background ,sol-termcol-base3))
-              (((background dark) (type nil)) .
-               (:foreground ,sol-termcol-base0 :background ,sol-termcol-base03))
-              (((background light)) .
-               (:foreground ,sol-base00 :background ,sol-base3))
-              (((background dark)) .
-               (:foreground ,sol-base0 :background ,sol-base03))))))
+(defun --set-default-face (&optional frame)
+  "Set the default face colors for FRAME based on display type and background mode.
+On TTY frames, uses unspecified-fg/bg to preserve the terminal's
+native colors, avoiding 256-color approximation of hex values."
+  (let* ((frame (or frame (selected-frame)))
+         (tty (not (display-graphic-p frame)))
+         (light (eq (frame-parameter frame 'background-mode) 'light)))
+    (if tty
+        (set-face-attribute 'default frame
+          :foreground "unspecified-fg" :background "unspecified-bg")
+      (set-face-attribute 'default frame
+        :foreground (if light sol-base00 sol-base0)
+        :background (if light sol-base3 sol-base03)))))
 
 (--set-default-face)
+(add-hook 'server-after-make-frame-hook #'--set-default-face)
 
 (defun --set-background (mode)
   "Helper function to toggle between `light' and `dark'."
   (setq frame-background-mode mode)
   (dolist (frame (frame-list))
     (frame-set-background-mode frame)
-    (face-spec-recalc 'default frame)))
+    (--set-default-face frame)))
 
 (with-eval-after-load 'evil
   (evil-set-cursor-color sol-blue))

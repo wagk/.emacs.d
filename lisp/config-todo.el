@@ -105,11 +105,19 @@
 (defface config-todo-separator-face
   `((t . (:italic t
           :weight bold
+          :extend t
+          :inherit (sol-superlight-background
+                    sol-strong-foreground))))
+  "Face for the whole line part of separator lines (QUEUE-KIND)."
+  :group 'config-todo)
+
+(defface config-todo-separator-label-face
+  `((t . (:italic t
+          :weight bold
           :inherit (sol-superlight-background
                     sol-strong-foreground))))
   "Face for the label part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
-
 
 (defface config-todo-ordering-face
   `((t . (:inherit sol-strong-foreground)))
@@ -142,13 +150,15 @@ Single-level orderings require a trailing dot (1.) to disambiguate from
 plain description text.")
 
 (defconst config-todo-separator-rx
-  (rx line-start (group (>= 3 "-") " " (one-or-more (not (any " \t\n"))) " " (>= 3 "-")) line-end)
-  "Regexp matching a separator line like \"--- QUEUE-KIND ---\".")
+  (rx line-start (group (>= 3 "-") " " (group (minimal-match (one-or-more not-newline))) " " (>= 3 "-")) line-end)
+  "Regexp matching a separator line like \"--- QUEUE-KIND ---\".
+Group 1 is the entire line content; group 2 is the label.")
 
 (defconst config-todo-font-lock-keywords
   `(;; Separator lines (QUEUE-KIND ---)
     (,config-todo-separator-rx
-     (1 'config-todo-separator-face))
+     (1 'config-todo-separator-face)
+     (2 'config-todo-separator-label-face))
     ;; Grouping prefix
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
