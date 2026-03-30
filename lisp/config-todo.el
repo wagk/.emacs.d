@@ -144,9 +144,6 @@ plain description text.")
     (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
-    ;; Priority +++
-    (,(rx (group (regexp config-todo-priority-rx)))
-     (1 'config-todo-priority-face))
     ;; KIND keywords at start of line (with optional group prefix)
     (,(rx line-start (regexp config-todo--prefix-rx) (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
@@ -172,7 +169,11 @@ plain description text.")
     ;; Annotation -- text (at end of line, after content)
     (,(rx (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face)
-     (2 'config-todo-annotation-face)))
+     (2 'config-todo-annotation-face))
+    ;; Priority +++
+    ;; set to lowest because things like URI's can also contain +'s
+    (,(rx (group (regexp config-todo-priority-rx)))
+     (1 'config-todo-priority-face)))
   "Font-lock keywords for `config-todo-mode'.")
 
 ;;; Struct
@@ -848,6 +849,7 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
   (--evil-define-splits "todo"
                         #'(lambda () (interactive)
                             (find-file (expand-file-name config-todo-file))))
-  (evil-ex-define-cmd "ntodo" #'config-todo-add-todo))
+  (evil-ex-define-cmd "ntodo" #'config-todo-add-todo)
+  (evil-ex-define-cmd "ndone" #'config-todo-add-done))
 
 (provide 'config-todo)
