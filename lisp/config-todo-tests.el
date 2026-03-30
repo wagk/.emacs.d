@@ -19,24 +19,16 @@
     (should (equal "2026-03-06" (config-todo-item-date it)))
     (should-not (config-todo-item-done-date it))
     (should-not (config-todo-item-ordering it))
-    (should-not (config-todo-item-priority it))
     (should (equal "task" (config-todo-item-item it)))))
 
 (ert-deftest config-todo-parse-line-full ()
-  (let ((it (config-todo--parse-line "foo DONE 2026-01-01 2026-03-06 1.2 +++ task #tag -- note")))
+  (let ((it (config-todo--parse-line "foo DONE 2026-01-01 2026-03-06 1.2 task #tag -- note")))
     (should (equal "foo" (config-todo-item-prefix it)))
     (should (equal "DONE" (config-todo-item-kind it)))
     (should (equal "2026-01-01" (config-todo-item-date it)))
     (should (equal "2026-03-06" (config-todo-item-done-date it)))
     (should (equal '(1 2) (config-todo-item-ordering it)))
-    (should (equal "+++" (config-todo-item-priority it)))
     (should (equal "task #tag -- note" (config-todo-item-item it)))))
-
-(ert-deftest config-todo-parse-line-priority-no-ordering ()
-  (let ((it (config-todo--parse-line "TODO 2026-03-06 +++ task")))
-    (should-not (config-todo-item-ordering it))
-    (should (equal "+++" (config-todo-item-priority it)))
-    (should (equal "task" (config-todo-item-item it)))))
 
 (ert-deftest config-todo-parse-line-nil-for-dangling ()
   (should-not (config-todo--parse-line "TODO 2026-03-06"))
@@ -56,37 +48,9 @@
                   "foo TODO 2026-03-06 task"
                   "DONE 2026-01-01 2026-03-06 task"
                   "foo DONE 2026-01-01 2026-03-06 1.2 task"
-                  "TODO 2026-03-06 1. +++ task #foo -- note"
-                  "TODO 2026-03-06 +++ task"))
+                  "TODO 2026-03-06 1. task #foo -- note"))
     (should (equal line (config-todo--serialize-item (config-todo--parse-line line))))))
 
-;;; config-todo--normalize-line
-
-(ert-deftest config-todo-normalize-line-keeps-content ()
-  (should (equal "TODO 2026-03-06 task"
-                 (config-todo--normalize-line "TODO 2026-03-06 task")))
-  (should (equal "foo TODO 2026-03-06 task"
-                 (config-todo--normalize-line "foo TODO 2026-03-06 task"))))
-
-(ert-deftest config-todo-normalize-line-removes-dangling ()
-  (should-not (config-todo--normalize-line "TODO 2026-03-06"))
-  (should-not (config-todo--normalize-line "DONE 2026-03-06"))
-  (should-not (config-todo--normalize-line "DONE 2026-01-01 2026-03-06"))
-  (should-not (config-todo--normalize-line "2026-03-06")))
-
-(ert-deftest config-todo-normalize-line-removes-dangling-with-number ()
-  (should-not (config-todo--normalize-line "TODO 2026-03-06 1."))
-  (should-not (config-todo--normalize-line "TODO 2026-03-06 1.2"))
-  (should-not (config-todo--normalize-line "foo TODO 2026-03-06 1.2.1")))
-
-(ert-deftest config-todo-normalize-line-removes-dangling-with-prefix ()
-  (should-not (config-todo--normalize-line "foo TODO 2026-03-06"))
-  (should-not (config-todo--normalize-line "my-proj DONE 2026-03-06"))
-  (should-not (config-todo--normalize-line "foo DONE 2026-01-01 2026-03-06")))
-
-(ert-deftest config-todo-normalize-line-trims ()
-  (should (equal "TODO 2026-03-06 task"
-                 (config-todo--normalize-line "  TODO 2026-03-06 task  "))))
 
 ;;; config-todo--toggle-done
 

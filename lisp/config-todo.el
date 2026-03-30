@@ -2,17 +2,16 @@
 
 ;; config-todo -- line-based TODO file mode
 ;;
-;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] [PRIORITY] DESCRIPTION [#tag ...] [-- ANNOTATION]
+;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
 ;; Separator lines (ignored by parser, used to segment the file):
-;;   QUEUE-KIND ---...
+;;   --- QUEUE-KIND ---...
 ;;
 ;; GROUP      - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
 ;; KIND       - TODO, DONE, or NOTE
 ;; DATE       - ISO 8601 creation date (YYYY-MM-DD)
 ;; [DATE]     - ISO 8601 completion date, inserted when marking DONE
 ;; [ORDERING] - hierarchical number like 1 or 1.2 or 1.2.1 (digits separated by .)
-;; [PRIORITY] - one or more + characters (e.g. "+", "+++")
 ;; [#tag]     - space-delimited #tag or @tag labels
 ;; [-- ANNOTATION] - free-form trailing note after " -- ". There can be more than one
 ;;
@@ -44,7 +43,7 @@
 ;;; Faces
 
 (defface config-todo-todo-face
-  '((t . (:bold t :inherit sol-superstrong-foreground)))
+  '((t . (:inherit sol-strong-foreground)))
   "Face for TODO keyword."
   :group 'config-todo)
 
@@ -63,20 +62,13 @@
   "Face for ISO 8601 dates."
   :group 'config-todo)
 
-(defface config-todo-priority-face
-  `((t . (:foreground unspecified
-          :background ,sol-red
-          :inherit (sol-superlight-foreground))))
-  "Face for priority markers (+++)."
-  :group 'config-todo)
-
 (defface config-todo-tag-face
   `((t . (:foreground ,sol-cyan :inherit sol-light-foreground)))
   "Face for #tags."
   :group 'config-todo)
 
 (defface config-todo-annotation-marker-face
-  '((t . (:inherit sol-strong-foreground)))
+  '((t . (:inherit sol-foreground)))
   "Face for the -- marker in annotations."
   :group 'config-todo)
 
@@ -111,9 +103,13 @@
   :group 'config-todo)
 
 (defface config-todo-separator-face
-  `((t . (:weight bold :inherit sol-strong-foreground)))
-  "Face for separator lines (QUEUE-KIND ---)."
+  `((t . (:italic t
+          :weight bold
+          :inherit (sol-superlight-background
+                    sol-strong-foreground))))
+  "Face for the label part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
+
 
 (defface config-todo-ordering-face
   `((t . (:inherit sol-strong-foreground)))
@@ -146,12 +142,8 @@ Single-level orderings require a trailing dot (1.) to disambiguate from
 plain description text.")
 
 (defconst config-todo-separator-rx
-  (rx line-start (group (one-or-more (not (any " \t\n"))) " " (>= 3 "-")) line-end)
-  "Regexp matching a separator line like \"QUEUE-KIND ---\".")
-
-(defconst config-todo-priority-rx
-  (rx (one-or-more "+"))
-  "Regexp matching a priority marker like + or +++.")
+  (rx line-start (group (>= 3 "-") " " (one-or-more (not (any " \t\n"))) " " (>= 3 "-")) line-end)
+  "Regexp matching a separator line like \"--- QUEUE-KIND ---\".")
 
 (defconst config-todo-font-lock-keywords
   `(;; Separator lines (QUEUE-KIND ---)
@@ -192,18 +184,14 @@ plain description text.")
     ;; Annotation -- text (at end of line, after content)
     (,(rx (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face)
-     (2 'config-todo-annotation-face))
-    ;; Priority +++
-    ;; set to lowest because things like URI's can also contain +'s
-    (,(rx (group (regexp config-todo-priority-rx)))
-     (1 'config-todo-priority-face)))
+     (2 'config-todo-annotation-face)))
   "Font-lock keywords for `config-todo-mode'.")
 
 ;;; Struct
 
 (cl-defstruct config-todo-item
   "Maps to a single line of the TODO file"
-  prefix kind date done-date ordering priority item)
+  prefix kind date done-date ordering item)
 
 (cl-defun config-todo--parse-line (&optional line)
   "Parse LINE (or the current buffer line) into a `config-todo-item', or nil.
@@ -219,8 +207,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
                (optional " " (group (regexp config-todo-timestamp-rx))) ; 4: done-date
                " "
                (optional (group (regexp config-todo-ordering-rx)) " ") ; 5: ordering
-               (optional (group (regexp config-todo-priority-rx)) " ") ; 6: priority
-               (group (zero-or-more any)))                           ; 7: item
+               (group (zero-or-more any)))                           ; 6: item
            str)
       ;; Capture all groups before any call that resets match-data
       ;; (config-todo--parse-ordering uses split-string internally).
@@ -229,8 +216,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
             (date      (match-string 3 str))
             (done-date (match-string 4 str))
             (ordering  (match-string 5 str))
-            (priority  (match-string 6 str))
-            (item      (match-string 7 str)))
+            (item      (match-string 6 str)))
         ;; A dangling line has only an ordering as its item (no space after
         ;; the ordering meant it couldn't match group 5).
         (unless (and (null ordering)
@@ -242,7 +228,6 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
            :date      date
            :done-date done-date
            :ordering  (when ordering (config-todo--parse-ordering ordering))
-           :priority  priority
            :item      item))))))
 
 (cl-defun config-todo--serialize-item (it)
@@ -257,8 +242,6 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
    " "
    (when (config-todo-item-ordering it)
      (concat (config-todo--format-ordering (config-todo-item-ordering it)) " "))
-   (when (config-todo-item-priority it)
-     (concat (config-todo-item-priority it) " "))
    (config-todo-item-item it)))
 
 (cl-defun config-todo--replace-line (it)
@@ -351,44 +334,14 @@ separate groups."
 
 ;;; Commands
 
-
-(cl-defun config-todo--normalize-line (line)
-  "Trim LINE. Return nil if dangling (no item text).
-A line is dangling when the only remaining text after KIND and dates
-is an ordering number or another bare date (parser backtracking artifact)."
-  (let* ((line (string-trim line))
-         (it   (config-todo--parse-line line))
-         (item (and it (config-todo-item-item it))))
-    (when (and item
-               (not (string-empty-p item))
-               (not (string-match (rx bos (regexp config-todo-timestamp-rx) eos) item))
-               (not (string-match (rx bos (regexp config-todo-ordering-rx) eos) item)))
-      line)))
-
-(cl-defun config-todo--remove-dangling-lines ()
-  "Remove lines that contain only a keyword and date with no description."
-  (save-excursion
-    (goto-char (point-min))
-    (while (not (eobp))
-      (let ((line (string-trim (buffer-substring-no-properties
-                                (line-beginning-position)
-                                (line-end-position)))))
-        (if (or (string-empty-p line)
-                (not (config-todo--normalize-line line)))
-            ;; Delete the line including its newline. Do NOT call forward-line:
-            ;; after deletion the next line is already at point.
-            (delete-region (line-beginning-position)
-                           (min (1+ (line-end-position)) (point-max)))
-          (forward-line))))))
-
 (defvar-local config-todo--prev-line-marker nil
   "Marker at the BOL of the line point occupied at the end of the last command.
 
-Updated by `config-todo--remove-dangling-line-on-leave', which runs as a
-`post-command-hook' after every command.  The update happens at the end of
-that hook function, after the dangling-line check, so the marker always
-reflects where point was when the previous command finished — not where it
-is now.  This makes it valid as a source line for `config-todo--prefix-date-on-newline':
+Updated by `config-todo--update-prev-line-marker', which runs as a
+`post-command-hook' after every command.  The update happens after
+`config-todo--prefix-date-on-newline', so the marker always reflects where
+point was when the previous command finished — not where it is now.  This
+makes it valid as a source line for `config-todo--prefix-date-on-newline':
 when evil opens a new line (o or O), the marker still points to the line
 the cursor just left.
 
@@ -397,29 +350,14 @@ Uses insertion type t so that a newline inserted at the marker position
 past the insertion, keeping it on the original source line rather than on
 the newly created empty line.")
 
-(cl-defun config-todo--remove-dangling-line-on-leave ()
-  "Remove the previous line if it became dangling after point left it."
-  (let ((bol (save-excursion (beginning-of-line) (point))))
-    ;; Only act when point has moved to a different line since last command.
-    (when config-todo--prev-line-marker
-      (let ((prev (marker-position config-todo--prev-line-marker)))
-        (when (and prev (/= prev bol))
-          (save-excursion
-            (goto-char prev)
-            (let ((line (string-trim (buffer-substring-no-properties
-                                      (line-beginning-position)
-                                      (line-end-position)))))
-              (when (and (not (string-empty-p line))
-                         (not (config-todo--normalize-line line)))
-                (delete-region (line-beginning-position)
-                               (min (1+ (line-end-position)) (point-max)))))))))
-    ;; Advance the marker to the current line for the next command.
-    ;; NOTE: set-marker's third arg is a buffer, not an insertion type.
-    ;; Insertion type t is set once via copy-marker and persists on the marker object.
-    (let ((new-bol (save-excursion (beginning-of-line) (point))))
-      (if config-todo--prev-line-marker
-          (set-marker config-todo--prev-line-marker new-bol)
-        (setq config-todo--prev-line-marker (copy-marker new-bol t))))))
+(cl-defun config-todo--update-prev-line-marker ()
+  "Advance `config-todo--prev-line-marker' to the current line."
+  ;; NOTE: set-marker's third arg is a buffer, not an insertion type.
+  ;; Insertion type t is set once via copy-marker and persists on the marker object.
+  (let ((new-bol (save-excursion (beginning-of-line) (point))))
+    (if config-todo--prev-line-marker
+        (set-marker config-todo--prev-line-marker new-bol)
+      (setq config-todo--prev-line-marker (copy-marker new-bol t)))))
 
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
@@ -833,10 +771,8 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
   (hl-line-mode 1)
   (add-hook 'completion-at-point-functions #'config-todo--capf nil t)
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
-  ;; Append (:append t) so this runs after prefix-date-on-newline; otherwise
-  ;; it could delete a freshly inserted TODO line before the user types anything.
-  (add-hook 'post-command-hook #'config-todo--remove-dangling-line-on-leave t t)
-  (add-hook 'before-save-hook #'config-todo--remove-dangling-lines nil t))
+  ;; Append (:append t) so this runs after prefix-date-on-newline.
+  (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t))
 
 (with-eval-after-load 'evil
   (general-define-key
