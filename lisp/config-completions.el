@@ -147,7 +147,10 @@
                      :predicate pred)))
 
   (--evil-define-splits "mb" #'consult-bookmark)
-  (--evil-define-splits "fb" #'consult-buffer)
+  (--evil-define-splits "fb" #'(lambda () (interactive)
+                                 (if (project-current)
+                                     (consult-project-buffer)
+                                   (consult-buffer))))
 
   (with-eval-after-load 'evil-collection-consult
     (evil-collection-consult-setup)
