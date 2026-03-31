@@ -775,6 +775,31 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
                           nil nil nil nil "")))
   (config-todo-append "DONE" description prefix))
 
+;;; Line movement
+
+(defun config-todo-move-line-up ()
+  "Move the current line up one line."
+  (interactive)
+  (unless (= (line-beginning-position) (point-min))
+    ;; Save column before the swap: transpose-lines leaves point at col 0, so
+    ;; we capture the current display column and restore it after moving, so
+    ;; the cursor rides along with the line instead of snapping to the start.
+    (let ((col (current-column)))
+      (transpose-lines 1)
+      (forward-line -2)
+      (move-to-column col))))
+
+(defun config-todo-move-line-down ()
+  "Move the current line down one line."
+  (interactive)
+  (unless (= (line-end-position) (point-max))
+    ;; Same col trick as move-line-up.
+    (let ((col (current-column)))
+      (forward-line 1)
+      (transpose-lines 1)
+      (forward-line -1)
+      (move-to-column col))))
+
 ;;; Mode
 
 (define-derived-mode config-todo-mode text-mode "config-todo"
@@ -847,6 +872,8 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    ;;               (evil-ex-sort (point-min) (point-max)))
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber
+   "M-j" #'config-todo-move-line-down
+   "M-k" #'config-todo-move-line-up
    "]]" #'config-todo-forward-section
    "[[" #'config-todo-backward-section)
   (general-define-key
@@ -854,7 +881,9 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
    :states 'insert
    "C-c C-g" #'config-todo-toggle-group
    "M-l" #'config-todo-add-subnumber
-   "M-h" #'config-todo-remove-subnumber))
+   "M-h" #'config-todo-remove-subnumber
+   "M-j" #'config-todo-move-line-down
+   "M-k" #'config-todo-move-line-up))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
