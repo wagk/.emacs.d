@@ -105,17 +105,19 @@
 (defface config-todo-separator-face
   `((t . (:italic t
           :weight bold
+          :underline t
           :extend t
           :inherit (sol-superlight-background
-                    sol-strong-foreground))))
+                    sol-foreground))))
   "Face for the whole line part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
 
 (defface config-todo-separator-label-face
   `((t . (:italic t
           :weight bold
+          :foreground ,sol-blue
           :inherit (sol-superlight-background
-                    sol-strong-foreground))))
+                    sol-foreground))))
   "Face for the label part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
 
@@ -150,14 +152,14 @@ Single-level orderings require a trailing dot (1.) to disambiguate from
 plain description text.")
 
 (defconst config-todo-separator-rx
-  (rx line-start (group (>= 3 "-") " " (group (minimal-match (one-or-more not-newline))) " " (>= 3 "-")) line-end)
+  (rx line-start (group (>= 3 "-") " " (group (minimal-match (one-or-more not-newline))) " " (>= 3 "-")) (? "\n"))
   "Regexp matching a separator line like \"--- QUEUE-KIND ---\".
 Group 1 is the entire line content; group 2 is the label.")
 
 (defconst config-todo-font-lock-keywords
   `(;; Separator lines (QUEUE-KIND ---)
     (,config-todo-separator-rx
-     (1 'config-todo-separator-face)
+     (0 'config-todo-separator-face)
      (2 'config-todo-separator-label-face))
     ;; Grouping prefix
     (,config-todo-group-prefix-rx
@@ -778,6 +780,8 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
 (define-derived-mode config-todo-mode text-mode "config-todo"
   "Line-based TODO text file mode."
   (setq font-lock-defaults '(config-todo-font-lock-keywords))
+  (setq-local paragraph-separate (concat "[ \t\f]*$\\|" config-todo-separator-rx))
+  (setq-local paragraph-start    (concat "\f\\|[ \t]*$\\|" config-todo-separator-rx))
   (hl-line-mode 1)
   (add-hook 'completion-at-point-functions #'config-todo--capf nil t)
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
@@ -802,6 +806,31 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
       (if (re-search-backward config-todo-separator-rx nil t)
           (forward-line 1)
         (goto-char (point-min)))))
+
+  (evil-define-text-object config-todo-around-section (count &optional beg end type)
+    "Select from the top separator (inclusive) to just before the bottom separator."
+    :type line
+    (let* ((rx config-todo-separator-rx)
+           (start (save-excursion
+                    (beginning-of-line)
+                    (if (looking-at rx)
+                        (line-beginning-position)
+                      (if (re-search-backward rx nil t)
+                          (line-beginning-position)
+                        (point-min)))))
+           (end-pos (save-excursion
+                      (end-of-line)
+                      (if (re-search-forward rx nil t)
+                          (progn (goto-char (match-beginning 0))
+                                 (forward-line -1)
+                                 (line-end-position))
+                        (point-max)))))
+      (evil-range start end-pos 'line)))
+
+  (general-define-key
+   :keymaps 'config-todo-mode-map
+   :states '(visual operator)
+   "ap" #'config-todo-around-section)
 
   (general-define-key
    :keymaps 'config-todo-mode-map
