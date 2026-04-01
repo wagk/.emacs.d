@@ -2,7 +2,7 @@
 
 ;; Stub solarized color variables used by config-todo face definitions,
 ;; so tests can run in batch mode without loading the full theme.
-(dolist (var '(sol-red sol-cyan sol-yellow))
+(dolist (var '(sol-red sol-cyan sol-yellow sol-blue))
   (unless (boundp var) (set var "#000000")))
 
 (require 'cl-lib)
@@ -776,5 +776,143 @@ Groups must start at depth 1; this documents the constraint, not a desired featu
 
 (ert-deftest config-todo-group-prefix-rx-no-prefix ()
   (should-not (string-match config-todo-group-prefix-rx "TODO rest")))
+
+;;; config-todo--collect-separators
+
+(ert-deftest config-todo-collect-separators-basic ()
+  "Collect separator labels in file order."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\n--- ADMIN ---\nTODO 2026-03-06 b\n")
+    (should (equal '("QUEUED" "ADMIN") (config-todo--collect-separators)))))
+
+(ert-deftest config-todo-collect-separators-empty ()
+  "No separators yields nil."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task\n")
+    (should-not (config-todo--collect-separators))))
+
+(ert-deftest config-todo-collect-separators-long-dashes ()
+  "Separators with extended trailing dashes are recognized."
+  (with-temp-buffer
+    (insert "--- FOO --------------------------------------------------------\n")
+    (should (equal '("FOO") (config-todo--collect-separators)))))
+
+;;; config-todo--format-separator
+
+(ert-deftest config-todo-format-separator-structure ()
+  "Formatted separator starts with --- LABEL and ends with dashes."
+  (let ((sep (config-todo--format-separator "TEST")))
+    (should (string-match-p "^--- TEST -\\{3,\\}$" sep))))
+
+(ert-deftest config-todo-format-separator-roundtrip ()
+  "A formatted separator is recognized by the separator regexp."
+  (let ((sep (config-todo--format-separator "NEW SECTION")))
+    (should (string-match-p config-todo-separator-rx sep))))
+
+;;; config-todo--separator-insert-pos
+
+(ert-deftest config-todo-separator-insert-pos-middle ()
+  "Insert position for a middle section is at the start of the next separator."
+  (with-temp-buffer
+    (insert "--- FIRST ---\nTODO 2026-03-06 a\n--- SECOND ---\nTODO 2026-03-06 b\n")
+    (let ((pos (config-todo--separator-insert-pos "FIRST"))
+          (second-start (save-excursion
+                          (goto-char (point-min))
+                          (forward-line 2)
+                          (point))))
+      (should (= pos second-start)))))
+
+(ert-deftest config-todo-separator-insert-pos-last ()
+  "Insert position for the last section is point-max."
+  (with-temp-buffer
+    (insert "--- FIRST ---\nTODO 2026-03-06 a\n--- LAST ---\nTODO 2026-03-06 b\n")
+    (should (= (config-todo--separator-insert-pos "LAST") (point-max)))))
+
+(ert-deftest config-todo-separator-insert-pos-not-found ()
+  "Returns nil for a non-existent separator."
+  (with-temp-buffer
+    (insert "--- FIRST ---\nTODO 2026-03-06 a\n")
+    (should-not (config-todo--separator-insert-pos "NOPE"))))
+
+;;; config-todo-add-todo (separator-aware)
+
+(ert-deftest config-todo-add-todo-inserts-under-separator ()
+  "New TODO is inserted at the end of the named section."
+  (let* ((todo-file (make-temp-file "config-todo-"))
+         (config-todo-file todo-file))
+    (unwind-protect
+        (progn
+          (with-current-buffer (find-file-noselect todo-file)
+            (erase-buffer)
+            (insert "--- QUEUED ---\nTODO 2026-03-06 existing\n--- OTHER ---\nTODO 2026-03-06 other\n")
+            (save-buffer))
+          (config-todo-add-todo "new task" "" "QUEUED")
+          (with-current-buffer (find-file-noselect todo-file)
+            (revert-buffer t t)
+            (should (string-match-p
+                     "existing\nTODO [0-9-]+ new task\n--- OTHER"
+                     (buffer-string)))))
+      (let ((buf (find-buffer-visiting todo-file)))
+        (when buf (kill-buffer buf)))
+      (delete-file todo-file))))
+
+(ert-deftest config-todo-add-todo-inserts-under-last-separator ()
+  "New TODO appended at end when targeting the last section."
+  (let* ((todo-file (make-temp-file "config-todo-"))
+         (config-todo-file todo-file))
+    (unwind-protect
+        (progn
+          (with-current-buffer (find-file-noselect todo-file)
+            (erase-buffer)
+            (insert "--- QUEUED ---\nTODO 2026-03-06 first\n--- LAST ---\nTODO 2026-03-06 existing\n")
+            (save-buffer))
+          (config-todo-add-todo "new task" "" "LAST")
+          (with-current-buffer (find-file-noselect todo-file)
+            (revert-buffer t t)
+            (should (string-match-p
+                     "existing\nTODO [0-9-]+ new task\n"
+                     (buffer-string)))))
+      (let ((buf (find-buffer-visiting todo-file)))
+        (when buf (kill-buffer buf)))
+      (delete-file todo-file))))
+
+(ert-deftest config-todo-add-todo-creates-new-separator ()
+  "A non-existent separator is created at the end of the file."
+  (let* ((todo-file (make-temp-file "config-todo-"))
+         (config-todo-file todo-file))
+    (unwind-protect
+        (progn
+          (with-current-buffer (find-file-noselect todo-file)
+            (erase-buffer)
+            (insert "--- QUEUED ---\nTODO 2026-03-06 existing\n")
+            (save-buffer))
+          (config-todo-add-todo "new task" "" "BRAND NEW")
+          (with-current-buffer (find-file-noselect todo-file)
+            (revert-buffer t t)
+            (let ((content (buffer-string)))
+              (should (string-match-p "--- BRAND NEW -\\{3,\\}" content))
+              (should (string-match-p "BRAND NEW.*\nTODO [0-9-]+ new task" content)))))
+      (let ((buf (find-buffer-visiting todo-file)))
+        (when buf (kill-buffer buf)))
+      (delete-file todo-file))))
+
+(ert-deftest config-todo-add-todo-with-prefix-under-separator ()
+  "Group prefix is preserved when inserting under a separator."
+  (let* ((todo-file (make-temp-file "config-todo-"))
+         (config-todo-file todo-file))
+    (unwind-protect
+        (progn
+          (with-current-buffer (find-file-noselect todo-file)
+            (erase-buffer)
+            (insert "--- TICKETS ---\nfoo TODO 2026-03-06 existing\n")
+            (save-buffer))
+          (config-todo-add-todo "new task" "bar" "TICKETS")
+          (with-current-buffer (find-file-noselect todo-file)
+            (revert-buffer t t)
+            (should (string-match-p "bar TODO [0-9-]+ new task"
+                                    (buffer-string)))))
+      (let ((buf (find-buffer-visiting todo-file)))
+        (when buf (kill-buffer buf)))
+      (delete-file todo-file))))
 
 (provide 'config-todo-tests)

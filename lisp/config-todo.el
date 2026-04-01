@@ -93,7 +93,8 @@
   :group 'config-todo)
 
 (defface config-todo-link-face
-  `((t . (:inherit link)))
+  `((t . (:weight semi-light
+          :inherit link)))
   "Face for URLs."
   :group 'config-todo)
 
@@ -105,7 +106,6 @@
 (defface config-todo-separator-face
   `((t . (:italic t
           :weight bold
-          :underline t
           :extend t
           :inherit (sol-superlight-background
                     sol-foreground))))
@@ -575,6 +575,34 @@ When KIND is non-nil, only collect prefixes from lines with that kind."
         (forward-line)))
     prefixes))
 
+(cl-defun config-todo--collect-separators ()
+  "Return a list of separator labels from the buffer, in file order."
+  (let (labels)
+    (save-excursion
+      (goto-char (point-min))
+      (while (re-search-forward config-todo-separator-rx nil t)
+        (push (match-string-no-properties 2) labels)))
+    (nreverse labels)))
+
+(cl-defun config-todo--format-separator (label)
+  "Format a separator line for LABEL, matching existing separator style."
+  (let* ((prefix (concat "--- " label " "))
+         (width (max (or fill-column 90) (+ (length prefix) 3)))
+         (dashes (make-string (- width (length prefix)) ?-)))
+    (concat prefix dashes)))
+
+(cl-defun config-todo--separator-insert-pos (label)
+  "Return buffer position where a new item should be inserted under LABEL.
+This is just before the next separator line, or `point-max' for the last section."
+  (save-excursion
+    (goto-char (point-min))
+    (let ((rx (concat "^-\\{3,\\} " (regexp-quote label) " -\\{3,\\}")))
+      (when (re-search-forward rx nil t)
+        (forward-line 1)
+        (if (re-search-forward config-todo-separator-rx nil t)
+            (match-beginning 0)
+          (point-max))))))
+
 (cl-defun config-todo--capf ()
   "Completion-at-point function for #tags and @tags."
   (save-excursion
@@ -757,14 +785,39 @@ Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none).
       (insert line "\n")
       (save-buffer))))
 
-(cl-defun config-todo-add-todo (description prefix)
+(cl-defun config-todo-add-todo (description prefix separator)
+  "Add a new TODO under SEPARATOR in `config-todo-file'.
+Creates SEPARATOR if it does not exist yet."
   (interactive
-   (list (read-string "TODO: ")
-         (completing-read "Group prefix (empty for none): "
-                          (with-current-buffer (find-file-noselect config-todo-file)
-                            (config-todo--collect-prefixes "TODO"))
-                          nil nil nil nil "")))
-  (config-todo-append "TODO" description prefix))
+   (let* ((desc (read-string "TODO: "))
+          (buf (find-file-noselect config-todo-file))
+          (pfx (completing-read "Group prefix (empty for none): "
+                                (with-current-buffer buf
+                                  (config-todo--collect-prefixes "TODO"))
+                                nil nil nil nil ""))
+          (separators (with-current-buffer buf
+                        (config-todo--collect-separators)))
+          (choice (completing-read "Separator: " separators)))
+     (list desc pfx choice)))
+  (let* ((today (format-time-string "%F"))
+         (line (config-todo--serialize-item
+                (make-config-todo-item
+                 :prefix (unless (string-empty-p prefix) prefix)
+                 :kind "TODO"
+                 :date today
+                 :item description))))
+    (with-current-buffer (find-file-noselect config-todo-file)
+      (let ((pos (config-todo--separator-insert-pos separator)))
+        (if pos
+            (progn
+              (goto-char pos)
+              (unless (bolp) (insert "\n"))
+              (insert line "\n"))
+          (goto-char (point-max))
+          (unless (bolp) (insert "\n"))
+          (insert (config-todo--format-separator separator) "\n"
+                  line "\n")))
+      (save-buffer))))
 
 (cl-defun config-todo-add-done (description prefix)
   (interactive
