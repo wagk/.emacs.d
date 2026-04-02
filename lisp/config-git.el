@@ -13,7 +13,9 @@
   (eshell-mode-hook . with-editor-export-editor)
   :config
   (with-eval-after-load 'evil-collection-with-editor
-    (evil-collection-with-editor-setup)))
+    (evil-collection-with-editor-setup))
+  (add-to-list 'with-editor-server-window-alist
+               '("\\.jjdescription\\'" . switch-to-buffer)))
 
   ;; (with-editor-post-finish-hook . delete-window))
 
@@ -656,9 +658,6 @@ assume # starts a comment."
   "When editing `.jjdescription' files, do the following:"
   (when (string-equal (file-name-extension (buffer-file-name))
                       "jjdescription")
-
-    (switch-to-buffer (current-buffer) t)
-
     (general-define-key
      :keymaps 'local
      :states 'normal
