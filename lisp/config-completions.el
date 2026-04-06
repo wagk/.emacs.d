@@ -203,9 +203,9 @@
   (--evil-define-splits "fsf" "ffs")
 
   (when (executable-find "rg")
-    (--evil-define-splits "fa" #'consult-ripgrep)
-    (--evil-define-splits "fs" #'(lambda () (interactive)
-                                   (consult-ripgrep nil (thing-at-point 'symbol)))))
+    (--evil-define-splits "fa" #'consult-ripgrep))
+    ;; (--evil-define-splits "fs" #'(lambda () (interactive)
+    ;;                                (consult-ripgrep nil (thing-at-point 'symbol)))))
 
   (unless (executable-find "rg")
     (--evil-define-splits "ff" 'consult-line)
@@ -335,7 +335,7 @@
 (use-package flash
   :ensure (:host github :repo "Prgebish/flash" :branch "main")
   :demand t
-  :after (evil config-theme)
+  :after (config-evil-helpers config-theme)
   :init
   (evil-ex-define-cmd "f" #'flash-jump)
   (defun --flash-goto-definition ()
@@ -346,6 +346,7 @@
       (if-let ((sym (thing-at-point 'symbol t)))
           (xref-find-definitions sym)
         (user-error "No symbol at flash target"))))
+  (--evil-define-splits "fs" #'--flash-goto-definition)
   :general
   (:states 'normal
    "g h" #'flash-treesitter) ;; see how this fits
@@ -358,7 +359,6 @@
   ;; Defines "g s"
   (flash-evil-setup t)
   (flash-isearch-mode)
-
   :custom-face
   (flash-match
    ((default . (:inherit match))))
