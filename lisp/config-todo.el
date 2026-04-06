@@ -104,18 +104,18 @@
   :group 'config-todo)
 
 (defface config-todo-separator-face
-  `((t . (:italic t
-          :weight bold
-          :extend t
-          :inherit (sol-superlight-background
-                    sol-foreground))))
+  `((default . (:italic t
+                :weight bold
+                :extend t
+                :inherit sol-foreground))
+    (((type nil)) . (:inherit (sol-superlight-background sol-foreground)))
+    (((supports (:underline))) . (:underline t)))
   "Face for the whole line part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
 
 (defface config-todo-separator-label-face
   `((t . (:italic t
           :weight bold
-          :foreground ,sol-blue
           :inherit (sol-superlight-background
                     sol-foreground))))
   "Face for the label part of separator lines (QUEUE-KIND)."
@@ -160,7 +160,7 @@ Group 1 is the entire line content; group 2 is the label.")
   `(;; Separator lines (QUEUE-KIND ---)
     (,config-todo-separator-rx
      (0 'config-todo-separator-face)
-     (2 'config-todo-separator-label-face))
+     (2 'config-todo-separator-label-face t))
     ;; Grouping prefix
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
