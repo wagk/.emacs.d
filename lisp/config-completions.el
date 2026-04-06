@@ -338,6 +338,14 @@
   :after (evil config-theme)
   :init
   (evil-ex-define-cmd "f" #'flash-jump)
+  (defun --flash-goto-definition ()
+    "Use flash to select a symbol, then jump to its definition."
+    (interactive)
+    (require 'flash)
+    (when (flash-jump)
+      (if-let ((sym (thing-at-point 'symbol t)))
+          (xref-find-definitions sym)
+        (user-error "No symbol at flash target"))))
   :general
   (:states 'normal
    "g h" #'flash-treesitter) ;; see how this fits
@@ -347,8 +355,10 @@
   (flash-backdrop nil)
   (flash-multi-window t)
   :config
+  ;; Defines "g s"
   (flash-evil-setup t)
   (flash-isearch-mode)
+
   :custom-face
   (flash-match
    ((default . (:inherit match))))
