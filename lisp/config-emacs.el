@@ -47,6 +47,7 @@
   (use-dialog-box nil)
   ;; (fill-column 80)
   (frame-resize-pixelwise t)
+  (frame-inhibit-implied-resize t)
   (inhibit-compacting-font-caches t)
   ;; make things more vim-like
   (scroll-step 1)
