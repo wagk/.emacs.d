@@ -327,7 +327,7 @@
         ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
 
 (use-package link-hint
-  :after (general avy)
+  :after (avy evil)
   :commands (link-hint-open-link
              link-hint-open-link-at-point
              link-hint-copy-link
@@ -345,6 +345,9 @@
     (evil-ex-define-cmd "fx"  'link-hint-open-link)
     (evil-ex-define-cmd "fy"  'link-hint-copy-link))
   :general
+  (:states 'normal
+    "g x" #'link-hint-open-link-at-point
+    "g X" #'link-hint-copy-link-at-point)
   (:keymaps 'help-mode-map
    :states '(motion normal)
    "f" 'link-hint-open-link
