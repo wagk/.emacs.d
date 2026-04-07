@@ -112,25 +112,42 @@ ANNOTATIONS must be sorted by line number (ascending)."
   "Remove all jj blame overlays from the current buffer."
   (remove-overlays (point-min) (point-max) 'config-jj-blame t))
 
+(cl-defun config-jj-blame-enable ()
+  "Activate jj blame overlays in the current buffer."
+  (interactive)
+  (let ((file (or buffer-file-name
+                  (user-error "Buffer is not visiting a file"))))
+    (unless (locate-dominating-file file ".jj")
+      (user-error "Not in a jj repository"))
+    (config-jj-blame--add-overlays (config-jj-blame--get-annotations file))
+    (read-only-mode 1)))
+
+(cl-defun config-jj-blame-disable ()
+  "Deactivate jj blame overlays in the current buffer."
+  (config-jj-blame--remove-overlays)
+  (read-only-mode -1))
+
+(defvar-local config-jj-blame-keymap (make-sparse-keymap)
+  "Keymap active while `config-jj-blame-mode' is on.")
+
 (define-minor-mode config-jj-blame-mode
   "Toggle jj file annotate overlays in the current buffer."
   :lighter " jj-blame"
+  :keymap config-jj-blame-keymap
   (if config-jj-blame-mode
       (condition-case err
-          (let ((file (or buffer-file-name
-                          (user-error "Buffer is not visiting a file"))))
-            (unless (locate-dominating-file file ".jj")
-              (user-error "Not in a jj repository"))
-            (config-jj-blame--add-overlays (config-jj-blame--get-annotations file))
-            (read-only-mode 1))
+          (config-jj-blame-enable)
         (error
          (setq config-jj-blame-mode nil)
          (message "%s" (error-message-string err))))
-    (config-jj-blame--remove-overlays)
-    (read-only-mode -1)))
+    (config-jj-blame-disable)))
 
 (with-eval-after-load 'evil
   ;; (evil-ex-define-cmd "gb" #'config-jj-blame-mode)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-blame-keymap
+    "q" #'config-jj-blame-mode)
   (evil-ex-define-cmd "bl" #'config-jj-blame-mode))
 
 (provide 'config-jj-blame-mode)
