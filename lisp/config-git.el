@@ -596,6 +596,7 @@ assume # starts a comment."
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
 (use-package majutsu
+  :disabled t
   ;; majutsu is pretty much a ripoff of magit, so much so that it
   ;; currently still uses magit faces
   :after (magit config-evil-helpers)
