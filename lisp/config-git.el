@@ -91,7 +91,7 @@
   (evil-ex-define-cmd "ggg"     'magit-file-dispatch)
   (evil-ex-define-cmd "gf"      'magit-file-dispatch)
 
-  (evil-ex-define-cmd "gB"      'magit-branch)
+  ;; (evil-ex-define-cmd "gB"      'magit-branch)
   (evil-ex-define-cmd "gd[iff]" 'magit-diff)
   ;; (evil-ex-define-cmd "gb"      'magit-blame-addition)
   ;; (evil-ex-define-cmd "blame"   'magit-blame-addition)
@@ -613,11 +613,11 @@ assume # starts a comment."
                 :background unspecified
                 :inherit sol-superlight-background))))
   :init
-  (evil-ex-define-cmd "jj" #'majutsu)
-  (evil-ex-define-cmd "bl[ame]" #'(lambda ()
-                                    (interactive)
-                                    (require 'magit)
-                                    (majutsu-annotate-addition))))
+  (evil-ex-define-cmd "jj" #'majutsu))
+  ;; (evil-ex-define-cmd "bl[ame]" #'(lambda ()
+  ;;                                   (interactive)
+  ;;                                   (require 'magit)
+  ;;                                   (majutsu-annotate-addition))))
 
 ;; (use-package jj-mode
 ;;   :after evil
@@ -741,7 +741,8 @@ workgin copy and update the JJ op log after files have been modified:
 
 (when (executable-find "jj")
 ;; Detect JJ repo and snapshot on every save
-  (add-hook 'after-save-hook 'jj-undirty))
+  (add-hook 'after-save-hook 'jj-undirty)
+  (require 'config-jj-blame-mode))
 ;; (remove-hook 'after-save-hook 'jj-undirty)
 
 (with-eval-after-load 'project
