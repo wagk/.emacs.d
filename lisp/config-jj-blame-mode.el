@@ -20,7 +20,7 @@
 
 (defface config-jj-blame-separator
   `((default . (:foreground unspecified
-                :inherit sol-foreground)))
+                :inherit sol-light-foreground)))
   "Face for the separator between annotation and code."
   :group 'personal)
 
