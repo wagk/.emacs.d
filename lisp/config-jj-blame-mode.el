@@ -24,6 +24,27 @@
   "Face for the separator between annotation and code."
   :group 'personal)
 
+(defcustom config-jj-blame-timestamp-gradient nil
+  "When non-nil, colorize timestamps with a recency gradient."
+  :type 'boolean
+  :group 'personal)
+
+(defcustom config-jj-blame-gradient-recent-color "#859900"
+  "Foreground color for recent timestamps (default: solarized green)."
+  :type 'color
+  :group 'personal)
+
+(defcustom config-jj-blame-gradient-old-color "#dc322f"
+  "Foreground color for old timestamps (default: solarized red)."
+  :type 'color
+  :group 'personal)
+
+(defcustom config-jj-blame-gradient-range-days (* 30 6)
+  "Age in days at which timestamps are fully the old color.
+Timestamps newer than this are interpolated; older ones are clamped."
+  :type 'integer
+  :group 'personal)
+
 (defconst config-jj-blame--template
   (concat "commit.change_id().short(8)"
           " ++ \" \" ++ "
@@ -79,6 +100,26 @@ Each entry is a plist; see `config-jj-blame--parse-line'."
             (forward-line 1))
           (nreverse result))))))
 
+(cl-defun config-jj-blame--date-recency-ratio (date-string)
+  "Return a ratio in [0.0, 1.0] for how recent DATE-STRING is.
+0.0 means >= `config-jj-blame-gradient-range-days' old; 1.0 means now."
+  (let* ((time (date-to-time date-string))
+         (age-seconds (float-time (time-subtract nil time)))
+         (range-seconds (* config-jj-blame-gradient-range-days 86400.0))
+         (ratio (- 1.0 (/ age-seconds range-seconds))))
+    (max 0.0 (min 1.0 ratio))))
+
+(cl-defun config-jj-blame--interpolate-color (ratio)
+  "Interpolate between old and recent gradient colors by RATIO.
+RATIO 0.0 = old color, 1.0 = recent color."
+  (let ((c0 (color-values config-jj-blame-gradient-old-color))
+        (c1 (color-values config-jj-blame-gradient-recent-color)))
+    (cl-flet ((lerp (a b) (min 255 (max 0 (ash (+ a (round (* ratio (- b a)))) -8)))))
+      (format "#%02x%02x%02x"
+              (lerp (nth 0 c0) (nth 0 c1))
+              (lerp (nth 1 c0) (nth 1 c1))
+              (lerp (nth 2 c0) (nth 2 c1))))))
+
 (cl-defun config-jj-blame--add-overlays (annotations)
   "Create before-string overlays from ANNOTATIONS alist.
 ANNOTATIONS must be sorted by line number (ascending)."
@@ -103,7 +144,10 @@ ANNOTATIONS must be sorted by line number (ascending)."
                                (propertize author
                                            'face 'config-jj-blame-author)
                                (propertize (concat " " date " ")
-                                           'face 'config-jj-blame-annotation)
+                                           'face (if config-jj-blame-timestamp-gradient
+                                                     `(:foreground ,(config-jj-blame--interpolate-color
+                                                                     (config-jj-blame--date-recency-ratio date)))
+                                                   'config-jj-blame-annotation))
                                (propertize "| "
                                            'face 'config-jj-blame-separator))))
               (add-face-text-property 0 (length str) 'default t str)
