@@ -902,11 +902,20 @@
   (evil-ex-define-cmd "cc"       #'claude-code-send-command-with-context)
   (evil-ex-define-cmd "cce"      #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "ccl"      #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
-  ;; (evil-ex-define-cmd "ccr"   #'claude-code-send-region)
   (evil-ex-define-cmd "ccr"      #'(lambda () (interactive)
-                                     (if (use-region-p)
-                                         (claude-code-send-region '(4))
-                                       (message "Region not selected"))))
+                                     (let* ((has-region (use-region-p))
+                                            (beg (if has-region (region-beginning) (line-beginning-position)))
+                                            (end (if has-region (region-end) (line-end-position)))
+                                            (file (buffer-file-name))
+                                            (prompt (read-string "Instructions for Claude: "))
+                                            (ref (if file
+                                                     (format "@%s:%d-%d"
+                                                             file
+                                                             (line-number-at-pos beg)
+                                                             (line-number-at-pos end))
+                                                   (buffer-substring-no-properties beg end)))
+                                            (text (format "%s\n\n%s" prompt ref)))
+                                       (claude-code--do-send-command text))))
   (evil-ex-define-cmd "ce"       #'claude-code-send-escape)
   (evil-ex-define-cmd "cl[aude]" #'claude-code-transient)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
@@ -932,7 +941,6 @@ with the project. Switch to it otherwise."
       (if buffers
           (claude-code-switch-to-buffer)
         (claude-code)))))
-
 
 (use-package monet
   :ensure (:host github :repo "stevemolitor/monet" :branch "main")
