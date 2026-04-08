@@ -94,19 +94,20 @@ ANNOTATIONS must be sorted by line number (ascending)."
           (forward-line (- line-num current-line))
           (setq current-line line-num)
           (let ((ov (make-overlay (line-beginning-position)
-                                  (line-end-position))))
+                                  (line-beginning-position))))
             (overlay-put ov 'config-jj-blame t)
-            (overlay-put ov 'before-string
-                         (concat (propertize (substring change-id 0 prefix-len)
-                                             'face 'config-jj-blame-change-id)
-                                 (propertize (concat (substring change-id prefix-len) " ")
-                                             'face 'config-jj-blame-annotation)
-                                 (propertize author
-                                             'face 'config-jj-blame-author)
-                                 (propertize (concat " " date " ")
-                                             'face 'config-jj-blame-annotation)
-                                 (propertize "| "
-                                             'face 'config-jj-blame-separator)))))))))
+            (let ((str (concat (propertize (substring change-id 0 prefix-len)
+                                           'face 'config-jj-blame-change-id)
+                               (propertize (concat (substring change-id prefix-len) " ")
+                                           'face 'config-jj-blame-annotation)
+                               (propertize author
+                                           'face 'config-jj-blame-author)
+                               (propertize (concat " " date " ")
+                                           'face 'config-jj-blame-annotation)
+                               (propertize "| "
+                                           'face 'config-jj-blame-separator))))
+              (add-face-text-property 0 (length str) 'default t str)
+              (overlay-put ov 'before-string str))))))))
 
 (cl-defun config-jj-blame--remove-overlays ()
   "Remove all jj blame overlays from the current buffer."
