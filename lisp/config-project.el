@@ -316,6 +316,8 @@ slowly over TRAMP."
   (--evil-define-splits "pp" #'projectile-switch-project)
   (--evil-define-splits "ps" #'(lambda () (interactive)
                                   (cond
+                                   ((derived-mode-p '(vterm-mode eat-mode))
+                                    (bury-buffer))
                                    ((featurep 'vterm)
                                     (if (projectile-project-root)
                                         (projectile-run-vterm)
