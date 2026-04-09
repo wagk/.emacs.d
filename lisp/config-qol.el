@@ -665,10 +665,13 @@
   :commands (gptel-complete
              gptel-accept-completion))
 
-;; (use-package gptel-watch
-;;   :after gptel
-;;   :config
-;;   (gptel-watch-global-mode))
+(use-package gptel-watch
+  :after gptel
+  :ensure (:host github :repo "ISouthRain/gptel-watch" :branch "master")
+  :custom
+  (gptel-watch-trigger-patterns '("use llm" "use ai"))
+  :config
+  (gptel-watch-global-mode))
 
 (use-package gptel-context
   :ensure nil
@@ -900,7 +903,7 @@
   (evil-ex-define-cmd "c3"       #'claude-code-send-3)
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
   (evil-ex-define-cmd "cc"       #'claude-code-send-command-with-context)
-  (evil-ex-define-cmd "cce"      #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
   (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
   (evil-ex-define-cmd "ccr"      #'(lambda () (interactive)
