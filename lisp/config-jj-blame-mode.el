@@ -20,7 +20,7 @@
 
 (defface config-jj-blame-separator
   `((default . (:foreground unspecified
-                :inherit sol-light-foreground)))
+                :inherit sol-superlight-foreground)))
   "Face for the separator between annotation and code."
   :group 'personal)
 
@@ -43,6 +43,17 @@
   "Age in days at which timestamps are fully the old color.
 Timestamps newer than this are interpolated; older ones are clamped."
   :type 'integer
+  :group 'personal)
+
+(defcustom config-jj-blame-stripe-enabled t
+  "When non-nil, draw alternating background stripes by change ID."
+  :type 'boolean
+  :group 'personal)
+
+(defface config-jj-blame-stripe
+  `((default . (:background unspecified
+                :inherit sol-superlight-background)))
+  "Face for alternating change-id stripes in jj blame overlays."
   :group 'personal)
 
 (defconst config-jj-blame--template
@@ -125,13 +136,19 @@ RATIO 0.0 = old color, 1.0 = recent color."
 ANNOTATIONS must be sorted by line number (ascending)."
   (save-excursion
     (goto-char (point-min))
-    (let ((current-line 1))
+    (let ((current-line 1)
+          (prev-id nil)
+          (stripe nil))
       (dolist (ann annotations)
         (let ((line-num (plist-get ann :line-num))
               (change-id (plist-get ann :change-id))
               (prefix-len (plist-get ann :prefix-len))
               (author (plist-get ann :author))
               (date (plist-get ann :date)))
+          (when config-jj-blame-stripe-enabled
+            (unless (equal change-id prev-id)
+              (setq stripe (not stripe))
+              (setq prev-id change-id)))
           (forward-line (- line-num current-line))
           (setq current-line line-num)
           (let ((ov (make-overlay (line-beginning-position)
@@ -143,13 +160,15 @@ ANNOTATIONS must be sorted by line number (ascending)."
                                            'face 'config-jj-blame-annotation)
                                (propertize author
                                            'face 'config-jj-blame-author)
-                               (propertize (concat " " date " ")
+                               (propertize (concat " " date)
                                            'face (if config-jj-blame-timestamp-gradient
                                                      `(:foreground ,(config-jj-blame--interpolate-color
                                                                      (config-jj-blame--date-recency-ratio date)))
                                                    'config-jj-blame-annotation))
                                (propertize "| "
                                            'face 'config-jj-blame-separator))))
+              (when (and config-jj-blame-stripe-enabled stripe)
+                (add-face-text-property 0 (- (length str) 2) 'config-jj-blame-stripe t str))
               (add-face-text-property 0 (length str) 'default t str)
               (overlay-put ov 'before-string str))))))))
 
