@@ -24,6 +24,9 @@
                                (unless (featurep 'gcmh)
                                  (setq gc-cons-threshold 800000))))
 
+(when (boundp 'igc-step-interval)
+  (setq igc-step-interval 0.2))
+
 (defconst user-early-local-file
   (locate-user-emacs-file "early-local.el")
   "Points to early-local.el.")
