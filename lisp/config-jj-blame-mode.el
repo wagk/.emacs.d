@@ -2,13 +2,13 @@
 
 (defface config-jj-blame-change-id
   `((default . (:foreground unspecified
-                :inherit sol-foreground)))
+                :inherit sol-strong-foreground)))
   "Face for the change-id prefix in jj blame overlays."
   :group 'personal)
 
 (defface config-jj-blame-author
   `((default . (:foreground unspecified
-                :inherit sol-light-foreground)))
+                :inherit sol-foreground)))
   "Face for the author in jj blame overlays."
   :group 'personal)
 
