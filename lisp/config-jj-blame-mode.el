@@ -184,6 +184,7 @@ ANNOTATIONS must be sorted by line number (ascending)."
     (unless (locate-dominating-file file ".jj")
       (user-error "Not in a jj repository"))
     (when (buffer-modified-p)
+      (message "Saving buffer before applying jj annotation overlay")
       (save-buffer))
     (config-jj-blame--add-overlays (config-jj-blame--get-annotations file))
     (read-only-mode 1)))
