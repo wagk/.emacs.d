@@ -371,6 +371,13 @@ Uses insertion type t so that a newline inserted at the marker position
 past the insertion, keeping it on the original source line rather than on
 the newly created empty line.")
 
+(defvar-local config-todo--newline-inserted nil
+  "Non-nil when a newline was purely inserted during the current command.
+Set by `config-todo--after-change-track-newline'; cleared by
+`config-todo--update-prev-line-marker' at the end of each command cycle.
+Guards `config-todo--prefix-date-on-newline' against firing on commands
+that merely empty a line (e.g. evil dw) rather than opening a new one.")
+
 (cl-defun config-todo--update-prev-line-marker ()
   "Advance `config-todo--prev-line-marker' to the current line."
   ;; NOTE: set-marker's third arg is a buffer, not an insertion type.
@@ -378,7 +385,8 @@ the newly created empty line.")
   (let ((new-bol (save-excursion (beginning-of-line) (point))))
     (if config-todo--prev-line-marker
         (set-marker config-todo--prev-line-marker new-bol)
-      (setq config-todo--prev-line-marker (copy-marker new-bol t)))))
+      (setq config-todo--prev-line-marker (copy-marker new-bol t))))
+  (setq config-todo--newline-inserted nil))
 
 (cl-defun config-todo--toggle-done ()
   "Toggle the current line between TODO and DONE.
@@ -520,9 +528,15 @@ Does nothing if point is not on an ordered item."
 (cl-defun config-todo--renumber-after-deletion (pos)
   "Renumber the ordering group at POS after a line has been deleted.
 If POS is not on a valid ordered TODO line, do nothing."
-  (save-excursion
-    (goto-char pos)
-    (config-todo--renumber-group-at-point)))
+  ;; save-excursion alone is insufficient here: replace-line deletes and
+  ;; re-inserts each line, which moves any marker that falls within the
+  ;; deleted span to BOL.  Save the column explicitly so we can restore it
+  ;; after save-excursion may have left us at BOL.
+  (let ((col (current-column)))
+    (save-excursion
+      (goto-char pos)
+      (config-todo--renumber-group-at-point))
+    (move-to-column col)))
 
 (defvar-local config-todo--lines-in-region-before nil
   "Line count in the changed region before modification.")
@@ -539,6 +553,14 @@ If POS is not on a valid ordered TODO line, do nothing."
     (let ((inhibit-modification-hooks t))
       (config-todo--renumber-after-deletion beg))))
 
+(cl-defun config-todo--after-change-track-newline (beg end old-len)
+  "Set `config-todo--newline-inserted' when a newline is purely inserted."
+  (when (and (zerop old-len)
+             (save-excursion
+               (goto-char beg)
+               (search-forward "\n" end t)))
+    (setq config-todo--newline-inserted t)))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via
@@ -547,7 +569,8 @@ adjacent line; if it's further away a warning is shown and insertion is skipped.
 Ordering depth is taken from the line directly above; a placeholder of that
 depth is inserted, then the group is renumbered to assign the correct value."
   (when (and (bolp) (eolp) (not (use-region-p))
-             config-todo--prev-line-marker)
+             config-todo--prev-line-marker
+             config-todo--newline-inserted)
     (let* ((m     (marker-position config-todo--prev-line-marker))
            (above (save-excursion (forward-line -1) (line-beginning-position)))
            (below (save-excursion (forward-line  1) (line-beginning-position))))
@@ -890,7 +913,8 @@ Creates SEPARATOR if it does not exist yet."
   ;; Append (:append t) so this runs after prefix-date-on-newline.
   (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t)
   (add-hook 'before-change-functions #'config-todo--before-change-track-lines nil t)
-  (add-hook 'after-change-functions #'config-todo--after-change-renumber nil t))
+  (add-hook 'after-change-functions #'config-todo--after-change-renumber nil t)
+  (add-hook 'after-change-functions #'config-todo--after-change-track-newline nil t))
 
 ;;; Date gradient
 ;;

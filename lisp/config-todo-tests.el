@@ -166,7 +166,8 @@
     (insert "foo TODO 2026-03-06 task\n")
     (goto-char (point-max))
     (setq config-todo--prev-line-marker
-          (copy-marker (save-excursion (forward-line -1) (point)) t))
+          (copy-marker (save-excursion (forward-line -1) (point)) t)
+          config-todo--newline-inserted t)
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "foo TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
@@ -177,7 +178,8 @@
     (insert "TODO 2026-03-06 task\n")
     (goto-char (point-max))
     (setq config-todo--prev-line-marker
-          (copy-marker (save-excursion (forward-line -1) (point)) t))
+          (copy-marker (save-excursion (forward-line -1) (point)) t)
+          config-todo--newline-inserted t)
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
@@ -188,7 +190,8 @@
     (insert "\nfoo TODO 2026-03-06 task")
     (goto-char (point-min))
     (setq config-todo--prev-line-marker
-          (copy-marker (save-excursion (forward-line 1) (point)) t))
+          (copy-marker (save-excursion (forward-line 1) (point)) t)
+          config-todo--newline-inserted t)
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "foo TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
@@ -202,7 +205,8 @@ inserts a newline at the marker's position."
     (goto-char (point-min))
     ;; Set marker on the source line's BOL — exactly what would happen after
     ;; the previous command's remove-dangling hook run.
-    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t)
+          config-todo--newline-inserted t)
     ;; Simulate evil-open-above: insert newline at BOL, move point to new line.
     (goto-char (line-beginning-position))
     (insert "\n")
@@ -219,7 +223,8 @@ inserts a newline at the marker's position."
     (insert "bar TODO 2026-03-06 task\n\nTODO 2026-03-06 task")
     (goto-char (1+ (length "bar TODO 2026-03-06 task\n")))
     (setq config-todo--prev-line-marker
-          (copy-marker (save-excursion (forward-line 1) (point)) t))
+          (copy-marker (save-excursion (forward-line 1) (point)) t)
+          config-todo--newline-inserted t)
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
                             (buffer-substring (line-beginning-position)
@@ -745,7 +750,8 @@ Groups must start at depth 1; this documents the constraint, not a desired featu
 (ert-deftest config-todo-prefix-date-copies-ordering-as-sibling ()
   (with-temp-buffer
     (insert "TODO 2026-03-06 1.2 task\n")
-    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t)
+          config-todo--newline-inserted t)
     (goto-char (point-max))
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ 1\\.1 $"
@@ -755,7 +761,8 @@ Groups must start at depth 1; this documents the constraint, not a desired featu
 (ert-deftest config-todo-prefix-date-no-number-no-sibling ()
   (with-temp-buffer
     (insert "TODO 2026-03-06 task\n")
-    (setq config-todo--prev-line-marker (copy-marker (point-min) t))
+    (setq config-todo--prev-line-marker (copy-marker (point-min) t)
+          config-todo--newline-inserted t)
     (goto-char (point-max))
     (config-todo--prefix-date-on-newline)
     (should (string-match-p "^TODO [0-9-]+ $"
