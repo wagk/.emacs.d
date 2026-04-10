@@ -524,6 +524,21 @@ If POS is not on a valid ordered TODO line, do nothing."
     (goto-char pos)
     (config-todo--renumber-group-at-point)))
 
+(defvar-local config-todo--lines-in-region-before nil
+  "Line count in the changed region before modification.")
+
+(cl-defun config-todo--before-change-track-lines (beg end)
+  "Save line count in the region about to change."
+  (setq config-todo--lines-in-region-before (count-lines beg end)))
+
+(cl-defun config-todo--after-change-renumber (beg end _old-len)
+  "Renumber ordering group at BEG if a line was deleted."
+  (when (and config-todo--lines-in-region-before
+             (< (count-lines beg end)
+                config-todo--lines-in-region-before))
+    (let ((inhibit-modification-hooks t))
+      (config-todo--renumber-after-deletion beg))))
+
 (cl-defun config-todo--prefix-date-on-newline ()
   "Insert `TODO YYYY-MM-DD ' on empty new lines.
 Copies the grouping prefix from the source line (tracked via
@@ -873,7 +888,9 @@ Creates SEPARATOR if it does not exist yet."
   (add-hook 'completion-at-point-functions #'config-todo--capf nil t)
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
   ;; Append (:append t) so this runs after prefix-date-on-newline.
-  (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t))
+  (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t)
+  (add-hook 'before-change-functions #'config-todo--before-change-track-lines nil t)
+  (add-hook 'after-change-functions #'config-todo--after-change-renumber nil t))
 
 ;;; Date gradient
 ;;
