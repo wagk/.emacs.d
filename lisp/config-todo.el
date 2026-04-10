@@ -40,6 +40,15 @@
   :group 'config-todo
   :type 'file)
 
+(cl-defun config-todo--date-face ()
+  "Return a face for the date matched by font-lock.
+When `config-todo-timestamp-gradient-mode' is enabled, compute an
+age-based foreground color; otherwise return `config-todo-date-face'."
+  (if config-todo-timestamp-gradient-mode
+      `(:foreground ,(config-todo--interpolate-color
+                      (config-todo--date-recency-ratio (match-string 1))))
+    'config-todo-date-face))
+
 ;;; Faces
 
 (defface config-todo-todo-face
@@ -180,7 +189,7 @@ Group 1 is the entire line content; group 2 is the label.")
     (,(rx word-boundary
           (group (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit))
           word-boundary)
-     (1 'config-todo-date-face))
+     (1 (config-todo--date-face)))
     ;; Hierarchical numbers (1. or 1.2. or 1.2.1.)
     (,(rx (or line-start " ") (group (regexp config-todo-ordering-rx)) " ")
      (1 'config-todo-ordering-face))
@@ -865,6 +874,56 @@ Creates SEPARATOR if it does not exist yet."
   (add-hook 'post-command-hook #'config-todo--prefix-date-on-newline nil t)
   ;; Append (:append t) so this runs after prefix-date-on-newline.
   (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t))
+
+;;; Date gradient
+;;
+;; Age-based color gradient for dates, matching the visual pattern
+;; in config-jj-blame-mode.  Opt-in via `config-todo-timestamp-gradient-mode'.
+
+(define-minor-mode config-todo-timestamp-gradient-mode
+  "Toggle age-based recency gradient on dates.
+Refontifies the buffer on toggle."
+  :lighter " todo-grad"
+  :group 'config-todo
+  (font-lock-fontify-buffer))
+
+(defcustom config-todo-gradient-recent-color "#859900"
+  "Foreground color for recent dates (default: solarized green)."
+  :type 'color
+  :group 'config-todo)
+
+(defcustom config-todo-gradient-old-color "#dc322f"
+  "Foreground color for old dates (default: solarized red)."
+  :type 'color
+  :group 'config-todo)
+
+(defcustom config-todo-gradient-range-days (* 30 6)
+  "Age in days at which dates are fully the old color.
+Dates newer than this are interpolated; older ones are clamped."
+  :type 'integer
+  :group 'config-todo)
+
+(cl-defun config-todo--date-recency-ratio (date-string)
+  "Return a ratio in [0.0, 1.0] for how recent DATE-STRING is.
+0.0 means >= `config-todo-gradient-range-days' old; 1.0 means now."
+  (let* ((time (date-to-time date-string))
+         (age-seconds (float-time (time-subtract nil time)))
+         (range-seconds (* config-todo-gradient-range-days 86400.0))
+         (ratio (- 1.0 (/ age-seconds range-seconds))))
+    (max 0.0 (min 1.0 ratio))))
+
+(cl-defun config-todo--interpolate-color (ratio)
+  "Interpolate between old and recent gradient colors by RATIO.
+RATIO 0.0 = old color, 1.0 = recent color."
+  (let ((c0 (color-values config-todo-gradient-old-color))
+        (c1 (color-values config-todo-gradient-recent-color)))
+    (cl-flet ((lerp (a b) (min 255 (max 0 (ash (+ a (round (* ratio (- b a)))) -8)))))
+      (format "#%02x%02x%02x"
+              (lerp (nth 0 c0) (nth 0 c1))
+              (lerp (nth 1 c0) (nth 1 c1))
+              (lerp (nth 2 c0) (nth 2 c1))))))
+
+;; end date gradient stuff
 
 (with-eval-after-load 'evil
   (evil-define-motion config-todo-forward-section (count)
