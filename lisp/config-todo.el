@@ -980,8 +980,7 @@ RATIO 0.0 = old color, 1.0 = recent color."
    "C-c C-a" #'config-todo-archive-refile
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
-   ;; "C-c C-s" #'(lambda () (interactive)
-   ;;               (evil-ex-sort (point-min) (point-max)))
+   "C-c C-s" #'config-todo-timestamp-gradient-mode
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber
    "M-j" #'config-todo-move-line-down
