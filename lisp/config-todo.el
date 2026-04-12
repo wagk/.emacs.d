@@ -905,6 +905,100 @@ Creates SEPARATOR if it does not exist yet."
       (forward-line -1)
       (move-to-column col))))
 
+(cl-defun config-todo--group-bounds-at-point ()
+  "Return (start . end) for the group containing point.
+A group is a maximal contiguous run of todo lines sharing the same prefix.
+start is the beginning of the first line; end is the beginning of the line
+after the last (exclusive).  Returns nil if point is not on a todo line."
+  (let ((it (config-todo--parse-line)))
+    (when it
+      (let ((prefix (config-todo-item-prefix it)))
+        (cons
+         (save-excursion
+           (while (and (> (line-beginning-position) (point-min))
+                       (save-excursion
+                         (forward-line -1)
+                         (let ((prev (config-todo--parse-line)))
+                           (and prev (equal (config-todo-item-prefix prev) prefix)))))
+             (forward-line -1))
+           (line-beginning-position))
+         (save-excursion
+           (while (save-excursion
+                    (forward-line 1)
+                    (and (not (eobp))
+                         (let ((next (config-todo--parse-line)))
+                           (and next (equal (config-todo-item-prefix next) prefix)))))
+             (forward-line 1))
+           (forward-line 1)
+           (point)))))))
+
+(defun config-todo-move-group-up ()
+  "Move the group at point up past the immediately preceding group."
+  (interactive)
+  (let ((bounds (config-todo--group-bounds-at-point)))
+    (when bounds
+      (let* ((g-start    (car bounds))
+             (g-end      (cdr bounds))
+             (cur-offset (- (line-beginning-position) g-start))
+             (prev-start
+              (when (> g-start (point-min))
+                (save-excursion
+                  (goto-char g-start)
+                  (forward-line -1)
+                  (let ((it (config-todo--parse-line)))
+                    (when it
+                      (let ((prev-prefix (config-todo-item-prefix it)))
+                        (while (and (> (line-beginning-position) (point-min))
+                                    (save-excursion
+                                      (forward-line -1)
+                                      (let ((n (config-todo--parse-line)))
+                                        (and n (equal (config-todo-item-prefix n)
+                                                      prev-prefix)))))
+                          (forward-line -1))
+                        (line-beginning-position))))))))
+        (when prev-start
+          (let ((col       (current-column))
+                (prev-text (buffer-substring prev-start g-start))
+                (cur-text  (buffer-substring g-start g-end)))
+            (delete-region prev-start g-end)
+            (goto-char prev-start)
+            (insert cur-text prev-text)
+            (goto-char (+ prev-start cur-offset))
+            (move-to-column col)))))))
+
+(defun config-todo-move-group-down ()
+  "Move the group at point down past the immediately following group."
+  (interactive)
+  (let ((bounds (config-todo--group-bounds-at-point)))
+    (when bounds
+      (let* ((g-start    (car bounds))
+             (g-end      (cdr bounds))
+             (cur-offset (- (line-beginning-position) g-start))
+             (next-end
+              (save-excursion
+                (goto-char g-end)
+                (let ((it (config-todo--parse-line)))
+                  (when it
+                    (let ((next-prefix (config-todo-item-prefix it)))
+                      (while (save-excursion
+                               (forward-line 1)
+                               (and (not (eobp))
+                                    (let ((n (config-todo--parse-line)))
+                                      (and n (equal (config-todo-item-prefix n)
+                                                    next-prefix)))))
+                        (forward-line 1))
+                      (forward-line 1)
+                      (point)))))))
+        (when next-end
+          (let ((col       (current-column))
+                (cur-text  (buffer-substring g-start g-end))
+                (next-text (buffer-substring g-end next-end)))
+            (delete-region g-start next-end)
+            (goto-char g-start)
+            (insert next-text cur-text)
+            (goto-char (+ g-start (length next-text) cur-offset))
+            (move-to-column col)))))))
+
 ;;; Mode
 
 (define-derived-mode config-todo-mode text-mode "config-todo"
@@ -1122,6 +1216,8 @@ rather than invisible text that causes point adjustment."
    "M-h" #'config-todo-remove-subnumber
    "M-j" #'config-todo-move-line-down
    "M-k" #'config-todo-move-line-up
+   "M-J" #'config-todo-move-group-down
+   "M-K" #'config-todo-move-group-up
    "]]" #'config-todo-forward-section
    "[[" #'config-todo-backward-section
    "za" #'config-todo-toggle-fold
@@ -1134,7 +1230,9 @@ rather than invisible text that causes point adjustment."
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber
    "M-j" #'config-todo-move-line-down
-   "M-k" #'config-todo-move-line-up))
+   "M-k" #'config-todo-move-line-up
+   "M-J" #'config-todo-move-group-down
+   "M-K" #'config-todo-move-group-up))
 
 (add-to-list 'auto-mode-alist
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-file)) "\\'")
