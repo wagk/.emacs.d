@@ -135,6 +135,11 @@ age-based foreground color; otherwise return `config-todo-date-face'."
   "Face for hierarchical numbers (1.2.1.)."
   :group 'config-todo)
 
+(defface config-todo-fold-indicator-face
+  '((t . (:slant italic :inherit shadow)))
+  "Face for section fold count indicators."
+  :group 'config-todo)
+
 ;;; Regexps
 
 (defconst config-todo-timestamp-rx
@@ -914,7 +919,9 @@ Creates SEPARATOR if it does not exist yet."
   (add-hook 'post-command-hook #'config-todo--update-prev-line-marker t t)
   (add-hook 'before-change-functions #'config-todo--before-change-track-lines nil t)
   (add-hook 'after-change-functions #'config-todo--after-change-renumber nil t)
-  (add-hook 'after-change-functions #'config-todo--after-change-track-newline nil t))
+  (add-hook 'after-change-functions #'config-todo--after-change-track-newline nil t)
+  (add-hook 'after-revert-hook
+            (lambda () (setq config-todo--fold-overlays nil)) nil t))
 
 ;;; Date gradient
 ;;
@@ -965,6 +972,94 @@ RATIO 0.0 = old color, 1.0 = recent color."
               (lerp (nth 2 c0) (nth 2 c1))))))
 
 ;; end date gradient stuff
+
+;;; Folding
+
+(defvar-local config-todo--fold-overlays nil
+  "List of fold overlays currently active in this buffer.")
+
+(cl-defun config-todo--section-fold-bounds ()
+  "Return (START . END) for the foldable content of the section at point.
+START is the buffer position of the first content line after the separator.
+END is the buffer position of the start of the next separator (exclusive),
+or `point-max'.  Returns nil when point is not within a separator-headed
+section, or the section contains no content."
+  (save-excursion
+    (beginning-of-line)
+    (let ((sep-start
+           (cond
+            ((looking-at config-todo-separator-rx)
+             (line-beginning-position))
+            ((re-search-backward config-todo-separator-rx nil t)
+             (line-beginning-position))
+            (t nil))))
+      (when sep-start
+        (let* ((fold-start (save-excursion
+                             (goto-char sep-start)
+                             (forward-line 1)
+                             (point)))
+               (next-boundary (save-excursion
+                                (goto-char sep-start)
+                                (end-of-line)
+                                (if (re-search-forward config-todo-separator-rx nil t)
+                                    (match-beginning 0)
+                                  (point-max)))))
+          (when (< fold-start next-boundary)
+            (cons fold-start next-boundary)))))))
+
+(cl-defun config-todo--fold-overlay-at (start end)
+  "Return the fold overlay exactly covering [START, END), or nil."
+  (cl-find-if (lambda (ov)
+                (and (= (overlay-start ov) start)
+                     (= (overlay-end ov) end)))
+              config-todo--fold-overlays))
+
+(cl-defun config-todo--make-fold-overlay (start end)
+  "Create a fold overlay for the region [START, END) and return it.
+Uses the `display' property so the fold appears as a single stoppable line
+rather than invisible text that causes point adjustment."
+  (let* ((n (count-lines start end))
+         (ov (make-overlay start end)))
+    (overlay-put ov 'display
+                 (propertize (format " ...[%d line%s]\n" n (if (= n 1) "" "s"))
+                             'face 'config-todo-fold-indicator-face))
+    ov))
+
+(cl-defun config-todo-toggle-fold ()
+  "Toggle folding of the section at point."
+  (interactive)
+  (let ((bounds (config-todo--section-fold-bounds)))
+    (if (null bounds)
+        (message "No foldable section at point")
+      (let* ((start (car bounds))
+             (end   (cdr bounds))
+             (existing (config-todo--fold-overlay-at start end)))
+        (if existing
+            (progn
+              (delete-overlay existing)
+              (setq config-todo--fold-overlays
+                    (delq existing config-todo--fold-overlays)))
+          (push (config-todo--make-fold-overlay start end)
+                config-todo--fold-overlays))))))
+
+(cl-defun config-todo-fold-all ()
+  "Fold all separator-headed sections in the buffer."
+  (interactive)
+  (save-excursion
+    (goto-char (point-min))
+    (while (re-search-forward config-todo-separator-rx nil t)
+      (let ((bounds (config-todo--section-fold-bounds)))
+        (when (and bounds
+                   (not (config-todo--fold-overlay-at
+                         (car bounds) (cdr bounds))))
+          (push (config-todo--make-fold-overlay (car bounds) (cdr bounds))
+                config-todo--fold-overlays))))))
+
+(cl-defun config-todo-unfold-all ()
+  "Remove all section folds in the buffer."
+  (interactive)
+  (mapc #'delete-overlay config-todo--fold-overlays)
+  (setq config-todo--fold-overlays nil))
 
 (with-eval-after-load 'evil
   (evil-define-motion config-todo-forward-section (count)
@@ -1022,12 +1117,16 @@ RATIO 0.0 = old color, 1.0 = recent color."
    "C-c C-g" #'config-todo-toggle-group
    "C-c C-t" #'config-todo-tag-word
    "C-c C-s" #'config-todo-timestamp-gradient-mode
+   "C-c C-h" #'config-todo-toggle-fold
    "M-l" #'config-todo-add-subnumber
    "M-h" #'config-todo-remove-subnumber
    "M-j" #'config-todo-move-line-down
    "M-k" #'config-todo-move-line-up
    "]]" #'config-todo-forward-section
-   "[[" #'config-todo-backward-section)
+   "[[" #'config-todo-backward-section
+   "za" #'config-todo-toggle-fold
+   "zM" #'config-todo-fold-all
+   "zR" #'config-todo-unfold-all)
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states 'insert
