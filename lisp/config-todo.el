@@ -116,8 +116,7 @@ age-based foreground color; otherwise return `config-todo-date-face'."
   `((default . (:italic t
                 :weight bold
                 :extend t
-                :inherit sol-foreground))
-    (((type nil)) . (:inherit (sol-superlight-background sol-foreground)))
+                :inherit (sol-superlight-background sol-foreground)))
     (((supports (:underline))) . (:underline t)))
   "Face for the whole line part of separator lines (QUEUE-KIND)."
   :group 'config-todo)
@@ -136,7 +135,7 @@ age-based foreground color; otherwise return `config-todo-date-face'."
   :group 'config-todo)
 
 (defface config-todo-fold-indicator-face
-  '((t . (:slant italic :inherit shadow)))
+  '((t . (:slant italic :inherit (sol-foreground sol-superlight-background))))
   "Face for section fold count indicators."
   :group 'config-todo)
 
