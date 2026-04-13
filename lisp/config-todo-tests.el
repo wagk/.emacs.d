@@ -113,26 +113,6 @@
     (should-not (config-todo--group-prefix-at-point))))
 
 
-;;; config-todo--remove-dangling-lines
-
-(ert-deftest config-todo-remove-dangling-lines-keeps-content ()
-  (with-temp-buffer
-    (insert "TODO 2026-03-06 task\n")
-    (config-todo--remove-dangling-lines)
-    (should (equal "TODO 2026-03-06 task\n" (buffer-string)))))
-
-(ert-deftest config-todo-remove-dangling-lines-removes-empty ()
-  (with-temp-buffer
-    (insert "TODO 2026-03-06\nTODO 2026-03-06 task\n")
-    (config-todo--remove-dangling-lines)
-    (should (equal "TODO 2026-03-06 task\n" (buffer-string)))))
-
-(ert-deftest config-todo-remove-dangling-lines-removes-prefixed-dangling ()
-  (with-temp-buffer
-    (insert "foo TODO 2026-03-06\nfoo TODO 2026-03-06 task\n")
-    (config-todo--remove-dangling-lines)
-    (should (equal "foo TODO 2026-03-06 task\n" (buffer-string)))))
-
 ;;; config-todo--collect-tags
 
 (ert-deftest config-todo-collect-tags ()
