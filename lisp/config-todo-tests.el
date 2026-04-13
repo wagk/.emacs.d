@@ -1125,4 +1125,75 @@ Groups must start at depth 1; this documents the constraint, not a desired featu
     (config-todo-dwim)
     (should (= 0 (length config-todo--fold-overlays)))))
 
+;;; config-todo--remove-folds-in-region
+
+(ert-deftest config-todo-remove-folds-in-region-removes-overlapping ()
+  "Overlays overlapping the region are removed; others are kept."
+  (with-temp-buffer
+    (insert "--- A ---\nTODO 2026-03-06 a\n--- B ---\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (config-todo-fold-all)
+    (should (= 2 (length config-todo--fold-overlays)))
+    ;; Remove folds only in section A (lines 1-2)
+    (config-todo--remove-folds-in-region (point-min)
+                                         (save-excursion (goto-char (point-min))
+                                                         (forward-line 2) (point)))
+    (should (= 1 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-remove-folds-in-region-no-overlap ()
+  "Overlays outside the region are untouched."
+  (with-temp-buffer
+    (insert "--- A ---\nTODO 2026-03-06 a\n--- B ---\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (config-todo-fold-all)
+    (should (= 2 (length config-todo--fold-overlays)))
+    ;; Region covering nothing (just the first separator line itself)
+    (config-todo--remove-folds-in-region (point-min)
+                                         (save-excursion (goto-char (point-min))
+                                                         (forward-line 1) (point)))
+    (should (= 2 (length config-todo--fold-overlays)))))
+
+;;; Move commands clear affected folds
+
+(ert-deftest config-todo-move-line-down-clears-fold ()
+  "Moving a line down removes folds that overlap the affected lines."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\nfoo TODO 2026-03-06 c\n")
+    (setq config-todo--fold-overlays nil)
+    (goto-char (point-min))
+    ;; Fold the group (hides lines b and c)
+    (config-todo--toggle-fold-region (config-todo--group-fold-bounds))
+    (should (= 1 (length config-todo--fold-overlays)))
+    ;; Move line a down -- overlaps the fold
+    (config-todo-move-line-down)
+    (should (= 0 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-move-group-down-clears-fold ()
+  "Moving a group down removes folds that overlap the moved region."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\nbar TODO 2026-03-06 c\n")
+    (setq config-todo--fold-overlays nil)
+    (goto-char (point-min))
+    (config-todo--toggle-fold-region (config-todo--group-fold-bounds))
+    (should (= 1 (length config-todo--fold-overlays)))
+    (config-todo-move-group-down)
+    (should (= 0 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-move-group-down-preserves-unrelated-fold ()
+  "Moving a group preserves folds in unrelated sections."
+  (with-temp-buffer
+    (insert "--- SEC ---\nfoo TODO 2026-03-06 a\nbar TODO 2026-03-06 b\n--- OTHER ---\nTODO 2026-03-06 c\n")
+    (setq config-todo--fold-overlays nil)
+    ;; Fold the OTHER section
+    (save-excursion
+      (goto-char (point-min))
+      (forward-line 3)
+      (config-todo--toggle-fold-region (config-todo--section-fold-bounds)))
+    (should (= 1 (length config-todo--fold-overlays)))
+    ;; Move foo group down past bar -- should not touch the OTHER fold
+    (goto-char (point-min))
+    (forward-line 1)
+    (config-todo-move-group-down)
+    (should (= 1 (length config-todo--fold-overlays)))))
+
 (provide 'config-todo-tests)

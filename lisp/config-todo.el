@@ -890,6 +890,8 @@ Creates SEPARATOR if it does not exist yet."
     ;; we capture the current display column and restore it after moving, so
     ;; the cursor rides along with the line instead of snapping to the start.
     (let ((col (current-column)))
+      (config-todo--remove-folds-in-region
+       (save-excursion (forward-line -1) (point)) (line-end-position))
       (transpose-lines 1)
       (forward-line -2)
       (move-to-column col))))
@@ -900,6 +902,8 @@ Creates SEPARATOR if it does not exist yet."
   (unless (= (line-end-position) (point-max))
     ;; Same col trick as move-line-up.
     (let ((col (current-column)))
+      (config-todo--remove-folds-in-region
+       (line-beginning-position) (save-excursion (forward-line 1) (line-end-position)))
       (forward-line 1)
       (transpose-lines 1)
       (forward-line -1)
@@ -957,6 +961,7 @@ after the last (exclusive).  Returns nil if point is not on a todo line."
                           (forward-line -1))
                         (line-beginning-position))))))))
         (when prev-start
+          (config-todo--remove-folds-in-region prev-start g-end)
           (let ((col       (current-column))
                 (prev-text (buffer-substring prev-start g-start))
                 (cur-text  (buffer-substring g-start g-end)))
@@ -990,6 +995,7 @@ after the last (exclusive).  Returns nil if point is not on a todo line."
                       (forward-line 1)
                       (point)))))))
         (when next-end
+          (config-todo--remove-folds-in-region g-start next-end)
           (let ((col       (current-column))
                 (cur-text  (buffer-substring g-start g-end))
                 (next-text (buffer-substring g-end next-end)))
@@ -1128,6 +1134,16 @@ of the preceding line."
   (let ((header-ov (overlay-get ov 'config-todo-header-ov)))
     (when header-ov (delete-overlay header-ov)))
   (delete-overlay ov))
+
+(cl-defun config-todo--remove-folds-in-region (beg end)
+  "Remove fold overlays overlapping [BEG, END)."
+  (let (keep)
+    (dolist (ov config-todo--fold-overlays)
+      (if (and (< (overlay-start ov) end)
+               (> (overlay-end ov) beg))
+          (config-todo--delete-fold-overlay ov)
+        (push ov keep)))
+    (setq config-todo--fold-overlays keep)))
 
 (cl-defun config-todo--toggle-fold-region (bounds)
   "Toggle the fold overlay for BOUNDS, a (START . END) cons.
