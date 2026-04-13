@@ -1110,31 +1110,79 @@ section, or the section contains no content."
 
 (cl-defun config-todo--make-fold-overlay (start end)
   "Create a fold overlay for the region [START, END) and return it.
-Uses the `display' property so the fold appears as a single stoppable line
-rather than invisible text that causes point adjustment."
+Hides the region and places an after-string indicator at the end
+of the preceding line."
   (let* ((n (count-lines start end))
-         (ov (make-overlay start end)))
-    (overlay-put ov 'display
-                 (propertize (format " ...[%d line%s]\n" n (if (= n 1) "" "s"))
-                             'face 'config-todo-fold-indicator-face))
+         (indicator (propertize (format " ...[%d line%s]" n (if (= n 1) "" "s"))
+                                'face 'config-todo-fold-indicator-face))
+         (ov (make-overlay start end))
+         (hpos (max (point-min) (1- start)))
+         (header-ov (make-overlay hpos hpos)))
+    (overlay-put ov 'display "")
+    (overlay-put header-ov 'after-string indicator)
+    (overlay-put ov 'config-todo-header-ov header-ov)
     ov))
+
+(cl-defun config-todo--delete-fold-overlay (ov)
+  "Delete fold overlay OV and its associated header overlay, if any."
+  (let ((header-ov (overlay-get ov 'config-todo-header-ov)))
+    (when header-ov (delete-overlay header-ov)))
+  (delete-overlay ov))
+
+(cl-defun config-todo--toggle-fold-region (bounds)
+  "Toggle the fold overlay for BOUNDS, a (START . END) cons.
+Returns non-nil when BOUNDS is non-nil."
+  (when bounds
+    (let* ((start (car bounds))
+           (end   (cdr bounds))
+           (existing (config-todo--fold-overlay-at start end)))
+      (if existing
+          (progn
+            (config-todo--delete-fold-overlay existing)
+            (setq config-todo--fold-overlays
+                  (delq existing config-todo--fold-overlays)))
+        (push (config-todo--make-fold-overlay start end)
+              config-todo--fold-overlays))
+      t)))
+
+(cl-defun config-todo--group-fold-bounds ()
+  "Return (START . END) for the foldable content of the group at point.
+START is the beginning of the second line of the group (first line stays
+visible as a header).  END is the exclusive end of the group.
+Returns nil when point is not on a todo line, the line has no group prefix,
+or the group has only one line."
+  (let ((bounds (and (config-todo--group-prefix-at-point)
+                     (config-todo--group-bounds-at-point))))
+    (when bounds
+      (let ((fold-start (save-excursion
+                          (goto-char (car bounds))
+                          (forward-line 1)
+                          (point)))
+            (fold-end (cdr bounds)))
+        (when (< fold-start fold-end)
+          (cons fold-start fold-end))))))
+
+(cl-defun config-todo-dwim ()
+  "Do-what-I-mean for TAB in `config-todo-mode'.
+On a separator line, toggle the section fold.
+On a grouped line, toggle the group fold.
+Otherwise, run `completion-at-point'."
+  (interactive)
+  (cond
+   ((save-excursion
+      (beginning-of-line)
+      (looking-at config-todo-separator-rx))
+    (config-todo-toggle-fold))
+   ((config-todo--group-prefix-at-point)
+    (or (config-todo--toggle-fold-region (config-todo--group-fold-bounds))
+        (message "Group has only one line")))
+   (t (completion-at-point))))
 
 (cl-defun config-todo-toggle-fold ()
   "Toggle folding of the section at point."
   (interactive)
-  (let ((bounds (config-todo--section-fold-bounds)))
-    (if (null bounds)
-        (message "No foldable section at point")
-      (let* ((start (car bounds))
-             (end   (cdr bounds))
-             (existing (config-todo--fold-overlay-at start end)))
-        (if existing
-            (progn
-              (delete-overlay existing)
-              (setq config-todo--fold-overlays
-                    (delq existing config-todo--fold-overlays)))
-          (push (config-todo--make-fold-overlay start end)
-                config-todo--fold-overlays))))))
+  (or (config-todo--toggle-fold-region (config-todo--section-fold-bounds))
+      (message "No foldable section at point")))
 
 (cl-defun config-todo-fold-all ()
   "Fold all separator-headed sections in the buffer."
@@ -1152,7 +1200,7 @@ rather than invisible text that causes point adjustment."
 (cl-defun config-todo-unfold-all ()
   "Remove all section folds in the buffer."
   (interactive)
-  (mapc #'delete-overlay config-todo--fold-overlays)
+  (mapc #'config-todo--delete-fold-overlay config-todo--fold-overlays)
   (setq config-todo--fold-overlays nil))
 
 (with-eval-after-load 'evil
@@ -1201,10 +1249,6 @@ rather than invisible text that causes point adjustment."
 
   (general-define-key
    :keymaps 'config-todo-mode-map
-   :states '(normal insert)
-   "TAB" #'completion-at-point)
-  (general-define-key
-   :keymaps 'config-todo-mode-map
    :states 'normal
    "C-c C-c" #'config-todo-do
    "C-c C-a" #'config-todo-archive-refile
@@ -1222,7 +1266,8 @@ rather than invisible text that causes point adjustment."
    "[[" #'config-todo-backward-section
    "za" #'config-todo-toggle-fold
    "zM" #'config-todo-fold-all
-   "zR" #'config-todo-unfold-all)
+   "zR" #'config-todo-unfold-all
+   "TAB" #'config-todo-dwim)
   (general-define-key
    :keymaps 'config-todo-mode-map
    :states 'insert

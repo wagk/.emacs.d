@@ -922,4 +922,227 @@ Groups must start at depth 1; this documents the constraint, not a desired featu
         (when buf (kill-buffer buf)))
       (delete-file todo-file))))
 
+;;; config-todo--section-fold-bounds
+
+(ert-deftest config-todo-section-fold-bounds-on-separator ()
+  "Returns bounds from line after separator to next separator."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\nTODO 2026-03-06 b\n--- OTHER ---\n")
+    (goto-char (point-min))
+    (let ((bounds (config-todo--section-fold-bounds)))
+      (should bounds)
+      (should (equal (buffer-substring (car bounds) (cdr bounds))
+                     "TODO 2026-03-06 a\nTODO 2026-03-06 b\n")))))
+
+(ert-deftest config-todo-section-fold-bounds-on-content-line ()
+  "Returns bounds when point is inside a section, not on the separator."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\nTODO 2026-03-06 b\n--- OTHER ---\n")
+    (goto-char (point-min))
+    (forward-line 1)
+    (let ((bounds (config-todo--section-fold-bounds)))
+      (should bounds)
+      (should (equal (buffer-substring (car bounds) (cdr bounds))
+                     "TODO 2026-03-06 a\nTODO 2026-03-06 b\n")))))
+
+(ert-deftest config-todo-section-fold-bounds-last-section ()
+  "Last section extends to point-max."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\n")
+    (goto-char (point-min))
+    (let ((bounds (config-todo--section-fold-bounds)))
+      (should bounds)
+      (should (= (cdr bounds) (point-max))))))
+
+(ert-deftest config-todo-section-fold-bounds-empty-section ()
+  "Empty section (adjacent separators) returns nil."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\n--- OTHER ---\n")
+    (goto-char (point-min))
+    (should-not (config-todo--section-fold-bounds))))
+
+(ert-deftest config-todo-section-fold-bounds-no-separator ()
+  "No separator in buffer returns nil."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 task\n")
+    (goto-char (point-min))
+    (should-not (config-todo--section-fold-bounds))))
+
+;;; config-todo--group-fold-bounds
+
+(ert-deftest config-todo-group-fold-bounds-multi-line ()
+  "Returns bounds from second line to end of group."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\nfoo TODO 2026-03-06 c\n")
+    (goto-char (point-min))
+    (let ((bounds (config-todo--group-fold-bounds)))
+      (should bounds)
+      (should (equal (buffer-substring (car bounds) (cdr bounds))
+                     "foo TODO 2026-03-06 b\nfoo TODO 2026-03-06 c\n")))))
+
+(ert-deftest config-todo-group-fold-bounds-single-line ()
+  "Single-line group returns nil."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\n")
+    (goto-char (point-min))
+    (should-not (config-todo--group-fold-bounds))))
+
+(ert-deftest config-todo-group-fold-bounds-no-prefix ()
+  "Ungrouped line returns nil."
+  (with-temp-buffer
+    (insert "TODO 2026-03-06 a\nTODO 2026-03-06 b\n")
+    (goto-char (point-min))
+    (should-not (config-todo--group-fold-bounds))))
+
+(ert-deftest config-todo-group-fold-bounds-stops-at-different-prefix ()
+  "Group bounds stop at a line with a different prefix."
+  (with-temp-buffer
+    (insert "foo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\nbar TODO 2026-03-06 c\n")
+    (goto-char (point-min))
+    (let ((bounds (config-todo--group-fold-bounds)))
+      (should bounds)
+      (should (equal (buffer-substring (car bounds) (cdr bounds))
+                     "foo TODO 2026-03-06 b\n")))))
+
+;;; config-todo--make-fold-overlay / config-todo--delete-fold-overlay
+
+(ert-deftest config-todo-make-fold-overlay-hides-region ()
+  "Fold overlay sets display to empty string."
+  (with-temp-buffer
+    (insert "header\nline 1\nline 2\n")
+    (let* ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point)))
+           (end (point-max))
+           (ov (config-todo--make-fold-overlay start end)))
+      (should (equal "" (overlay-get ov 'display)))
+      (delete-overlay ov)
+      (let ((hov (overlay-get ov 'config-todo-header-ov)))
+        (when hov (delete-overlay hov))))))
+
+(ert-deftest config-todo-make-fold-overlay-has-header-indicator ()
+  "Fold overlay creates a header overlay with after-string."
+  (with-temp-buffer
+    (insert "header\nline 1\nline 2\n")
+    (let* ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point)))
+           (end (point-max))
+           (ov (config-todo--make-fold-overlay start end))
+           (header-ov (overlay-get ov 'config-todo-header-ov)))
+      (should header-ov)
+      (should (string-match-p "2 lines" (overlay-get header-ov 'after-string)))
+      (config-todo--delete-fold-overlay ov))))
+
+(ert-deftest config-todo-make-fold-overlay-singular-line ()
+  "Single hidden line shows singular form."
+  (with-temp-buffer
+    (insert "header\nline 1\n")
+    (let* ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point)))
+           (end (point-max))
+           (ov (config-todo--make-fold-overlay start end))
+           (header-ov (overlay-get ov 'config-todo-header-ov)))
+      (should (string-match-p "1 line\\]" (overlay-get header-ov 'after-string)))
+      (config-todo--delete-fold-overlay ov))))
+
+(ert-deftest config-todo-delete-fold-overlay-cleans-header ()
+  "Deleting a fold overlay also deletes its header overlay."
+  (with-temp-buffer
+    (insert "header\nline 1\nline 2\n")
+    (let* ((start (save-excursion (goto-char (point-min)) (forward-line 1) (point)))
+           (end (point-max))
+           (ov (config-todo--make-fold-overlay start end))
+           (header-ov (overlay-get ov 'config-todo-header-ov)))
+      (config-todo--delete-fold-overlay ov)
+      (should-not (overlay-buffer ov))
+      (should-not (overlay-buffer header-ov)))))
+
+;;; config-todo--toggle-fold-region
+
+(ert-deftest config-todo-toggle-fold-region-creates-and-removes ()
+  "First toggle creates overlay, second removes it."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (let ((bounds (cons (save-excursion (goto-char (point-min)) (forward-line 1) (point))
+                        (point-max))))
+      (should (config-todo--toggle-fold-region bounds))
+      (should (= 1 (length config-todo--fold-overlays)))
+      (should (config-todo--toggle-fold-region bounds))
+      (should (= 0 (length config-todo--fold-overlays))))))
+
+(ert-deftest config-todo-toggle-fold-region-nil-bounds ()
+  "Nil bounds returns nil and creates no overlays."
+  (with-temp-buffer
+    (setq config-todo--fold-overlays nil)
+    (should-not (config-todo--toggle-fold-region nil))
+    (should (= 0 (length config-todo--fold-overlays)))))
+
+;;; config-todo-fold-all / config-todo-unfold-all
+
+(ert-deftest config-todo-fold-all-folds-all-sections ()
+  "fold-all creates an overlay for each separator section."
+  (with-temp-buffer
+    (insert "--- A ---\nTODO 2026-03-06 a\n--- B ---\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (config-todo-fold-all)
+    (should (= 2 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-fold-all-skips-empty-sections ()
+  "fold-all skips sections with no content."
+  (with-temp-buffer
+    (insert "--- A ---\n--- B ---\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (config-todo-fold-all)
+    (should (= 1 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-unfold-all-removes-everything ()
+  "unfold-all removes all fold overlays and their headers."
+  (with-temp-buffer
+    (insert "--- A ---\nTODO 2026-03-06 a\n--- B ---\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (config-todo-fold-all)
+    (should (= 2 (length config-todo--fold-overlays)))
+    (let ((headers (mapcar (lambda (ov) (overlay-get ov 'config-todo-header-ov))
+                           config-todo--fold-overlays)))
+      (config-todo-unfold-all)
+      (should (= 0 (length config-todo--fold-overlays)))
+      (dolist (h headers)
+        (should-not (overlay-buffer h))))))
+
+;;; config-todo-dwim
+
+(ert-deftest config-todo-dwim-folds-on-separator ()
+  "TAB on separator toggles section fold."
+  (with-temp-buffer
+    (insert "--- QUEUED ---\nTODO 2026-03-06 a\nTODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (goto-char (point-min))
+    (config-todo-dwim)
+    (should (= 1 (length config-todo--fold-overlays)))))
+
+(ert-deftest config-todo-dwim-folds-on-group ()
+  "TAB on a grouped line toggles group fold."
+  (with-temp-buffer
+    (insert "--- SEC ---\nfoo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\nfoo TODO 2026-03-06 c\n")
+    (setq config-todo--fold-overlays nil)
+    (goto-char (point-min))
+    (forward-line 1)
+    (config-todo-dwim)
+    (should (= 1 (length config-todo--fold-overlays)))
+    ;; Only the last two lines are hidden, first line stays visible
+    (let* ((ov (car config-todo--fold-overlays))
+           (hidden (buffer-substring (overlay-start ov) (overlay-end ov))))
+      (should (string-match-p "foo TODO 2026-03-06 b" hidden))
+      (should (string-match-p "foo TODO 2026-03-06 c" hidden))
+      (should-not (string-match-p "foo TODO 2026-03-06 a" hidden)))))
+
+(ert-deftest config-todo-dwim-unfolds-on-second-call ()
+  "TAB twice on same context toggles fold off."
+  (with-temp-buffer
+    (insert "--- SEC ---\nfoo TODO 2026-03-06 a\nfoo TODO 2026-03-06 b\n")
+    (setq config-todo--fold-overlays nil)
+    (goto-char (point-min))
+    (forward-line 1)
+    (config-todo-dwim)
+    (should (= 1 (length config-todo--fold-overlays)))
+    (config-todo-dwim)
+    (should (= 0 (length config-todo--fold-overlays)))))
+
 (provide 'config-todo-tests)
