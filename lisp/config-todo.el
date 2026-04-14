@@ -2,13 +2,13 @@
 
 ;; config-todo -- line-based TODO file mode
 ;;
-;; Schema: [PREFIX] KIND DATE [DATE] [NUMBER] DESCRIPTION [#tag ...] [-- ANNOTATION]
+;; Schema: [PREFIX] STATE DATE [DATE] [NUMBER] DESCRIPTION [#tag ...] [-- ANNOTATION]
 ;;
 ;; Separator lines (ignored by parser, used to segment the file):
 ;;   --- QUEUE-KIND ---...
 ;;
 ;; GROUP      - optional non-whitespace grouping prefix (e.g. "foobar", "rust-1.94")
-;; KIND       - TODO, DONE, or NOTE
+;; STATE      - TODO, DONE, or NOTE
 ;; DATE       - ISO 8601 creation date (YYYY-MM-DD)
 ;; [DATE]     - ISO 8601 completion date, inserted when marking DONE
 ;; [ORDERING] - hierarchical number like 1 or 1.2 or 1.2.1 (digits separated by .)
@@ -151,7 +151,7 @@ age-based foreground color; otherwise return `config-todo-date-face'."
 (defconst config-todo-group-prefix-rx
   (rx line-start (group (regexp config-todo-word-rx)) " "
       (group (or "TODO" "DONE" "NOTE")) word-boundary)
-  "Regexp matching a grouping prefix before a KIND keyword.")
+  "Regexp matching a grouping prefix before a STATE keyword.")
 
 (defconst config-todo--prefix-rx
   (rx (optional (regexp config-todo-word-rx) " "))
@@ -184,7 +184,7 @@ Group 1 is the entire line content; group 2 is the label.")
     (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
-    ;; KIND keywords at start of line (with optional group prefix)
+    ;; STATE keywords at start of line (with optional group prefix)
     (,(rx line-start (regexp config-todo--prefix-rx) (group "TODO") word-boundary)
      (1 'config-todo-todo-face))
     (,(rx line-start (regexp config-todo--prefix-rx) (group "DONE") word-boundary)
@@ -216,7 +216,7 @@ Group 1 is the entire line content; group 2 is the label.")
 
 (cl-defstruct config-todo-item
   "Maps to a single line of the TODO file"
-  prefix kind date done-date ordering item)
+  prefix state date done-date ordering item)
 
 (cl-defun config-todo--parse-line (&optional line)
   "Parse LINE (or the current buffer line) into a `config-todo-item', or nil.
@@ -227,7 +227,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
     (when (string-match
            (rx line-start
                (optional (group (regexp config-todo-word-rx)) " ")   ; 1: prefix
-               (group (or "TODO" "DONE" "NOTE")) " "                 ; 2: kind
+               (group (or "TODO" "DONE" "NOTE")) " "                 ; 2: state
                (group (regexp config-todo-timestamp-rx))             ; 3: date
                (optional " " (group (regexp config-todo-timestamp-rx))) ; 4: done-date
                " "
@@ -237,7 +237,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
       ;; Capture all groups before any call that resets match-data
       ;; (config-todo--parse-ordering uses split-string internally).
       (let ((prefix    (match-string 1 str))
-            (kind      (match-string 2 str))
+            (state     (match-string 2 str))
             (date      (match-string 3 str))
             (done-date (match-string 4 str))
             (ordering  (match-string 5 str))
@@ -249,7 +249,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
                       (rx bos (regexp config-todo-ordering-rx) eos) item))
           (make-config-todo-item
            :prefix    prefix
-           :kind      kind
+           :state     state
            :date      date
            :done-date done-date
            :ordering  (when ordering (config-todo--parse-ordering ordering))
@@ -260,7 +260,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
   (concat
    (when (config-todo-item-prefix it)
      (concat (config-todo-item-prefix it) " "))
-   (config-todo-item-kind it) " "
+   (config-todo-item-state it) " "
    (config-todo-item-date it)
    (when (config-todo-item-done-date it)
      (concat " " (config-todo-item-done-date it)))
@@ -397,10 +397,10 @@ that merely empty a line (e.g. evil dw) rather than opening a new one.")
 When toggling to DONE, insert a completion date. Preserves all other fields."
   (let ((it (config-todo--parse-line)))
     (when it
-      (if (string= (config-todo-item-kind it) "TODO")
-          (setf (config-todo-item-kind it) "DONE"
+      (if (string= (config-todo-item-state it) "TODO")
+          (setf (config-todo-item-state it) "DONE"
                 (config-todo-item-done-date it) (format-time-string "%F"))
-        (setf (config-todo-item-kind it) "TODO"
+        (setf (config-todo-item-state it) "TODO"
               (config-todo-item-done-date it) nil))
       (config-todo--replace-line it))))
 
@@ -611,16 +611,16 @@ depth is inserted, then the group is renumbered to assign the correct value."
         (push (match-string-no-properties 1) tags)))
     (delete-dups tags)))
 
-(cl-defun config-todo--collect-prefixes (&optional kind)
+(cl-defun config-todo--collect-prefixes (&optional state)
   "Return a list of unique group prefixes from the buffer.
-When KIND is non-nil, only collect prefixes from lines with that kind."
+When STATE is non-nil, only collect prefixes from lines with that state."
   (let (prefixes)
     (save-excursion
       (goto-char (point-min))
       (while (not (eobp))
         (let ((it (config-todo--parse-line)))
           (when (and it
-                     (or (null kind) (string= kind (config-todo-item-kind it)))
+                     (or (null state) (string= state (config-todo-item-state it)))
                      (config-todo-item-prefix it))
             (cl-pushnew (config-todo-item-prefix it) prefixes :test #'string=)))
         (forward-line)))
@@ -786,7 +786,7 @@ DONE lines whose prefix group still has TODO items are kept."
       (goto-char (point-min))
       (while (not (eobp))
         (let ((it (config-todo--parse-line)))
-          (if (and it (string= (config-todo-item-kind it) "DONE"))
+          (if (and it (string= (config-todo-item-state it) "DONE"))
               (let ((prefix (config-todo-item-prefix it)))
                 (if (and prefix (member prefix active-prefixes))
                     (progn
@@ -819,16 +819,16 @@ DONE lines whose prefix group still has TODO items are kept."
   (find-file config-todo-file)
   (config-todo-mode))
 
-(cl-defun config-todo-append (kind description prefix)
-  "Append a new KIND entry to `config-todo-file'.
-Prompts for KIND, DESCRIPTION, then an optional group PREFIX (empty means none)."
+(cl-defun config-todo-append (state description prefix)
+  "Append a new STATE entry to `config-todo-file'.
+Prompts for STATE, DESCRIPTION, then an optional group PREFIX (empty means none)."
   (let* ((today (format-time-string "%F"))
          (line (config-todo--serialize-item
                 (make-config-todo-item
                  :prefix    (unless (string-empty-p prefix) prefix)
-                 :kind      kind
+                 :state     state
                  :date      today
-                 :done-date (when (string= kind "DONE") today)
+                 :done-date (when (string= state "DONE") today)
                  :item      description))))
     (with-current-buffer (find-file-noselect config-todo-file)
       (goto-char (point-max))
@@ -854,7 +854,7 @@ Creates SEPARATOR if it does not exist yet."
          (line (config-todo--serialize-item
                 (make-config-todo-item
                  :prefix (unless (string-empty-p prefix) prefix)
-                 :kind "TODO"
+                 :state "TODO"
                  :date today
                  :item description))))
     (with-current-buffer (find-file-noselect config-todo-file)
