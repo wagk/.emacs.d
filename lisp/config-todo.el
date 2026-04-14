@@ -1305,7 +1305,7 @@ Otherwise, run `completion-at-point'."
   (--evil-define-splits "todo"
                         #'(lambda () (interactive)
                             (find-file (expand-file-name config-todo-file))))
-  (evil-ex-define-cmd "ntodo" #'config-todo-add-todo)
+  (evil-ex-define-cmd "nt[odo]" #'config-todo-add-todo)
   (evil-ex-define-cmd "ndone" #'config-todo-add-done))
 
 (provide 'config-todo)
