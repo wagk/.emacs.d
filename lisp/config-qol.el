@@ -304,10 +304,8 @@
    "K" '--ddg-search))
 
 (use-package persistent-scratch
-  :hook
-  (after-init-hook . persistent-scratch-setup-default)
-  (elpaca-after-init-hook . persistent-scratch-setup-default)
   :config
+  (persistent-scratch-setup-default)
   (with-eval-after-load 'evil
     (general-define-key
      :keymaps 'persistent-scratch-mode-map
