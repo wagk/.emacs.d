@@ -139,6 +139,11 @@ age-based foreground color; otherwise return `config-todo-date-face'."
   "Face for section fold count indicators."
   :group 'config-todo)
 
+(defface config-todo-group-current-face
+  `((t . (:weight bold :inherit (sol-superlight-background sol-foreground))))
+  "Face for group prefixes matching the current line's group."
+  :group 'config-todo)
+
 ;;; Regexps
 
 (defconst config-todo-timestamp-rx
@@ -1004,6 +1009,33 @@ after the last (exclusive).  Returns nil if point is not on a todo line."
             (goto-char (+ g-start (length next-text) cur-offset))
             (move-to-column col)))))))
 
+;;; Group highlight
+
+(defvar-local config-todo--group-highlight-overlays nil
+  "Overlays highlighting group prefixes matching point's group.")
+
+(defvar-local config-todo--group-highlight-prefix 'none
+  "The group prefix currently highlighted, or symbol `none' when unset.")
+
+(cl-defun config-todo--update-group-highlight ()
+  "Highlight group prefixes matching the current line's group.
+Tracks the previous prefix to avoid redundant buffer scans."
+  (let ((prefix (config-todo--group-prefix-at-point)))
+    (unless (equal prefix config-todo--group-highlight-prefix)
+      (mapc #'delete-overlay config-todo--group-highlight-overlays)
+      (setq config-todo--group-highlight-overlays nil
+            config-todo--group-highlight-prefix prefix)
+      (when prefix
+        (save-excursion
+          (goto-char (point-min))
+          (let ((rx (concat "^" (regexp-quote prefix) " "
+                            "\\(?:TODO\\|DONE\\|NOTE\\)\\b")))
+            (while (re-search-forward rx nil t)
+              (let ((ov (make-overlay (line-beginning-position)
+                                      (+ (line-beginning-position) (length prefix)))))
+                (overlay-put ov 'face 'config-todo-group-current-face)
+                (push ov config-todo--group-highlight-overlays)))))))))
+
 ;;; Mode
 
 (define-derived-mode config-todo-mode text-mode "config-todo"
@@ -1019,6 +1051,8 @@ after the last (exclusive).  Returns nil if point is not on a todo line."
   (add-hook 'before-change-functions #'config-todo--before-change-track-lines nil t)
   (add-hook 'after-change-functions #'config-todo--after-change-renumber nil t)
   (add-hook 'after-change-functions #'config-todo--after-change-track-newline nil t)
+  ;; Group highlight: ordering does not matter; only reads the parsed line.
+  (add-hook 'post-command-hook #'config-todo--update-group-highlight nil t)
   (add-hook 'after-revert-hook
             (lambda () (setq config-todo--fold-overlays nil)) nil t))
 
