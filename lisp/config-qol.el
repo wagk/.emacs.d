@@ -754,9 +754,9 @@
   (--evil-define-splits "nterm" #'(lambda () (interactive)
                                     (if (project-current)
                                         (eat-project t)
-                                      (eat nil t))))
-  (--evil-define-splits "ps" "term")
-  (--evil-define-splits "ss" "term"))
+                                      (eat nil t)))))
+  ;; (--evil-define-splits "ps" "term")
+  ;; (--evil-define-splits "ss" "term"))
   ;; (--evil-define-splits "bacon"
   ;;                       #'(lambda () (interactive)
   ;;                           (when-let* ((project (project-current))
