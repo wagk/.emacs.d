@@ -927,7 +927,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:foreground unspecified))))
   (eglot-semantic-declaration
    ((default . (:foreground ,sol-cyan))
-    (((type nil) . (:foreground ,sol-termcol-cyan)))))
+    (((type nil)). (:foreground ,sol-termcol-cyan))))
   (eglot-semantic-documentation
    ((default . (:extend t
                 :inherit font-lock-doc-face))))
@@ -938,7 +938,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-semantic-decorator
    ((default . (:inherit sol-foreground))))
   (eglot-semantic-variable
-   ((default . (:inherit sol-foreground))))
+   ((default . (:foreground ,sol-cyan))
+    (((type nil)). (:foreground ,sol-termcol-cyan))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
