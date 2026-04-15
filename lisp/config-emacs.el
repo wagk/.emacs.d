@@ -896,45 +896,48 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-mode-line
    ((default . (:bold nil
                 :inherit sol-light-foreground))))
-  (eglot-code-action-indicator-face
+  (eglot-code-action-indicator
    ((default . (:foreground unspecified
                 :bold t
                 :inherit sol-strong-foreground))))
-  (eglot-semantic-property-face
+  (eglot-semantic-property
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-method-face
+  (eglot-semantic-method
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-operator-face
+  (eglot-semantic-operator
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-modification-face
+  (eglot-semantic-modification
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-modifier-face
+  (eglot-semantic-modifier
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-event-face
+  (eglot-semantic-event
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
-  (eglot-semantic-parameter-face
+  (eglot-semantic-parameter
    ((default . (:foreground unspecified
                 :inherit eglot-semantic-variable-face))))
-  (eglot-semantic-function-face
+  (eglot-semantic-function
    ((default . (:foreground unspecified))))
-  (eglot-semantic-static-face
+  (eglot-semantic-static
    ((default . (:foreground unspecified))))
-  (eglot-semantic-declaration-face
-   ((default . (:foreground unspecified))))
+  (eglot-semantic-declaration
+   ((default . (:foreground ,sol-cyan))
+    (((type nil) . (:foreground ,sol-termcol-cyan)))))
   (eglot-semantic-documentation
    ((default . (:extend t
                 :inherit font-lock-doc-face))))
-  (eglot-semantic-enumMember-face
+  (eglot-semantic-enumMember
    ((default . (:inherit eglot-semantic-enum-face))))
   (eglot-semantic-defaultLibrary-face
    ((default . ())))
-  (eglot-semantic-decorator-face
+  (eglot-semantic-decorator
+   ((default . (:inherit sol-foreground))))
+  (eglot-semantic-variable
    ((default . (:inherit sol-foreground))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
