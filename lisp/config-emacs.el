@@ -18,6 +18,7 @@
   (create-lockfiles nil)
   (confirm-kill-emacs nil)
   (confirm-kill-processes nil)
+  (kill-buffer-query-functions '())
   (cursor-in-non-selected-windows nil)
   (history-delete-duplicates t)
   (history-length t)
