@@ -332,7 +332,7 @@ slowly over TRAMP."
                                   (cond
                                    ((derived-mode-p 'eat-mode)
                                     (delete-window))
-                                   ((featurep 'eat)
+                                   (t
                                     (if (projectile-project-root)
                                         (projectile-run-eat)
                                       (eat))))))
