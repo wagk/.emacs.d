@@ -954,6 +954,8 @@ Returns a string, or nil if there is no path associated with the buffer."
                                  (add-hook 'before-save-hook #'eglot-format-buffer nil t))))
   :config
   (setf (plist-get eglot-events-buffer-config :size) 0)
+  ;; https://gluer.org/blog/improving-eglot-performance/
+  (advice-add 'jsonrpc--log-event :override #'ignore)
   :general
   (eglot-mode-map
    :states 'normal
