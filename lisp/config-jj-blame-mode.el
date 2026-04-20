@@ -154,6 +154,7 @@ ANNOTATIONS must be sorted by line number (ascending)."
           (let ((ov (make-overlay (line-beginning-position)
                                   (line-beginning-position))))
             (overlay-put ov 'config-jj-blame t)
+            (overlay-put ov 'config-jj-blame-change-id change-id)
             (let ((str (concat (propertize (substring change-id 0 prefix-len)
                                            'face 'config-jj-blame-change-id)
                                (propertize (concat (substring change-id prefix-len) " ")
@@ -171,6 +172,18 @@ ANNOTATIONS must be sorted by line number (ascending)."
                 (add-face-text-property 0 (- (length str) 2) 'config-jj-blame-stripe t str))
               (add-face-text-property 0 (length str) 'default t str)
               (overlay-put ov 'before-string str))))))))
+
+(cl-defun config-jj-blame-show-changeset ()
+  "Show the jj changeset for the blame annotation at point."
+  (interactive)
+  (let ((change-id
+         (cl-loop for ov in (overlays-in (line-beginning-position)
+                                         (1+ (line-beginning-position)))
+                  thereis (overlay-get ov 'config-jj-blame-change-id))))
+    (unless change-id
+      (user-error "No blame annotation at point"))
+    (require 'config-jj-show-mode)
+    (config-jj-show change-id)))
 
 (cl-defun config-jj-blame--remove-overlays ()
   "Remove all jj blame overlays from the current buffer."
@@ -194,13 +207,13 @@ ANNOTATIONS must be sorted by line number (ascending)."
   (config-jj-blame--remove-overlays)
   (read-only-mode -1))
 
-(defvar-local config-jj-blame-keymap (make-sparse-keymap)
+(defvar config-jj-blame-mode-map (make-sparse-keymap)
   "Keymap active while `config-jj-blame-mode' is on.")
 
 (define-minor-mode config-jj-blame-mode
   "Toggle jj file annotate overlays in the current buffer."
   :lighter " jj-blame"
-  :keymap config-jj-blame-keymap
+  :keymap config-jj-blame-mode-map
   (if config-jj-blame-mode
       (condition-case err
           (config-jj-blame-enable)
@@ -213,8 +226,9 @@ ANNOTATIONS must be sorted by line number (ascending)."
   ;; (evil-ex-define-cmd "gb" #'config-jj-blame-mode)
   (general-define-key
    :states 'normal
-   :keymaps 'config-jj-blame-keymap
-    "q" #'config-jj-blame-mode)
+   :keymaps 'config-jj-blame-mode-map
+    "q" #'config-jj-blame-mode
+    "RET" #'config-jj-blame-show-changeset)
   (evil-ex-define-cmd "bl" #'config-jj-blame-mode))
 
 (provide 'config-jj-blame-mode)
