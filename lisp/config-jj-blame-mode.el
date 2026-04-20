@@ -1,5 +1,7 @@
 ;; -*- lexical-binding: t; -*-
 
+(require 'config-theme)
+
 (defface config-jj-blame-change-id
   `((default . (:foreground unspecified
                 :inherit sol-strong-foreground)))
@@ -30,18 +32,18 @@
   "Face for the `@' working copy marker in jj blame overlays."
   :group 'personal)
 
-(defcustom config-jj-blame-timestamp-gradient nil
+(defcustom config-jj-blame-timestamp-gradient t
   "When non-nil, colorize timestamps with a recency gradient."
   :type 'boolean
   :group 'personal)
 
-(defcustom config-jj-blame-gradient-recent-color "#859900"
-  "Foreground color for recent timestamps (default: solarized green)."
+(defcustom config-jj-blame-gradient-recent-color sol-red
+  "Foreground color for recent timestamps."
   :type 'color
   :group 'personal)
 
-(defcustom config-jj-blame-gradient-old-color "#dc322f"
-  "Foreground color for old timestamps (default: solarized red)."
+(defcustom config-jj-blame-gradient-old-color sol-green
+  "Foreground color for old timestamps."
   :type 'color
   :group 'personal)
 
