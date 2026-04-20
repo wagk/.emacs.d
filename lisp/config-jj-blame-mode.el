@@ -24,6 +24,12 @@
   "Face for the separator between annotation and code."
   :group 'personal)
 
+(defface config-jj-blame-working-copy
+  `((default . (:foreground unspecified
+                :inherit sol-light-foreground)))
+  "Face for the `@' working copy marker in jj blame overlays."
+  :group 'personal)
+
 (defcustom config-jj-blame-timestamp-gradient nil
   "When non-nil, colorize timestamps with a recency gradient."
   :type 'boolean
@@ -43,6 +49,11 @@
   "Age in days at which timestamps are fully the old color.
 Timestamps newer than this are interpolated; older ones are clamped."
   :type 'integer
+  :group 'personal)
+
+(defcustom config-jj-blame-mark-working-copy t
+  "When non-nil, show `@' after the change-id of the working copy revision."
+  :type 'boolean
   :group 'personal)
 
 (defcustom config-jj-blame-stripe-enabled t
@@ -131,7 +142,17 @@ RATIO 0.0 = old color, 1.0 = recent color."
               (lerp (nth 1 c0) (nth 1 c1))
               (lerp (nth 2 c0) (nth 2 c1))))))
 
-(cl-defun config-jj-blame--add-overlays (annotations)
+(cl-defun config-jj-blame--working-copy-id (directory)
+  "Return the short(8) change-id of the `@' revision in DIRECTORY."
+  (let ((default-directory directory))
+    (with-temp-buffer
+      (when (zerop (call-process "jj" nil t nil
+                                 "--no-pager" "log" "--no-graph"
+                                 "-r" "@"
+                                 "-T" "self.change_id().short(8)"))
+        (string-trim (buffer-string))))))
+
+(cl-defun config-jj-blame--add-overlays (annotations &optional working-copy-id)
   "Create before-string overlays from ANNOTATIONS alist.
 ANNOTATIONS must be sorted by line number (ascending)."
   (save-excursion
@@ -155,7 +176,8 @@ ANNOTATIONS must be sorted by line number (ascending)."
                                   (line-beginning-position))))
             (overlay-put ov 'config-jj-blame t)
             (overlay-put ov 'config-jj-blame-change-id change-id)
-            (let ((str (concat (propertize (substring change-id 0 prefix-len)
+            (let* ((wc-p (and working-copy-id (equal change-id working-copy-id)))
+                   (str (concat (propertize (substring change-id 0 prefix-len)
                                            'face 'config-jj-blame-change-id)
                                (propertize (concat (substring change-id prefix-len) " ")
                                            'face 'config-jj-blame-annotation)
@@ -166,10 +188,17 @@ ANNOTATIONS must be sorted by line number (ascending)."
                                                      `(:foreground ,(config-jj-blame--interpolate-color
                                                                      (config-jj-blame--date-recency-ratio date)))
                                                    'config-jj-blame-annotation))
-                               (propertize "| "
-                                           'face 'config-jj-blame-separator))))
+                               (if wc-p
+                                   (concat (propertize " "
+                                                       'face 'config-jj-blame-separator)
+                                           (propertize "@"
+                                                       'face 'config-jj-blame-working-copy)
+                                           (propertize " "
+                                                       'face 'config-jj-blame-separator))
+                                 (propertize " | "
+                                             'face 'config-jj-blame-separator)))))
               (when (and config-jj-blame-stripe-enabled stripe)
-                (add-face-text-property 0 (- (length str) 2) 'config-jj-blame-stripe t str))
+                (add-face-text-property 0 (- (length str) 3) 'config-jj-blame-stripe t str))
               (add-face-text-property 0 (length str) 'default t str)
               (overlay-put ov 'before-string str))))))))
 
@@ -199,7 +228,9 @@ ANNOTATIONS must be sorted by line number (ascending)."
     (when (buffer-modified-p)
       (message "Saving buffer before applying jj annotation overlay")
       (save-buffer))
-    (config-jj-blame--add-overlays (config-jj-blame--get-annotations file))
+    (let ((wc-id (when config-jj-blame-mark-working-copy
+                   (config-jj-blame--working-copy-id (file-name-directory file)))))
+      (config-jj-blame--add-overlays (config-jj-blame--get-annotations file) wc-id))
     (read-only-mode 1)))
 
 (cl-defun config-jj-blame-disable ()
