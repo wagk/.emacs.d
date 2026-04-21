@@ -304,6 +304,7 @@
    "K" '--ddg-search))
 
 (use-package persistent-scratch
+  :demand t
   :config
   (persistent-scratch-setup-default)
   (with-eval-after-load 'evil
