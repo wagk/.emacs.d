@@ -1,13 +1,8 @@
 ;;; config-todo-tests.el --- config-todo test cases  -*- lexical-binding: t; -*-
 
-;; Stub solarized color variables used by config-todo face definitions,
-;; so tests can run in batch mode without loading the full theme.
-(dolist (var '(sol-red sol-cyan sol-yellow sol-blue))
-  (unless (boundp var) (set var "#000000")))
-
 (require 'cl-lib)
 (require 'config-todo)
-
+(require 'config-theme)
 
 ;;; config-todo--parse-line / config-todo--serialize-item
 

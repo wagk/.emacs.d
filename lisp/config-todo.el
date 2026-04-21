@@ -825,8 +825,7 @@ DONE lines whose prefix group still has TODO items are kept."
   (config-todo-mode))
 
 (cl-defun config-todo-append (state description prefix)
-  "Append a new STATE entry to `config-todo-file'.
-Prompts for STATE, DESCRIPTION, then an optional group PREFIX (empty means none)."
+  "Serialize a STATE item and insert it at point in the current buffer."
   (let* ((today (format-time-string "%F"))
          (line (config-todo--serialize-item
                 (make-config-todo-item
@@ -835,11 +834,18 @@ Prompts for STATE, DESCRIPTION, then an optional group PREFIX (empty means none)
                  :date      today
                  :done-date (when (string= state "DONE") today)
                  :item      description))))
-    (with-current-buffer (find-file-noselect config-todo-file)
+    (unless (bolp) (insert "\n"))
+    (insert line "\n")))
+
+(cl-defun config-todo--goto-separator (separator)
+  "Move point to the insertion position for SEPARATOR in the current buffer.
+Creates SEPARATOR at end of buffer if it does not exist yet."
+  (let ((pos (config-todo--separator-insert-pos separator)))
+    (if pos
+        (goto-char pos)
       (goto-char (point-max))
       (unless (bolp) (insert "\n"))
-      (insert line "\n")
-      (save-buffer))))
+      (insert (config-todo--format-separator separator) "\n"))))
 
 (cl-defun config-todo-add-todo (description prefix separator)
   "Add a new TODO under SEPARATOR in `config-todo-file'.
@@ -855,34 +861,29 @@ Creates SEPARATOR if it does not exist yet."
                         (config-todo--collect-separators)))
           (choice (completing-read "Separator: " separators)))
      (list desc pfx choice)))
-  (let* ((today (format-time-string "%F"))
-         (line (config-todo--serialize-item
-                (make-config-todo-item
-                 :prefix (unless (string-empty-p prefix) prefix)
-                 :state "TODO"
-                 :date today
-                 :item description))))
-    (with-current-buffer (find-file-noselect config-todo-file)
-      (let ((pos (config-todo--separator-insert-pos separator)))
-        (if pos
-            (progn
-              (goto-char pos)
-              (unless (bolp) (insert "\n"))
-              (insert line "\n"))
-          (goto-char (point-max))
-          (unless (bolp) (insert "\n"))
-          (insert (config-todo--format-separator separator) "\n"
-                  line "\n")))
-      (save-buffer))))
+  (with-current-buffer (find-file-noselect config-todo-file)
+    (config-todo--goto-separator separator)
+    (config-todo-append "TODO" description prefix)
+    (save-buffer)))
 
-(cl-defun config-todo-add-done (description prefix)
+(cl-defun config-todo-add-done (description prefix separator)
+  "Add a new DONE item under SEPARATOR in `config-todo-file'.
+Creates SEPARATOR if it does not exist yet."
   (interactive
-   (list (read-string "DONE: ")
-         (completing-read "Group prefix (empty for none): "
-                          (with-current-buffer (find-file-noselect config-todo-file)
-                            (config-todo--collect-prefixes))
-                          nil nil nil nil "")))
-  (config-todo-append "DONE" description prefix))
+   (let* ((desc (read-string "DONE: "))
+          (buf (find-file-noselect config-todo-file))
+          (pfx (completing-read "Group prefix (empty for none): "
+                                (with-current-buffer buf
+                                  (config-todo--collect-prefixes "DONE"))
+                                nil nil nil nil ""))
+          (separators (with-current-buffer buf
+                        (config-todo--collect-separators)))
+          (choice (completing-read "Separator: " separators)))
+     (list desc pfx choice)))
+  (with-current-buffer (find-file-noselect config-todo-file)
+    (config-todo--goto-separator separator)
+    (config-todo-append "DONE" description prefix)
+    (save-buffer)))
 
 ;;; Line movement
 
