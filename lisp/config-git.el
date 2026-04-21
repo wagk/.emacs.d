@@ -612,9 +612,8 @@ assume # starts a comment."
   (majutsu-annotate-highlight
    ((default . (:foreground unspecified
                 :background unspecified
-                :inherit sol-superlight-background))))
-  :init
-  (evil-ex-define-cmd "jj" #'majutsu))
+                :inherit sol-superlight-background)))))
+
   ;; (evil-ex-define-cmd "bl[ame]" #'(lambda ()
   ;;                                   (interactive)
   ;;                                   (require 'magit)
@@ -700,15 +699,18 @@ assume # starts a comment."
 ;; (use-package jujutsu
 ;;   :ensure (:host github :repo "bennyandresen/jujutsu.el" :branch "trunk"))
 
-;; (with-eval-after-load 'evil
-;;   (evil-define-operator --evil-async-jj-command (&optional args)
-;;     (interactive "<a>")
-;;     (let ((command (string-trim (concat "jj " args)))
-;;           (buffer-name (if-let* ((project (project-current nil)))
-;;                            (format "*jj< %s >*" (project-root project)))))
-;;       (add-to-history 'shell-command-history command)
-;;       (async-shell-command command buffer-name)))
-;;   (evil-ex-define-cmd "jj" #'--evil-async-jj-command))
+(with-eval-after-load 'evil
+  (evil-define-command --evil-async-jj-command (&optional args)
+    (interactive "<a>")
+    (let* ((command (string-trim (concat "jj " args)))
+           (buffer-name (if-let* ((project (project-current nil)))
+                            (format "*jj<%s>*" (project-root project))
+                          "*jj*"))
+           (process-environment (cons "PAGER=cat" process-environment)))
+      (add-to-history 'shell-command-history command)
+      (async-shell-command command buffer-name)))
+  (evil-ex-define-cmd "jj" #'--evil-async-jj-command)
+  (evil-ex-define-cmd "j" "jj"))
 
 (defun --delete-git-lock-file ()
   (interactive)
