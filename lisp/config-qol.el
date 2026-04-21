@@ -741,11 +741,14 @@
   :commands (eat eat-project)
   :general
   (:states 'normal
-   "g \\" #'--toggle-eat)
+   "g RET" #'--toggle-eat
+   "g \\"  #'--toggle-eat)
   (eat-mode-map
    :states 'normal
-   ;; "q" #'bury-buffer)
    "q" #'delete-window)
+  (eat-mode-map
+   :states 'insert
+   "M-y" #'eat-yank-from-kill-ring)
   ;; Unbind C-[ from eat's semi-char mode so evil can return to normal
   ;; mode. Use C-c C-z to toggle sending ESC to the terminal when needed.
   (eat-semi-char-mode-map
@@ -768,7 +771,7 @@
        (or (let ((root (when-let* ((proj (project-current)))
                         (project-root proj))))
               (cl-find-if
-               (lambda (b) (and (string-search "eat" (buffer-name b))
+               (lambda (b) (and (string-search "\*eat" (buffer-name b))
                                 (with-current-buffer b
                                   (and (derived-mode-p 'eat-mode)
                                        (or (null root)
