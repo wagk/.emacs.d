@@ -740,10 +740,16 @@
                    (:exclude ".dir-locals.el" "*-tests.el")))
   :commands (eat eat-project)
   :general
+  (:states 'normal
+   "g \\" #'--toggle-eat)
   (eat-mode-map
    :states 'normal
    ;; "q" #'bury-buffer)
    "q" #'delete-window)
+  ;; Unbind C-[ from eat's semi-char mode so evil can return to normal
+  ;; mode. Use C-c C-z to toggle sending ESC to the terminal when needed.
+  (eat-semi-char-mode-map
+   "C-[" nil)
   :hook
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
@@ -753,6 +759,25 @@
   (eat-term-inside-emacs "true")
   (eat-enable-yank-to-terminal t)
   :init
+  (defun --toggle-eat ()
+    "Toggle an eat terminal buffer. Dismiss if already in one."
+    (interactive)
+    (if (derived-mode-p 'eat-mode)
+        (delete-window)
+      (pop-to-buffer
+       (or (let ((root (when-let* ((proj (project-current)))
+                        (project-root proj))))
+              (cl-find-if
+               (lambda (b) (and (string-search "eat" (buffer-name b))
+                                (with-current-buffer b
+                                  (and (derived-mode-p 'eat-mode)
+                                       (or (null root)
+                                           (string-prefix-p root default-directory))))))
+               (buffer-list)))
+           (save-window-excursion
+             (if (project-current) (eat-project) (eat))
+             (current-buffer))))
+      (evil-insert-state)))
   (--evil-define-splits "term" #'(lambda () (interactive)
                                    (if (project-current)
                                        (eat-project)
