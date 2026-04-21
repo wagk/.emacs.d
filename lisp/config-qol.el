@@ -224,7 +224,7 @@
 (use-package whitespace-cleanup-mode
   :ensure (:host github
            :repo "purcell/whitespace-cleanup-mode"
-           :branch "master")
+           :branch "main")
   :config
   (global-whitespace-cleanup-mode))
 
