@@ -741,7 +741,8 @@
   :general
   (eat-mode-map
    :states 'normal
-   "q" #'bury-buffer)
+   ;; "q" #'bury-buffer)
+   "q" #'delete-window)
   :hook
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
