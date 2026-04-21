@@ -738,6 +738,10 @@
                    ("integration" "integration/*")
                    (:exclude ".dir-locals.el" "*-tests.el")))
   :commands (eat eat-project)
+  :general
+  (eat-mode-map
+   :states 'normal
+   "q" #'bury-buffer)
   :hook
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
