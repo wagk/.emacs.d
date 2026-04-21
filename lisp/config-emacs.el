@@ -1475,7 +1475,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   :ensure nil
   :blackout t
   :custom
-  (abbrev-file-name (locate-user-emacs-file "abbrevs.el"))
   (save-abbrevs 'silently)
   (only-global-abbrevs t)
   :general
@@ -1487,6 +1486,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :init
   ;; This makes it active globally
   (setq-default abbrev-mode t)
+  (customize-set-variable 'abbrev-file-name (locate-user-emacs-file "abbrevs.el"))
   (with-eval-after-load 'evil
    (evil-define-command my-inverse-add-global-abbrev (beg end _type)
      "Generates an abbrev for the given visual selection."
