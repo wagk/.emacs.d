@@ -937,11 +937,29 @@
   ;; ;; - if a region is highlighted, send the region via `claude-code-send-region'
   ;; (evil-define-command --claude-send)
 
+  (defun --claude-code-send-command ()
+    (interactive)
+    (if (use-region-p)
+      (let* ((beg (region-beginning))
+             (end (region-end))
+             (file (buffer-file-name))
+             (prompt (read-string "Instructions for Claude: "))
+             (ref (if file
+                      (format "@%s:%d-%d"
+                              file
+                              (line-number-at-pos beg)
+                              (line-number-at-pos end))
+                    (buffer-substring-no-properties beg end)))
+             (text (format "%s\n\n%s" prompt ref)))
+        (claude-code--do-send-command text))
+      (claude-code-send-command)))
+
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
   (evil-ex-define-cmd "c3"       #'claude-code-send-3)
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
-  (evil-ex-define-cmd "cc"       #'claude-code-send-command-with-context)
+  ;; (evil-ex-define-cmd "cc"       #'claude-code-send-command-with-context)
+  (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
   (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
   (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
