@@ -1088,7 +1088,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;; (config-define-bookmark "init" user-init-file)
   ;; (config-define-bookmark "local" user-local-file))
   :config
-  (bookmark-store "config" `((filename . ,user-emacs-directory)) t))
+  (bookmark-store "config" `((filename . ,user-emacs-directory)) nil))
 
 (use-package remember
   :ensure nil
