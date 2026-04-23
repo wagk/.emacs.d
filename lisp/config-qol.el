@@ -952,7 +952,7 @@
                     (buffer-substring-no-properties beg end)))
              (text (format "%s\n\n%s" prompt ref)))
         (claude-code--do-send-command text))
-      (claude-code-send-command)))
+      (claude-code-send-command-with-context)))
 
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
