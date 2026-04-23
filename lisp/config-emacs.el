@@ -1060,7 +1060,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (bookmark-save-flag 1 "Write to bookmark file immediately")
   :custom-face
   (bookmark-face
-   ((default . (:inherit sol-subtle)))))
+   ((default . (:inherit sol-subtle))))
   ;; :config
   ;; (cl-defun config-define-bookmark (name path &optional overwrite annotation)
   ;;   "Programmatically creates and stores bookmarks into the bookmark file. We do
@@ -1087,6 +1087,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;;       (bookmark-store name alist overwrite))))
   ;; (config-define-bookmark "init" user-init-file)
   ;; (config-define-bookmark "local" user-local-file))
+  :config
+  (bookmark-store "config" `((filename . ,user-emacs-directory)) t))
 
 (use-package remember
   :ensure nil
