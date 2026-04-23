@@ -780,6 +780,7 @@
            (save-window-excursion
              (if (project-current) (eat-project) (eat))
              (current-buffer))))
+      (eat-semi-char-mode)
       (evil-insert-state)))
   (--evil-define-splits "term" #'(lambda () (interactive)
                                    (if (project-current)
