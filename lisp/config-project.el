@@ -309,6 +309,8 @@ slowly over TRAMP."
   (evil-set-command-property #'projectile-switch-to-buffer :jump t)
 
   (--evil-define-splits "fd"  #'projectile-find-file)
+  ;; (with-eval-after-load 'consult-omni
+  ;;   (--evil-define-splits "fd"  #'--consult-omni-project-find)
   (--evil-define-splits "fdd" #'projectile-find-dir)
   (--evil-define-splits "fb"  #'projectile-switch-to-buffer)
   (--evil-define-splits "pd"  #'projectile-dired)

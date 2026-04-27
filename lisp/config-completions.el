@@ -252,7 +252,164 @@
            :repo "armindarvish/consult-omni"
            :branch "main"
            :files (:defaults "sources/*.el"))
-  :commands consult-omni)
+  :commands (consult-omni --consult-omni-project-find)
+  :config
+  ;; Backend helpers: prefer projectile, fall back to project.el
+  (defun --consult-omni--project-root ()
+    "Return the current project root, or nil."
+    (or (and (fboundp 'projectile-project-p)
+             (projectile-project-p)
+             (projectile-project-root))
+        (when-let ((proj (project-current)))
+          (project-root proj))))
+
+  (defun --consult-omni--project-files ()
+    "Return list of absolute file paths in the current project."
+    (when-let ((root (--consult-omni--project-root)))
+      (if (and (fboundp 'projectile-project-p)
+               (projectile-project-p))
+          (mapcar (lambda (f) (expand-file-name f root))
+                  (projectile-current-project-files))
+        (project-files (project-current)))))
+
+  (defun --consult-omni--project-dirs ()
+    "Return list of absolute directory paths in the current project."
+    (when-let ((root (--consult-omni--project-root)))
+      (if (and (fboundp 'projectile-project-p)
+               (projectile-project-p))
+          (mapcar (lambda (d) (expand-file-name d root))
+                  (projectile-current-project-dirs))
+        (delete-dups
+         (mapcar #'file-name-directory
+                 (project-files (project-current)))))))
+
+  (defun --consult-omni--match-tokens-p (query str)
+    "Return non-nil if all whitespace-separated tokens in QUERY match STR."
+    (let ((tokens (split-string query nil t)))
+      (or (null tokens)
+          (cl-every (lambda (tok) (string-match-p (regexp-quote tok) str))
+                    tokens))))
+
+  ;; Source: Project Files (narrow ?f)
+  (cl-defun --consult-omni--project-files-request (input &rest args &key callback &allow-other-keys)
+    "Fetch project files matching INPUT."
+    (pcase-let* ((`(,query . _) (consult-omni--split-command input (seq-difference args (list :callback callback))))
+                 (root (--consult-omni--project-root))
+                 (files (--consult-omni--project-files)))
+      (when (and root files)
+        (cl-loop for path in files
+                 when (--consult-omni--match-tokens-p query path)
+                 collect (let* ((rel (file-relative-name path root))
+                                (str (propertize rel 'face 'consult-omni-default-face)))
+                           (add-text-properties 0 1
+                            `(:source "Project Files" :title ,path :query ,query) str)
+                           str)))))
+
+  (consult-omni-define-source "Project Files"
+    :narrow-char ?f
+    :type 'sync
+    :category 'file
+    :request #'--consult-omni--project-files-request
+    :min-input 0
+    :state (lambda ()
+             (let ((preview (consult--file-preview)))
+               (lambda (action cand)
+                 (funcall preview action
+                          (and cand (get-text-property 0 :title cand))))))
+    :on-callback (lambda (cand)
+                   (when-let ((path (get-text-property 0 :title cand)))
+                     (find-file path)))
+    :preview-key consult-omni-preview-key
+    :search-hist 'consult-omni--search-history
+    :select-hist 'consult-omni--selection-history
+    :group #'consult-omni--group-function
+    :sort t
+    :enabled (lambda () (--consult-omni--project-root))
+    :annotate nil)
+
+  ;; Source: Project Dirs (narrow ?d)
+  (cl-defun --consult-omni--project-dirs-request (input &rest args &key callback &allow-other-keys)
+    "Fetch project directories matching INPUT."
+    (pcase-let* ((`(,query . _) (consult-omni--split-command input (seq-difference args (list :callback callback))))
+                 (root (--consult-omni--project-root))
+                 (dirs (--consult-omni--project-dirs)))
+      (when (and root dirs)
+        (cl-loop for path in dirs
+                 when (--consult-omni--match-tokens-p query path)
+                 collect (let* ((rel (file-relative-name path root))
+                                (str (propertize rel 'face 'consult-omni-default-face)))
+                           (add-text-properties 0 1
+                            `(:source "Project Dirs" :title ,path :query ,query) str)
+                           str)))))
+
+  (consult-omni-define-source "Project Dirs"
+    :narrow-char ?d
+    :type 'sync
+    :category 'file
+    :request #'--consult-omni--project-dirs-request
+    :min-input 0
+    :state (lambda ()
+             (let ((preview (consult--file-preview)))
+               (lambda (action cand)
+                 (funcall preview action
+                          (and cand (get-text-property 0 :title cand))))))
+    :on-callback (lambda (cand)
+                   (when-let ((path (get-text-property 0 :title cand)))
+                     (dired path)))
+    :preview-key consult-omni-preview-key
+    :search-hist 'consult-omni--search-history
+    :select-hist 'consult-omni--selection-history
+    :group #'consult-omni--group-function
+    :sort t
+    :enabled (lambda () (--consult-omni--project-root))
+    :annotate nil)
+
+  ;; Source: Project Buffers (narrow ?b)
+  (cl-defun --consult-omni--project-buffers-request (input &rest args &key callback &allow-other-keys)
+    "Fetch project buffers matching INPUT."
+    (pcase-let* ((`(,query . _) (consult-omni--split-command input (seq-difference args (list :callback callback))))
+                 (root (--consult-omni--project-root)))
+      (when root
+        (cl-loop for buf in (buffer-list)
+                 for file = (buffer-file-name buf)
+                 for name = (buffer-name buf)
+                 when (and file (string-prefix-p root file)
+                            (--consult-omni--match-tokens-p query name))
+                 collect (let ((str (propertize name 'face 'consult-omni-default-face)))
+                           (add-text-properties 0 1
+                            `(:source "Project Buffers" :title ,name :query ,query) str)
+                           str)))))
+
+  (consult-omni-define-source "Project Buffers"
+    :narrow-char ?b
+    :type 'sync
+    :category 'buffer
+    :request #'--consult-omni--project-buffers-request
+    :min-input 0
+    :state (lambda ()
+             (let ((preview (consult--buffer-preview)))
+               (lambda (action cand)
+                 (funcall preview action
+                          (and cand (get-text-property 0 :title cand))))))
+    :on-callback (lambda (cand)
+                   (when-let* ((name (get-text-property 0 :title cand))
+                               (buf (get-buffer name)))
+                     (switch-to-buffer buf)))
+    :preview-key consult-omni-preview-key
+    :search-hist 'consult-omni--search-history
+    :select-hist 'consult-omni--selection-history
+    :group #'consult-omni--group-function
+    :sort t
+    :enabled (lambda () (--consult-omni--project-root))
+    :annotate nil)
+
+  ;; Combined command
+  (defun --consult-omni-project-find ()
+    "Search project files, directories, and buffers."
+    (interactive)
+    (consult-omni-multi nil nil
+      ;; '("Project Buffers" "Project Files" "Project Dirs"))))
+      '("Project Dirs" "Project Files" "Project Buffers"))))
 
 (use-package marginalia
   :after consult
