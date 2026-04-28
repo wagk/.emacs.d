@@ -1014,6 +1014,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package eglot-booster
   :after eglot
   :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
+  ;; cargo install emacs-lsp-booster
   :if (executable-find "emacs-lsp-booster")
   :custom
   (eglot-booster-io-only t)
@@ -1069,7 +1070,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (bookmark-save-flag 1 "Write to bookmark file immediately")
   :custom-face
   (bookmark-face
-   ((default . (:inherit sol-subtle))))
+   ((default . (:inherit sol-subtle)))))
   ;; :config
   ;; (cl-defun config-define-bookmark (name path &optional overwrite annotation)
   ;;   "Programmatically creates and stores bookmarks into the bookmark file. We do
@@ -1096,8 +1097,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;;       (bookmark-store name alist overwrite))))
   ;; (config-define-bookmark "init" user-init-file)
   ;; (config-define-bookmark "local" user-local-file))
-  :config
-  (bookmark-store "config" `((filename . ,user-emacs-directory)) nil))
 
 (use-package remember
   :ensure nil
