@@ -1011,6 +1011,15 @@ Returns a string, or nil if there is no path associated with the buffer."
                                                         :useParameterNames t)
                                  :rangeExclusiveHints (:enable t)))))))
 
+(use-package eglot-booster
+  :after eglot
+  :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
+  :if (executable-find "emacs-lsp-booster")
+  :custom
+  (eglot-booster-io-only t)
+  :config
+  (eglot-booster-mode))
+
 (use-package consult-eglot
   :after (eglot consult)
   :commands (consult-eglot-symbols)
