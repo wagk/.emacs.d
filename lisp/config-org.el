@@ -497,7 +497,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 
 (use-package org-clock
   :ensure nil
-  :after org
+  :after (org evil)
   :custom
   (org-clock-clocked-in-display 'both)
   ;; (org-clock-persist 'history)
