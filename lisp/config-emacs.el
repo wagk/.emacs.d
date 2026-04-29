@@ -988,7 +988,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (add-to-list 'eglot-server-programs
                '((rust-ts-mode rust-mode) .
                  ("rust-analyzer" :initializationOptions
-                   (:check (:command "clippy")
+                   (:check (:command "check") ;; or "clippy"
                     :cargo (:allTargets t
                             :features "all")
                     :references (:excludeTests t)
