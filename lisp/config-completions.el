@@ -235,6 +235,7 @@
 
 (use-package consult-xref
   :ensure nil
+  :no-require t
   :after (:all consult xref)
   :config
   (setq xref-show-xrefs-function 'consult-xref))

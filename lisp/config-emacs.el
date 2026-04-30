@@ -153,10 +153,9 @@ The DWIM behaviour of this command is as follows:
   (error
    ((default . (:foreground ,sol-orange
                 :background unspecified
-                :bold t
                 :inverse-video nil
                 :inherit sol-err))
-    (((supports (:bold)))) . (:bold t)))
+    (((supports (:bold))) . (:bold t))))
   (minibuffer-prompt
    ((default . (:foreground ,sol-green))))
   (shadow
@@ -716,6 +715,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package dired-async
   :ensure nil
+  :no-require t
   :after (async config-theme) ;; part of this package
   :commands dired-async-mode
   :custom-face

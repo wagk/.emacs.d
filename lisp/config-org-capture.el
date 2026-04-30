@@ -140,22 +140,22 @@ this assumption."
   (setq org-capture-last-stored-marker (make-marker)))
 
 (with-eval-after-load 'org-capture
-  (require 'doct)
-  (setq org-capture-templates
-        (doct-add-to
-         org-capture-templates
-         `(("Scratch"
-            :keys "scratch"
-            :type plain
-            :function
-            ,#'(lambda () (scratch-buffer) (goto-char (point-max)))
-            :empty-lines-before 1
-            :unnarrowed nil
-            :no-save t
-            :template
-            ,#'--capture-template-interesting
-            :after-finalize
-            ,#'--HACK-discard-last-stored-marker)))))
+  (with-eval-after-load 'doct
+    (setq org-capture-templates
+          (doct-add-to
+           org-capture-templates
+           `(("Scratch"
+              :keys "scratch"
+              :type plain
+              :function
+              ,#'(lambda () (scratch-buffer) (goto-char (point-max)))
+              :empty-lines-before 1
+              :unnarrowed nil
+              :no-save t
+              :template
+              ,#'--capture-template-interesting
+              :after-finalize
+              ,#'--HACK-discard-last-stored-marker))))))
 
 ;; (with-eval-after-load 'evil
 ;;   (evil-ex-define-cmd "ss" #'(lambda () (interactive)

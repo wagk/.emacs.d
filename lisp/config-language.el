@@ -517,6 +517,7 @@ Lisp function does not specify a special indentation."
            (featurep 'treesit)
            (treesit-language-available-p 'python))
   :ensure nil
+  :no-require t
   :init
   (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))
   :general

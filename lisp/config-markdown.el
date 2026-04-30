@@ -713,24 +713,24 @@ Returns nil if it belongs to no vault."
                                    (dired config-markdown-active-vault)))))
 
 (with-eval-after-load 'org-capture
-  (require 'doct)
-  (require 'config-org-capture)
-  (require 'markdown-datetree)
-  (cl-defun --datetree-heading ()
-    "Goes to the capture destination and figures out which datetree headers it
+  (with-eval-after-load 'doct
+    (require 'config-org-capture)
+    (require 'markdown-datetree)
+    (cl-defun --datetree-heading ()
+      "Goes to the capture destination and figures out which datetree headers it
 should prepopulate."
-    (with-current-buffer (org-capture-get :buffer)
-      (save-restriction
-        (widen)
-        (markdown-datetree-template-heading))))
-  (cl-defun --datetree-capture-template ()
-    (concat "%(--datetree-heading)\n"
-            (--capture-template-interesting
-             :timestamp-format config-markdown-time-capture-format-string
-             :collect-tags nil)))
-  (setq org-capture-templates
-        (doct-add-to
-         org-capture-templates
+      (with-current-buffer (org-capture-get :buffer)
+        (save-restriction
+          (widen)
+          (markdown-datetree-template-heading))))
+    (cl-defun --datetree-capture-template ()
+      (concat "%(--datetree-heading)\n"
+              (--capture-template-interesting
+               :timestamp-format config-markdown-time-capture-format-string
+               :collect-tags nil)))
+    (setq org-capture-templates
+          (doct-add-to
+           org-capture-templates
          `(("Header - File"
             :keys "fh"
             :type plain
@@ -796,7 +796,7 @@ should prepopulate."
             :after-finalize
             ,#'--HACK-discard-last-stored-marker
             :template
-            ,#'--datetree-capture-template)))))
+            ,#'--datetree-capture-template))))))
 (with-eval-after-load 'evil
   (evil-ex-define-cmd "nv" #'config-markdown-select-directory)
   (evil-ex-define-cmd "nd" #'(lambda () (interactive)

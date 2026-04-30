@@ -99,7 +99,15 @@
   (load-prefer-newer t)
   (compile-angel-verbose t)
   :config
-  (compile-angel-exclude-directory user-lisp-dir)
+  ;; user-lisp-dir is intentionally NOT excluded — we want compile-angel
+  ;; to manage byte-compilation of the config-*.el files in lisp/.
+  ;;
+  ;; config-elpaca.el IS excluded because it bootstraps elpaca itself.
+  ;; Byte-compiling it expands the (elpaca ...) macro at compile time,
+  ;; baking in references to elpaca internals (e.g. elpaca--expand-declaration)
+  ;; that aren't defined yet at the .elc's own load time — the file's own
+  ;; (require 'elpaca) runs *after* the expanded macro body executes.
+  (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-elpaca.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "local.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))

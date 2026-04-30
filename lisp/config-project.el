@@ -337,7 +337,9 @@ slowly over TRAMP."
                                    (t
                                     (if (projectile-project-root)
                                         (projectile-run-eat)
-                                      (eat))))))
+                                      (eat))
+                                    (evil-insert-state)
+                                    (goto-char (point-max))))))
   (--evil-define-splits "ss" "ps")
 
   (with-eval-after-load 'compile

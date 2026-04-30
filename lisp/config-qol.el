@@ -674,6 +674,7 @@
 
 (use-package gptel-context
   :ensure nil
+  :no-require t
   :after (gptel config-theme)
   :defer t
   :custom-face
@@ -686,6 +687,7 @@
 
 (use-package gptel-rewrite
   :ensure nil
+  :no-require t
   :after (gptel config-theme evil)
   :defer t
   :commands gptel-rewrite
@@ -810,6 +812,7 @@
 
 (use-package kubernetes-vars
   :ensure nil
+  :no-require t
   :after (kubernetes config-theme)
   :custom-face
   (kubernetes-namespace
@@ -959,7 +962,6 @@
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
   (evil-ex-define-cmd "c3"       #'claude-code-send-3)
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
-  ;; (evil-ex-define-cmd "cc"       #'claude-code-send-command-with-context)
   (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
   (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
@@ -1008,6 +1010,7 @@ already on a claude code buffer."
           (claude-code))))))
 
 (use-package monet
+  :disabled t
   :ensure (:host github :repo "stevemolitor/monet" :branch "main")
   :after claude-code
   :custom

@@ -181,6 +181,7 @@ assume # starts a comment."
 
 (use-package magit-bisect
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :custom-face
   (magit-bisect-bad
@@ -192,6 +193,7 @@ assume # starts a comment."
 
 (use-package magit-blame
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :hook
   (magit-blame-mode-hook . (lambda ()
@@ -208,6 +210,7 @@ assume # starts a comment."
 
 (use-package magit-sequence
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :custom-face
   (magit-sequence-head
@@ -222,6 +225,7 @@ assume # starts a comment."
 
 (use-package magit-section
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :custom
   (magit-section-visibility-indicators '(("..." . t)))
@@ -243,6 +247,7 @@ assume # starts a comment."
 
 (use-package magit-log
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :custom-face
   (magit-log-graph
@@ -257,6 +262,7 @@ assume # starts a comment."
 
 (use-package magit-reflog
   :ensure nil
+  :no-require t
   :after (config-theme magit)
   :custom-face
   (magit-reflog-amend
@@ -280,6 +286,7 @@ assume # starts a comment."
 
 (use-package magit-diff
   :ensure nil
+  :no-require t
   :after (magit config-theme)
   :general
   (magit-diff-mode-map

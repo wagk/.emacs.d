@@ -290,10 +290,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 
     (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
 
-(with-eval-after-load 'org-persist
-  (require 'f)
-  (customize-set-value 'org-persist-directory
-                       (f-join no-littering-var-directory "org-persist/")))
+(with-eval-after-load 'no-littering
+  (with-eval-after-load 'org-persist
+    (customize-set-value 'org-persist-directory
+                         (expand-file-name "org-persist/" no-littering-var-directory))))
 
 (use-package org-id
   :ensure nil
@@ -410,11 +410,11 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      (fset fns fn)
      fn))
   :config
-  (require 'evil-org-agenda)
   (customize-set-value 'org-agenda-start-day "-1d"
                        "For some reason this isn't being recognized
                        and loaded in `:custom`")
-  (evil-org-agenda-set-keys)
+  (with-eval-after-load 'evil-org-agenda
+    (evil-org-agenda-set-keys))
   (with-eval-after-load 'tab-bar
     (general-define-key
      :keymaps 'org-agenda-mode-map
