@@ -983,33 +983,40 @@ Returns a string, or nil if there is no path associated with the buffer."
   :config
   (define-advice eglot-rename (:after (&rest _) --save-renamed-files)
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
-    (save-some-buffers t #'save-some-buffers-root))
+    (save-some-buffers t #'save-some-buffers-root)))
 
-  (add-to-list 'eglot-server-programs
-               '((rust-ts-mode rust-mode) .
-                 ("rust-analyzer" :initializationOptions
-                   (:check (:command "check") ;; or "clippy"
-                    :cargo (:allTargets t
-                            :features "all")
-                    :references (:excludeTests t)
-                    :diagnostics (:styleLints (:enable t))
-                    :assist (:emitMustUse t
-                             :preferSelf t)
-                    :workspace (:symbol (:search (:scope "workspace"
-                                                  :kind "all_symbols")))
-                    :inlayHints (:bindingModeHints (:enable t)
-                                 :closingBraceHints (:minLines 1)
-                                 :closureCaptureHints (:enable t)
-                                 ;; :closureReturnTypeHints (:enable "with_block")
-                                 :closureReturnTypeHints (:enable "always")
-                                 :discriminantHints (:enable "always")
-                                 :expressionAdjustmentHints (:enable "reborrow")
-                                 :genericParameterHints (:lifetime (:enable t)
-                                                         :type (:enable t))
-                                 :implicitDrops (:enable t)
-                                 :lifetimeElisionHints (:enable "skip_trivial"
-                                                        :useParameterNames t)
-                                 :rangeExclusiveHints (:enable t)))))))
+  ;; (add-to-list 'eglot-server-programs
+  ;;              '((rust-ts-mode rust-mode) .
+  ;;                ("rust-analyzer"
+  ;;                 :initializationOptions
+  ;;                 (:check (:command "check") ;; or "clippy"
+  ;;                  :cargo (:allTargets t
+  ;;                          :features "all")
+  ;;                  :completion (:fullFunctionSignatures (:enable t)
+  ;;                               :privateEditable (:enable t)
+  ;;                               :termSearch (:enable t))
+  ;;                  :references (:excludeTests t)
+  ;;                  :document (:symbol (:search (:excludeLocals :json-false)))
+  ;;                  :diagnostics (:styleLints (:enable t))
+  ;;                  :hover (:actions (:references (:enable t)))
+  ;;                  :assist (:emitMustUse t
+  ;;                           :preferSelf t)
+  ;;                  :workspace (:symbol (:search (:scope "workspace"
+  ;;                                                :kind "all_symbols")))
+  ;;                  :inlayHints (:bindingModeHints (:enable t)
+  ;;                               :closingBraceHints (:minLines 1)
+  ;;                               :closureCaptureHints (:enable t)
+  ;;                               ;; :closureReturnTypeHints (:enable "with_block")
+  ;;                               :closureReturnTypeHints (:enable "always")
+  ;;                               :discriminantHints (:enable "always")
+  ;;                               :expressionAdjustmentHints (:enable "reborrow")
+  ;;                               :parameterHints (:missingArguments (:enable t))
+  ;;                               :genericParameterHints (:lifetime (:enable t)
+  ;;                                                       :type (:enable t))
+  ;;                               :implicitDrops (:enable t)
+  ;;                               :lifetimeElisionHints (:enable "skip_trivial"
+  ;;                                                      :useParameterNames t)
+  ;;                               :rangeExclusiveHints (:enable t)))))))
 
 (use-package eglot-booster
   :after eglot
