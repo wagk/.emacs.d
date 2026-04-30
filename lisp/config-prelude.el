@@ -104,7 +104,8 @@
     (when (stringp custom-file)
           (push (concat "/" (file-name-nondirectory custom-file)
                   compile-angel-excluded-files))))
-  (compile-angel-on-load-mode))
+  (compile-angel-on-load-mode)
+  (compile-angel-on-save-local-mode))
 
 ;; Garbage collection
 (use-package gcmh
