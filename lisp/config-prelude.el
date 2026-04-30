@@ -109,6 +109,7 @@
 
 ;; Garbage collection
 (use-package gcmh
+  :if (not (fboundp 'igc-info))
   :ensure (:host github :repo "emacsmirror/gcmh" :branch "master")
   :custom
   (gcmh-verbose nil)
