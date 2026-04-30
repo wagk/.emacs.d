@@ -86,6 +86,26 @@
 
 ;; Package stuff end
 
+(use-package compile-angel
+  :ensure (:host github :repo "jamescherti/compile-angel.el" :branch "main")
+  :custom
+  (load-prefer-newer t)
+  (compile-angel-verbose t)
+  :config
+  (with-eval-after-load "savehist"
+    (push (concat "/" (file-name-nondirectory savehist-file)
+            compile-angel-excluded-files)))
+  ;; Ensure that the value of `recentf-save-file` is updated before proceeding
+  (with-eval-after-load "recentf"
+    (push (concat "/" (file-name-nondirectory recentf-save-file)
+            compile-angel-excluded-files)))
+  ;; Ensure that the value of `custom-file` is updated before proceeding
+  (with-eval-after-load "cus-edit"
+    (when (stringp custom-file)
+          (push (concat "/" (file-name-nondirectory custom-file)
+                  compile-angel-excluded-files))))
+  (compile-angel-on-load-mode))
+
 ;; Garbage collection
 (use-package gcmh
   :ensure (:host github :repo "emacsmirror/gcmh" :branch "master")
@@ -187,6 +207,7 @@
       (f-mkdir dir))
     (add-to-list 'auto-save-file-name-transforms
                  `(".*" ,dir t))))
+
 
 ;; (let ((custom (locate-user-emacs-file "custom.el")))
 ;;   (unless (f-exists-p custom)
