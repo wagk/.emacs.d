@@ -1028,6 +1028,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   :config
   (eglot-booster-mode))
 
+(use-package eglot-codelens
+  :ensure (:host github :repo "Gavinok/eglot-codelens" :branch "master")
+  :after eglot
+  :config
+  (eglot-codelens-mode))
+
 (use-package consult-eglot
   :after (eglot consult)
   :commands (consult-eglot-symbols)
