@@ -84,7 +84,14 @@
     (customize-set-variable 'use-package-hook-name-suffix nil)
     (require 'use-package))
 
+;; Wait for elpaca-use-package-mode to be active before evaluating any
+;; use-package forms. Without this, use-package expands with package.el's
+;; :ensure handler instead of elpaca's, so packages below never get queued.
+(elpaca-wait)
+
 ;; Package stuff end
+
+;; TODO (pangt): look at user-lisp-directory
 
 (use-package compile-angel
   :ensure (:host github :repo "jamescherti/compile-angel.el" :branch "main")
@@ -92,18 +99,20 @@
   (load-prefer-newer t)
   (compile-angel-verbose t)
   :config
+  (compile-angel-exclude-file (file-name-concat user-lisp-dir "config-elpaca.el"))
+  (compile-angel-exclude-file (file-name-concat user-lisp-dir "config-prelude.el"))
   (with-eval-after-load "savehist"
-    (push (concat "/" (file-name-nondirectory savehist-file)
-            compile-angel-excluded-files)))
+    (push (concat "/" (file-name-nondirectory savehist-file))
+          compile-angel-excluded-files))
   ;; Ensure that the value of `recentf-save-file` is updated before proceeding
   (with-eval-after-load "recentf"
-    (push (concat "/" (file-name-nondirectory recentf-save-file)
-            compile-angel-excluded-files)))
+    (push (concat "/" (file-name-nondirectory recentf-save-file))
+          compile-angel-excluded-files))
   ;; Ensure that the value of `custom-file` is updated before proceeding
   (with-eval-after-load "cus-edit"
     (when (stringp custom-file)
-          (push (concat "/" (file-name-nondirectory custom-file)
-                  compile-angel-excluded-files))))
+          (push (concat "/" (file-name-nondirectory custom-file))
+                compile-angel-excluded-files)))
   (compile-angel-on-load-mode)
   (compile-angel-on-save-local-mode))
 
