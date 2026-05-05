@@ -99,8 +99,11 @@
   (load-prefer-newer t)
   (compile-angel-verbose t)
   :config
-  (compile-angel-exclude-file (file-name-concat user-lisp-dir "config-elpaca.el"))
-  (compile-angel-exclude-file (file-name-concat user-lisp-dir "config-prelude.el"))
+  (compile-angel-exclude-directory user-lisp-dir)
+  (compile-angel-exclude-file (locate-user-emacs-file "local.el"))
+  (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
+  (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))
+  (compile-angel-exclude-file (locate-user-emacs-file "abbrevs.el"))
   (with-eval-after-load "savehist"
     (push (concat "/" (file-name-nondirectory savehist-file))
           compile-angel-excluded-files))
