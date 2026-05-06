@@ -73,44 +73,22 @@
 
 ;; TODO (pangt): look at user-lisp-directory
 
-(use-package compile-angel
-  :ensure (:host github :repo "jamescherti/compile-angel.el" :branch "main")
+(use-package auto-compile
+  :ensure (:host github :repo "emacscollective/auto-compile" :branch "main")
   :custom
   (load-prefer-newer t)
-  (compile-angel-verbose t)
-  ;; Avoid a race between compile-angel's startup load-history sweep and
-  ;; the elpaca queue: files loaded before compile-angel activates would
-  ;; otherwise be byte-compiled while their dependencies (e.g. `evil')
-  ;; may not yet be on `load-path', producing broken .elc.  Compile only
-  ;; on subsequent loads and on save, when packages are guaranteed loaded.
-  (compile-angel-on-load-compile-load-history t)
   :config
-  ;; user-lisp-dir is intentionally NOT excluded — we want compile-angel
-  ;; to manage byte-compilation of the config-*.el files in lisp/.
-  ;;
-  ;; config-elpaca.el IS excluded because it bootstraps elpaca itself.
-  ;; Byte-compiling it expands the (elpaca ...) macro at compile time,
-  ;; baking in references to elpaca internals (e.g. elpaca--expand-declaration)
-  ;; that aren't defined yet at the .elc's own load time — the file's own
-  ;; (require 'elpaca) runs *after* the expanded macro body executes.
-  (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-elpaca.el"))
-  (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
-  (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))
-  (compile-angel-exclude-file (locate-user-emacs-file "abbrevs.el"))
-  (with-eval-after-load "savehist"
-    (push (concat "/" (file-name-nondirectory savehist-file))
-          compile-angel-excluded-files))
-  ;; Ensure that the value of `recentf-save-file` is updated before proceeding
-  (with-eval-after-load "recentf"
-    (push (concat "/" (file-name-nondirectory recentf-save-file))
-          compile-angel-excluded-files))
-  ;; Ensure that the value of `custom-file` is updated before proceeding
-  (with-eval-after-load "cus-edit"
-    (when (stringp custom-file)
-          (push (concat "/" (file-name-nondirectory custom-file))
-                compile-angel-excluded-files)))
-  (compile-angel-on-load-mode)
-  (compile-angel-on-save-local-mode))
+  ;; All auto-compile activation deferred to elpaca-after-init-hook so
+  ;; recompile triggers fire only after every queued package is loaded.
+  ;; Otherwise byte-compile of a config-*.el can race elpaca's queue
+  ;; and produce a broken .elc when use-package keyword handlers (e.g.
+  ;; :general) aren't yet defined.
+  (add-hook 'elpaca-after-init-hook
+            (lambda ()
+              (auto-compile-on-load-mode)
+              (auto-compile-on-save-mode)
+              (byte-recompile-directory
+               (locate-user-emacs-file "lisp") 0))))
 
 (use-package no-littering
   :ensure (:host github :repo "emacscollective/no-littering")
@@ -143,12 +121,6 @@
 
 (use-package compat
   :ensure (:host github :repo "emacs-straight/compat" :branch "master"))
-
-;; (use-package auto-compile
-;;   :ensure (:host github :repo "emacscollective/auto-compile" :branch "main")
-;;   :config
-;;   (auto-compile-on-load-mode)
-;;   (auto-compile-on-save-mode))
 
 (use-package blackout
   :ensure (:host github :repo "emacsmirror/blackout" :branch "master"))

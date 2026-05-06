@@ -1,4 +1,4 @@
-;; -*- lexical-binding: nil -*-
+;; -*- lexical-binding: nil; no-byte-compile: t -*-
 
 ;; This file bootstraps Elpaca itself, so `elpaca' (the macro) and helpers
 ;; aren't loadable at compile time. Forward-declare them.
