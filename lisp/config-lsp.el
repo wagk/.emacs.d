@@ -1,5 +1,12 @@
 ;; -*- lexical-binding: nil; -*-
 
+(eval-when-compile
+  (require 'dash    nil t)   ;; `->>' threading macro
+  (require 'general nil t))  ;; `general-define-key' macro
+
+;; Defined later inside the `lsp-mode' :init block.
+(declare-function --lsp-orderless-completion "config-lsp")
+
 (use-package spinner
   :ensure (:host github :repo "emacs-straight/spinner" :branch "master"))
 

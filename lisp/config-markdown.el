@@ -6,6 +6,43 @@
 ;; bootstrapped markdown configuration we can use.
 (require 'config-evil)
 (require 'config-helpers)
+(eval-when-compile (when (locate-library "transient") (let ((after-load-alist nil) (after-load-functions nil)) (require 'transient))))
+(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-text-object, etc.
+
+(eval-when-compile
+  (require 'dash nil t)  ;; threading macros (`->', `->>', `-->')
+  (require 's    nil t)  ;; some `s-' helpers expand inline
+  (when (locate-library "marginalia")
+    (let ((after-load-alist nil) (after-load-functions nil))
+      (require 'marginalia)))) ;; `marginalia--fields' is a macro
+
+;; Runtime-only references: declare so the native compiler trusts them.
+(declare-function s-starts-with-p   "s")
+(declare-function s-split-up-to     "s")
+(declare-function -find             "dash")
+(declare-function f-ancestor-of-p   "f")
+(declare-function ht-create         "ht")
+(declare-function ht-get            "ht")
+(declare-function ht-set            "ht")
+(declare-function yaml-parse-string "yaml")
+(declare-function consult-imenu     "consult-imenu")
+(declare-function rg-run            "rg")
+(declare-function org-capture-get   "org-capture")
+(declare-function doct-add-to       "doct")
+(declare-function outline-back-to-heading "outline")
+(declare-function outline-next-preface    "outline")
+(declare-function markdown-outline-next        "markdown-mode")
+(declare-function markdown-insert-header       "markdown-mode")
+(declare-function markdown-insert-reference-link "markdown-mode")
+(declare-function markdown-list-item-at-point-p "markdown-mode")
+(declare-function marginalia--fields           "marginalia")
+;; Defined later in this file or by use-package macros below.
+(declare-function --my-markdown-do                 "config-markdown")
+(declare-function --capture-template-interesting   "config-markdown")
+(declare-function --HACK-discard-last-stored-marker "config-markdown")
+(declare-function --datetree-capture-template      "config-markdown")
+(declare-function --consult-ripgrep-active-vault   "config-markdown")
+(declare-function --evil-define-splits             "config-evil-helpers")
 
 (use-package markdown-mode
   :ensure (:host github :repo "jrblevin/markdown-mode")

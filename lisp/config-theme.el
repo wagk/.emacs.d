@@ -41,6 +41,19 @@
 ;; | cyan      | #2aa198 | 6/6  | cyan      | 37  #00afaf | 60 -35 -05 |  42 161 152 | 175  74  63 |
 ;; | green     | #859900 | 2/2  | green     | 64  #5f8700 | 60 -20  65 | 133 153   0 |  68 100  60 |
 
+;; Declare the solarized color variables so the byte-compiler doesn't
+;; treat them as free variables. The actual values are assigned by the
+;; `dolist' below (and may be pre-set in `local.el', in which case
+;; assignment is skipped).
+(defvar sol-base03)         (defvar sol-base02)         (defvar sol-base01)         (defvar sol-base00)
+(defvar sol-base0)          (defvar sol-base1)          (defvar sol-base2)          (defvar sol-base3)
+(defvar sol-yellow)         (defvar sol-orange)         (defvar sol-red)            (defvar sol-magenta)
+(defvar sol-violet)         (defvar sol-blue)           (defvar sol-cyan)           (defvar sol-green)
+(defvar sol-termcol-base03) (defvar sol-termcol-base02) (defvar sol-termcol-base01) (defvar sol-termcol-base00)
+(defvar sol-termcol-base0)  (defvar sol-termcol-base1)  (defvar sol-termcol-base2)  (defvar sol-termcol-base3)
+(defvar sol-termcol-yellow) (defvar sol-termcol-orange) (defvar sol-termcol-red)    (defvar sol-termcol-magenta)
+(defvar sol-termcol-violet) (defvar sol-termcol-blue)   (defvar sol-termcol-cyan)   (defvar sol-termcol-green)
+
 (dolist (col '((sol-base03          . "#002b36")
                (sol-base02          . "#073642")
                (sol-base01          . "#586e75")
@@ -82,12 +95,16 @@
 
 ;; NOTE (pangt): Some of the themeing configs are at `early-init.el'
 
+;; Loaded at runtime inside `with-eval-after-load' blocks below.
+(declare-function evil-ex-define-cmd    "evil-ex")
+(declare-function evil-set-cursor-color "evil-common")
+
 (with-eval-after-load 'evil
   (evil-ex-define-cmd "faces" 'list-faces-display))
 
-(use-package solarized-definitions
-  :if (display-graphic-p)
-  :ensure (:host github :repo "sellout/emacs-color-theme-solarized" :main nil))
+;; (use-package solarized-definitions
+;;   :if (display-graphic-p)
+;;   :ensure (:host github :repo "sellout/emacs-color-theme-solarized" :main nil))
   ;; :config
   ;; (load-theme 'solarized t))
 

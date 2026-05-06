@@ -3,6 +3,7 @@
 ;;; config-qol.el --- Packages that add quality of life to existing emacs packages
 
 (require 'config-emacs)
+(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-command, etc.
 
 (use-package context-transient
   :ensure (:host github :repo "licht1stein/context-transient.el")

@@ -2,6 +2,12 @@
 
 (require 'config-theme)
 
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
+;; Loaded on demand by `config-jj-blame-show-change-at-point' below.
+(declare-function config-jj-show "config-jj-show-mode")
+(declare-function evil-ex-define-cmd "evil-ex")
+
 (defface config-jj-blame-change-id
   `((default . (:foreground unspecified
                 :inherit sol-strong-foreground)))

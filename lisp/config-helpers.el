@@ -6,6 +6,25 @@
 
 ;;; Code:
 
+;; This file loads during Elpaca bootstrap, before third-party packages are
+;; on `load-path'. Use `nil t' so `require' returns nil silently rather
+;; than raising `file-missing' during initial byte-compile. Macros only
+;; need to expand on subsequent (native-)compiles, when packages exist.
+(eval-when-compile
+  (require 'dash    nil t)  ;; threading macros (`-->', `->>')
+  (require 's       nil t)  ;; some `s-' helpers expand inline
+  (require 'general nil t)) ;; `general-define-key' is a macro
+
+;; Functional helpers from `s' and `dash' that are referenced from
+;; runtime-only code paths.
+(declare-function s-split        "s")
+(declare-function s-blank-str-p  "s")
+(declare-function s-trim         "s")
+(declare-function s-replace      "s")
+(declare-function s-downcase     "s")
+(declare-function s-join         "s")
+(declare-function -partial       "dash")
+
 (cl-defun --completing-read (prompt collection
                                     &key predicate require-match
                                     initial-input history default-value

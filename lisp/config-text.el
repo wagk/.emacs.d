@@ -2,6 +2,9 @@
 
 ;;; config-text.el --- Text related packages
 
+;; Loaded at runtime inside `with-eval-after-load' blocks below.
+(declare-function evil-ex-define-cmd "evil-ex")
+
 (use-package smartparens
   :ensure (:host github :repo "Fuco1/smartparens")
   :disabled t

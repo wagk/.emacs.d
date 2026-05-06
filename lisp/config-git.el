@@ -3,6 +3,16 @@
 (require 'use-package)
 (require 'config-helpers)
 (require 'config-project) ;; jira stuff
+(eval-when-compile (when (locate-library "transient") (let ((after-load-alist nil) (after-load-functions nil)) (require 'transient))))
+(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-command, etc.
+
+(declare-function --evil-async-jj-command "config-git")
+
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
+;; Runtime-only references for native-compile cleanliness.
+(declare-function evil-collection-with-editor-setup "evil-collection-with-editor")
+(declare-function markdown-mode "markdown-mode")
 
 (use-package with-editor
   :demand t
@@ -707,8 +717,9 @@ assume # starts a comment."
 ;;   :ensure (:host github :repo "bennyandresen/jujutsu.el" :branch "trunk"))
 
 (with-eval-after-load 'evil
-  (evil-define-command --evil-async-jj-command (&optional args)
-    (interactive "<a>")
+  ;; expanded `(interactive "<a>")'; :ex-arg attached below.
+  (defun --evil-async-jj-command (&optional args)
+    (interactive (list (when evil-called-from-ex-p evil-ex-argument)))
     (let* ((command (string-trim (concat "jj " args)))
            (buffer-name (if-let* ((project (project-current nil)))
                             (format "*jj<%s>*" (project-root project))
@@ -716,6 +727,7 @@ assume # starts a comment."
            (process-environment (cons "PAGER=cat" process-environment)))
       (add-to-history 'shell-command-history command)
       (async-shell-command command buffer-name)))
+  (evil-set-command-properties #'--evil-async-jj-command :ex-arg t)
   (evil-ex-define-cmd "jj" #'--evil-async-jj-command)
   (evil-ex-define-cmd "j" "jj"))
 
@@ -736,7 +748,7 @@ and if so executes `jj status' while logging the command output to
 the `*jj-undirty*' buffer.
 This function is most useful as hook, to frequently snapshot the
 workgin copy and update the JJ op log after files have been modified:
-  (add-hook 'after-save-hook 'jj-undirty)"
+  (add-hook \\='after-save-hook \\='jj-undirty)"
   (interactive)
   (when (locate-dominating-file "." ".jj")          ; detect JJ repo
     (progn

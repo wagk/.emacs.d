@@ -1,5 +1,11 @@
 ;; -*- lexical-binding: nil; -*-
 
+(eval-when-compile
+  (require 'dash nil t))   ;; `->>' threading macro
+
+(declare-function project-root "project")
+(declare-function doct-add-to  "doct")
+
 (require 'config-org)
 
 (use-package anaphora)

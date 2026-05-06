@@ -2,6 +2,10 @@
 
 (require 'use-package)
 
+;; Referenced inside an evil-mapped lambda; declare for native-compile.
+(declare-function evil-window-split  "evil-commands")
+(declare-function evil-window-vsplit "evil-commands")
+
 (customize-set-value 'evil-want-keybinding nil
                      "`evil-collections' wants this to be disabled
                      before even loading evil, see

@@ -2,6 +2,9 @@
 
 (require 'cl-lib)
 
+;; Provided by the `claude-code' package, available at runtime.
+(declare-function claude-code--buffer-p "claude-code")
+
 (defgroup claude-code-notify nil
   "Mode-line notifications for Claude Code."
   :group 'tools

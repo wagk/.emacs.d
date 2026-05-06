@@ -6,6 +6,15 @@
 
 ;; Author: Pang Tun Jiang <mail@pangt.dev>
 
+(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-operator
+
+;; Runtime-only references for native-compile cleanliness.
+(declare-function highlight-indent-guides-mode "highlight-indent-guides")
+(declare-function lsp-deferred                 "lsp-mode")
+(declare-function f-exists-p                   "f")
+;; Defined later in this file (inside a `with-eval-after-load' block).
+(declare-function --jamroot-imenu-index-matcher "config-language")
+
 ;; Also known as `emacs-lisp-mode'
 (use-package elisp-mode
   :ensure nil

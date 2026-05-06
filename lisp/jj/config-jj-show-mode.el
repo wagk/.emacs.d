@@ -2,6 +2,8 @@
 
 (require 'diff-mode)
 
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
 (defface config-jj-show-header-key
   `((default . (:foreground unspecified
                 :inherit sol-light-foreground)))

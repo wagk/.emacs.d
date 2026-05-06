@@ -108,6 +108,12 @@
   ;; that aren't defined yet at the .elc's own load time — the file's own
   ;; (require 'elpaca) runs *after* the expanded macro body executes.
   (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-elpaca.el"))
+  ;; config-prelude.el (this file) is excluded for the same reason: it
+  ;; activates `elpaca-use-package-mode' partway through. Byte-compiling
+  ;; it expands the use-package forms below before that mode is active,
+  ;; so they bake in plain `(require 'X nil t)' calls instead of elpaca's
+  ;; queueing expansion — packages then never queue.
+  (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-prelude.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "abbrevs.el"))
@@ -223,6 +229,9 @@
   (setq backup-directory-alist `(("." .  ,(file-name-concat
                                            no-littering-etc-directory
                                            "backups"))))
+  ;; no-littering's top-level setq clobbers `tempel-path' with a string;
+  ;; restore the list form rooted at .emacs.d/templates.eld.
+  (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
   (let ((dir (f-join no-littering-etc-directory "auto-save/")))
     (unless (f-exists-p dir)
       (f-mkdir dir))

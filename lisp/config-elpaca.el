@@ -1,5 +1,13 @@
 ;; -*- lexical-binding: nil -*-
 
+;; This file bootstraps Elpaca itself, so `elpaca' (the macro) and helpers
+;; aren't loadable at compile time. Forward-declare them.
+(declare-function elpaca                    "elpaca")
+(declare-function elpaca-process-queues     "elpaca")
+(declare-function elpaca-no-symlink-mode    "elpaca")
+(declare-function elpaca-generate-autoloads "elpaca")
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
 (defvar elpaca-installer-version 0.12)
 (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
 (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))

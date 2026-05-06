@@ -2,6 +2,28 @@
 
 (require 'use-package)
 
+(eval-when-compile
+  (require 'general nil t))    ;; `general-define-key' macro
+
+;; Runtime-only references for native-compile cleanliness.
+(declare-function evil-ex-define-cmd            "evil-ex")
+(declare-function evil-set-command-property     "evil-common")
+(declare-function evil-collection-consult-mark  "evil-collection-consult")
+(declare-function evil-collection-consult-setup "evil-collection-consult")
+(declare-function consult-imenu                 "consult-imenu")
+(declare-function consult-imenu-multi           "consult-imenu")
+(declare-function consult-info                  "consult-info")
+(declare-function consult-find-file-with-preview         "consult")
+(declare-function consult-project-find-file-with-preview "consult")
+(declare-function rg-menu                       "rg-menu")
+(declare-function cape-keyword                  "cape-keyword")
+(declare-function --evil-define-splits          "config-evil-helpers")
+;; Defined later in this file.
+(declare-function --consult-line-or-maybe-grep  "config-completions")
+(declare-function --orderless-consult-suffix    "config-completions")
+(declare-function --orderless-consult-dispatch  "config-completions")
+(declare-function vertico-reverse-mode          "vertico-reverse")
+
 ;; TODO: Figure out how to delete an entry from the completion
 ;; history
 (use-package vertico

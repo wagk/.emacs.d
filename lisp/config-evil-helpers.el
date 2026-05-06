@@ -2,6 +2,25 @@
 
 ;; (require 'config-evil)
 ;; Must be evaluated after evil is loaded!
+(eval-when-compile
+  (when (locate-library "evil")
+    (let ((after-load-alist nil) (after-load-functions nil))
+      (require 'evil))) ;; evil-define-command, etc.
+  (require 'dash    nil t)   ;; `->>', `-->' threading macros
+  (require 'general nil t))  ;; `general-define-key' macro
+
+;; Runtime-only references: declared so the native compiler trusts them.
+(declare-function f-join              "f")
+(declare-function f-ext-p             "f")
+(declare-function -any                "dash")
+(declare-function consult-buffer      "consult")
+(declare-function rg-define-search    "rg")
+(declare-function visual-fill-column-mode "visual-fill-column")
+(declare-function org-read-date       "org")
+(declare-function --completing-read   "config-helpers")
+;; Defined later in this file by `rg-define-search' (a macro that emits a
+;; defun); `--rg-search-lisp' is its expansion.
+(declare-function --rg-search-lisp    "config-evil-helpers")
 
 (evil-ex-define-cmd "vie[w]" #'(lambda () (interactive) (read-only-mode 'toggle)))
 

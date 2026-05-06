@@ -1,5 +1,51 @@
 ;; -*- lexical-binding: nil; -*-
 
+;; dash is required at compile time so its threading/anaphoric macros
+;; (`->>', `-keep', `-->' etc.) expand properly. Without this, the
+;; byte-compiler emits them as plain function calls and flags wrong
+;; arity for inner calls like `(mapcar FN)' inside `(->> ... mapcar)'.
+(eval-when-compile
+  (require 'dash    nil t)
+  (require 'general nil t)) ;; `general-define-key' is a macro
+
+;; `compile-history' is declared in compile.el, loaded at runtime when
+;; the user invokes a compile command.
+(defvar compile-history)
+
+;; All declared functions are referenced inside `with-eval-after-load'
+;; blocks for their respective packages or inside personal helpers loaded
+;; on demand, so they're guaranteed to exist at call time.
+(declare-function flycheck-list-errors "flycheck")
+(declare-function multi-term "multi-term")
+(declare-function evil-ex-define-cmd "evil-ex")
+(declare-function evil-set-command-property "evil-common")
+(declare-function f-touch "f")
+(declare-function f-exists-p "f")
+(declare-function f-join "f")
+(declare-function f-relative "f")
+(declare-function refine "refine")
+(declare-function consult-goto-line "consult")
+(declare-function consult-project-buffer "consult")
+(declare-function consult-ripgrep "consult")
+(declare-function compilation-buffer-p "compile")
+(declare-function kill-compilation "compile")
+(declare-function --evil-do-in-split "config-evil-helpers")
+(declare-function --evil-define-splits "config-evil-helpers")
+(declare-function --completing-read "config-completions")
+(declare-function --consult-todo "config-completions")
+;; Defined later in this file — but inside `with-eval-after-load' blocks,
+;; so the compiler cannot see them statically.
+(declare-function --project-buffer-name-function "config-project")
+(declare-function --project-dired-in-vsplit "config-project")
+(declare-function --project-dired-in-split "config-project")
+(declare-function --project-find-dir-in-vsplit "config-project")
+(declare-function --project-find-dir-in-split "config-project")
+(declare-function --project-any-command-in-vsplit "config-project")
+(declare-function --project-any-command-in-split "config-project")
+(declare-function --compile-command-completing-read "config-project")
+(declare-function --compile-command-delete "config-project")
+(declare-function --project-find-readme "config-project")
+
 ;; ;; unload local copy of `project'
 ;; ;; lisp stolen from https://github.com/progfolio/elpaca/issues/216
 ;; (cl-defun --elpaca-unload-project (e)
@@ -184,7 +230,7 @@
     ;; (evil-ex-define-cmd "pss" #'project-async-shell-command))
     (evil-ex-define-cmd "pss" #'(lambda () (interactive)
                                   (if (project-current)
-                                      (project-async-shell-command)
+                                      (command-execute #'project-async-shell-command)
                                     (command-execute #'async-shell-command))))
     (evil-ex-define-cmd "psh" "pss"))
 

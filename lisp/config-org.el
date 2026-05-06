@@ -2,6 +2,19 @@
 
 (require 'use-package)
 (require 'config-evil) ;; evil-org
+(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-{command,operator}
+
+(declare-function my-org-evil-fill "config-org")
+(declare-function my-org-clocking "config-org")
+
+;; Provided by third-party packages, loaded on demand inside
+;; `with-eval-after-load' blocks below.
+(declare-function sp-local-pair "smartparens")
+(declare-function evil-org-agenda-set-keys "evil-org-agenda")
+;; FIXME: `--org-roam-dailies-today' is referenced but not defined anywhere
+;; in this configuration. Likely meant `org-roam-dailies-capture-today' or
+;; was removed. Declared here to silence the byte-compiler.
+(declare-function --org-roam-dailies-today "config-org")
 
 ;;; org-mode
 
@@ -163,20 +176,30 @@
     (advice-add 'org-ctrl-c-ctrl-c :after
                 #'(lambda (&rest _)
                     (run-hook-with-args-until-success 'org-ctrl-c-ctrl-c-final-hook))))
+  ;; expanded `(evil-define-operator my-org-evil-fill ...)' — at compile time
+  ;; the macro is unavailable, so the byte-compiler emitted the form as a
+  ;; function call. That call evaluated `my-org-evil-fill' as a variable
+  ;; from within evil's own load (via the `with-eval-after-load' hook
+  ;; below), producing `(void-variable my-org-evil-fill)' and aborting
+  ;; evil's :config block — which then cascaded into every `:general'
+  ;; use-package keyword being unrecognized.
+  (defun my-org-evil-fill (beg end)
+    "Fill text."
+    (interactive (let ((range (evil-operator-range)))
+                   (list (car range) (cadr range))))
+    (save-excursion
+      (condition-case nil
+          (if (org-at-item-p)
+              (fill-paragraph nil t)
+            (fill-region beg end))
+        (error nil))))
   (with-eval-after-load 'evil
     (advice-add 'org-add-note :after #'evil-insert-state)
-    ;; NOTE: define our own hacked evil-fill and evil-fill-and-move
-    ;; so it will work on list items
-    (evil-define-operator my-org-evil-fill (beg end)
-      "Fill text."
-      :move-point nil
-      :type line
-      (save-excursion
-        (condition-case nil
-            (if (org-at-item-p)
-                (fill-paragraph nil t)
-              (fill-region beg end))
-          (error nil))))
+    (evil-set-command-properties #'my-org-evil-fill
+                                 :move-point nil
+                                 :type 'line
+                                 :keep-visual t
+                                 :suppress-operator t)
     (general-define-key
      :states 'normal
      :keymaps 'org-mode-map
@@ -515,10 +538,11 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
     (interactive)
     (require 'org-clock)
     (org-clock-goto (not (org-clocking-p))))
-  (evil-define-command my-org-clocking (&optional bang)
+  ;; expanded `(interactive "<!>")'; :ex-bang attached via with-eval-after-load.
+  (defun my-org-clocking (&optional bang)
     "Note that adding a ! means you mark the current task as the
   default."
-    (interactive "<!>")
+    (interactive (list evil-ex-bang))
     (require 'org-clock)
     (cond
      ((org-clocking-p) (org-clock-out))
@@ -529,6 +553,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      (t (org-clock-in '(4))))
     (when (or bang (not (marker-position org-clock-default-task)))
       (org-clock-mark-default-task)))
+  (with-eval-after-load 'evil
+    (evil-set-command-properties #'my-org-clocking :ex-bang t))
   (evil-ex-define-cmd "clock" #'my-org-clocking)
   (evil-ex-define-cmd "clocking" #'my-org-goto-clock)
   :config

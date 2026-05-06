@@ -1,5 +1,22 @@
 ;; -*- lexical-binding: t; -*-
 
+(eval-when-compile
+  (when (locate-library "evil")
+    (let ((after-load-alist nil) (after-load-functions nil))
+      (require 'evil))) ;; evil-define-motion
+  (require 'general nil t)) ;; `general-define-key' macro
+
+(require 'config-theme) ; sol-cyan, sol-yellow used in :foreground forms below
+
+(declare-function config-todo-forward-section "config-todo")
+(declare-function config-todo-backward-section "config-todo")
+(declare-function config-todo-around-section "config-todo")
+(declare-function --evil-define-splits "config-evil-helpers")
+
+;; Forward declarations: defined later in this file.
+(defvar config-todo-timestamp-gradient-mode)
+(defvar config-todo--fold-overlays)
+
 ;; config-todo -- line-based TODO file mode
 ;;
 ;; Schema: [PREFIX] STATE DATE [DATE] [NUMBER] DESCRIPTION [#tag ...] [-- ANNOTATION]
@@ -183,10 +200,10 @@ Group 1 is the entire line content; group 2 is the label.")
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
     ;; DONE lines: entire line gets strikethrough + faded
-    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (zero-or-more any) line-end)
+    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (zero-or-more anychar) line-end)
      (0 'config-todo-done-line-face t))
     ;; DONE annotations: override strikethrough for the result part
-    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more any) (group " -- ") (group (one-or-more any)) line-end)
+    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more anychar) (group " -- ") (group (one-or-more anychar)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
     ;; STATE keywords at start of line (with optional group prefix)
@@ -212,7 +229,7 @@ Group 1 is the entire line content; group 2 is the label.")
     (,(rx (group "~/" (one-or-more (not (any space)))))
      (1 'config-todo-filepath-face))
     ;; Annotation -- text (at end of line, after content)
-    (,(rx (group " -- ") (group (one-or-more any)) line-end)
+    (,(rx (group " -- ") (group (one-or-more anychar)) line-end)
      (1 'config-todo-annotation-marker-face)
      (2 'config-todo-annotation-face)))
   "Font-lock keywords for `config-todo-mode'.")
@@ -237,7 +254,7 @@ Returns nil for non-todo lines and for dangling lines (no item text)."
                (optional " " (group (regexp config-todo-timestamp-rx))) ; 4: done-date
                " "
                (optional (group (regexp config-todo-ordering-rx)) " ") ; 5: ordering
-               (group (zero-or-more any)))                           ; 6: item
+               (group (zero-or-more anychar)))                       ; 6: item
            str)
       ;; Capture all groups before any call that resets match-data
       ;; (config-todo--parse-ordering uses split-string internally).
@@ -428,13 +445,16 @@ When toggling to DONE, insert a completion date. Preserves all other fields."
     (when it (config-todo-item-prefix it))))
 
 (cl-defun config-todo--assign-orderings (items)
-  "Given a list of `config-todo-item' structs, return a parallel list of new
-ordering lists (nil for items that have no ordering).
+  "Return a parallel list of new ordering lists for ITEMS.
+ITEMS is a list of `config-todo-item' structs.  Items with no
+ordering produce nil in the corresponding output position.
 
-Numbering always starts from 1.  Algorithm: carry PREV (last emitted ordering)
-as state.  For each item at depth D:
-  - D <= length(prev): same or shallower -- slice prefix, increment element at D.
-  - D =  length(prev)+1: one level deeper -- append 1 to prev (first child).
+Numbering always starts from 1.  Algorithm: carry PREV (last
+emitted ordering) as state.  For each item at depth D:
+  - D <= length(prev): same or shallower -- slice prefix,
+    increment element at D.
+  - D =  length(prev)+1: one level deeper -- append 1 to prev
+    (first child).
 Items may not grow by more than one level at a time."
   (let ((prev nil))
     (mapcar
@@ -649,7 +669,8 @@ When STATE is non-nil, only collect prefixes from lines with that state."
 
 (cl-defun config-todo--separator-insert-pos (label)
   "Return buffer position where a new item should be inserted under LABEL.
-This is just before the next separator line, or `point-max' for the last section."
+This is just before the next separator line, or `point-max' for
+the last section."
   (save-excursion
     (goto-char (point-min))
     (let ((rx (concat "^-\\{3,\\} " (regexp-quote label) " -\\{3,\\}")))
@@ -729,43 +750,6 @@ Skip adjustment if the line has no ordering."
           (setf (config-todo-item-ordering it)
                 (append (butlast o) (list new-last)))
           (config-todo--replace-line it))))))
-
-(cl-defun config-todo-move-line-down ()
-  "Move the current line down one line, adjusting ordering."
-  (interactive)
-  (unless (save-excursion (forward-line 1) (eobp))
-    (let ((col (current-column)))
-      (beginning-of-line)
-      (forward-line 1)
-      (transpose-lines 1)
-      (forward-line -1)
-      ;; Increment moved line (now lower), decrement displaced line (now higher).
-      ;; adjust-last-segment handles cross-group cases; renumber-region corrects
-      ;; within-group sequential numbering afterward.
-      (config-todo--adjust-last-segment 1)
-      (save-excursion
-        (forward-line -1)
-        (config-todo--adjust-last-segment -1))
-      (config-todo--renumber-group-at-point)
-      (move-to-column col))))
-
-(cl-defun config-todo-move-line-up ()
-  "Move the current line up one line, adjusting ordering."
-  (interactive)
-  (unless (= (line-beginning-position) (point-min))
-    (let ((col (current-column)))
-      (beginning-of-line)
-      (transpose-lines 1)
-      (forward-line -2)
-      ;; Decrement moved line (now higher), increment displaced line (now lower).
-      ;; adjust-last-segment handles cross-group cases; renumber-region corrects
-      ;; within-group sequential numbering afterward.
-      (config-todo--adjust-last-segment -1)
-      (save-excursion
-        (forward-line 1)
-        (config-todo--adjust-last-segment 1))
-      (config-todo--renumber-group-at-point)
-      (move-to-column col))))
 
 (cl-defun config-todo-tag-word ()
   "Toggle a # prefix on the word under point."
@@ -1067,7 +1051,10 @@ Tracks the previous prefix to avoid redundant buffer scans."
 Refontifies the buffer on toggle."
   :lighter " todo-grad"
   :group 'config-todo
-  (font-lock-fontify-buffer))
+  ;; `font-lock-fontify-buffer' is interactive-only; flush+ensure is the
+  ;; programmatic equivalent.
+  (font-lock-flush)
+  (font-lock-ensure))
 
 (defcustom config-todo-gradient-recent-color "#859900"
   "Foreground color for recent dates (default: solarized green)."
@@ -1272,7 +1259,7 @@ Otherwise, run `completion-at-point'."
           (forward-line 1)
         (goto-char (point-min)))))
 
-  (evil-define-text-object config-todo-around-section (count &optional beg end type)
+  (evil-define-text-object config-todo-around-section (count &optional _beg _end _type)
     "Select from the top separator (inclusive) to just before the bottom separator."
     :type line
     (let* ((rx config-todo-separator-rx)

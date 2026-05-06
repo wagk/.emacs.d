@@ -1,3 +1,4 @@
+;;; jam-mode.el --- Font-lock for Jam files  -*- lexical-binding: nil; -*-
 ;; *****************************************************************************
 ;;
 ;;  jam-mode.el
@@ -241,5 +242,12 @@ For generic-mode, each element is quoted. For generic, each element is unchanged
       )))
 
 (provide 'jam-mode)
+
+;; Vendored third-party file: suppress cosmetic warnings (long docstring,
+;; obsolete `generic-make-keywords-list') so they do not pollute the compile
+;; log. Do not "fix" them upstream — they are not 1-to-1 substitutions.
+;; Local Variables:
+;; byte-compile-warnings: (not obsolete docstrings)
+;; End:
 
 ;; jam-mode.el ends here
