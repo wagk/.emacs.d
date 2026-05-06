@@ -16,6 +16,18 @@
 ;; was removed. Declared here to silence the byte-compiler.
 (declare-function --org-roam-dailies-today "config-org")
 
+(declare-function my-org-evil-fill "config-org")
+(declare-function my-org-clocking "config-org")
+
+;; Provided by third-party packages, loaded on demand inside
+;; `with-eval-after-load' blocks below.
+(declare-function sp-local-pair "smartparens")
+(declare-function evil-org-agenda-set-keys "evil-org-agenda")
+;; FIXME: `--org-roam-dailies-today' is referenced but not defined anywhere
+;; in this configuration. Likely meant `org-roam-dailies-capture-today' or
+;; was removed. Declared here to silence the byte-compiler.
+(declare-function --org-roam-dailies-today "config-org")
+
 ;;; org-mode
 
 (use-package org

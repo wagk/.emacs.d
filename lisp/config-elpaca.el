@@ -89,4 +89,19 @@
       :states 'normal
       "f" 'link-hint-open-link)))
 
+(elpaca elpaca-use-package
+    (elpaca-use-package-mode)
+    ;; must be set before loading use-package
+    (customize-set-variable 'use-package-enable-imenu-support t)
+    ;; download packages if needed
+    (customize-set-variable 'use-package-always-defer nil
+                            "we don't always lazy load because of explicitness")
+    (customize-set-variable 'use-package-always-ensure t)
+    (customize-set-variable 'use-package-verbose t)
+    (customize-set-variable 'use-package-compute-statistics t)
+    (customize-set-variable 'use-package-hook-name-suffix nil)
+    (require 'use-package))
+
+(elpaca-wait)
+
 (provide 'config-elpaca)

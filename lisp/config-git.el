@@ -14,6 +14,14 @@
 (declare-function evil-collection-with-editor-setup "evil-collection-with-editor")
 (declare-function markdown-mode "markdown-mode")
 
+(declare-function --evil-async-jj-command "config-git")
+
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
+;; Runtime-only references for native-compile cleanliness.
+(declare-function evil-collection-with-editor-setup "evil-collection-with-editor")
+(declare-function markdown-mode "markdown-mode")
+
 (use-package with-editor
   :demand t
   :hook

@@ -17,7 +17,14 @@
   :ensure (:host github :repo "emacs-straight/undo-tree" :branch "master")
   :demand t
   :blackout t
-  :after (evil general config-theme)
+  ;; Intentionally NOT `:after evil' even though evil-related forms
+  ;; appear below: evil's own :after list contains undo-tree, so the
+  ;; reverse dependency would form a mutual `:after' cycle and delay
+  ;; both packages indefinitely.  The `:hook' entry below references
+  ;; an evil hook by symbol (lazy) and the `setq evil-undo-system'
+  ;; form is wrapped in `with-eval-after-load 'evil', so neither
+  ;; needs evil to be loaded when undo-tree's :config runs.
+  :after (general config-theme)
   :commands (turn-on-undo-tree-mode)
   :custom
   (undo-tree-visualizer-diff t)
@@ -53,7 +60,8 @@
      `(("." . ,(file-name-concat no-littering-etc-directory "undo-tree"))))))
 
 ;; Needed for g; and g,
-(use-package goto-chg)
+(use-package goto-chg
+  :ensure (:host github :repo "emacs-evil/goto-chg" :branch "master"))
 
 ;;; Evil-mode
 

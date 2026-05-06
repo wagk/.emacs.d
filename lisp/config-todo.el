@@ -1,9 +1,17 @@
 ;; -*- lexical-binding: t; -*-
 
+;; The `(when (locate-library "evil") ...)' / `(require 'X nil t)' guards
+;; below are deliberately silent.  These files are loaded interpreted during
+;; the elpaca bootstrap window when evil/general/etc. are queued but not yet
+;; installed; eager macro-expansion evaluates `eval-when-compile' even on
+;; interpreted load, so a strict `(require 'evil)' would hard-fail init.
+;; The race that produced broken .elc from these silent skips is prevented
+;; separately by `compile-angel-on-load-compile-load-history nil' in
+;; config-prelude.el.
 (eval-when-compile
   (when (locate-library "evil")
     (let ((after-load-alist nil) (after-load-functions nil))
-      (require 'evil))) ;; evil-define-motion
+      (require 'evil))) ;; evil-define-motion, evil-define-text-object
   (require 'general nil t)) ;; `general-define-key' macro
 
 (require 'config-theme) ; sol-cyan, sol-yellow used in :foreground forms below

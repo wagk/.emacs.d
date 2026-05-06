@@ -15,8 +15,8 @@
 (unless (eq system-type 'windows-nt)
   (add-to-list 'default-frame-alist '(undecorated . t)))
 
-(setq native-comp-always-compile t
-      load-prefer-newer t)
+(setq-default native-comp-always-compile t
+              load-prefer-newer t)
 
 ;; assumes gcmh exists
 (setq gc-cons-threshold #x40000000)

@@ -69,26 +69,6 @@
 
 (require 'config-elpaca)
 
-;; (bootstrap-use-package)
-
-(elpaca elpaca-use-package
-    (elpaca-use-package-mode)
-    ;; must be set before loading use-package
-    (customize-set-variable 'use-package-enable-imenu-support t)
-    ;; download packages if needed
-    (customize-set-variable 'use-package-always-defer nil
-                            "we don't always lazy load because of explicitness")
-    (customize-set-variable 'use-package-always-ensure t)
-    (customize-set-variable 'use-package-verbose t)
-    (customize-set-variable 'use-package-compute-statistics t)
-    (customize-set-variable 'use-package-hook-name-suffix nil)
-    (require 'use-package))
-
-;; Wait for elpaca-use-package-mode to be active before evaluating any
-;; use-package forms. Without this, use-package expands with package.el's
-;; :ensure handler instead of elpaca's, so packages below never get queued.
-(elpaca-wait)
-
 ;; Package stuff end
 
 ;; TODO (pangt): look at user-lisp-directory
@@ -98,6 +78,12 @@
   :custom
   (load-prefer-newer t)
   (compile-angel-verbose t)
+  ;; Avoid a race between compile-angel's startup load-history sweep and
+  ;; the elpaca queue: files loaded before compile-angel activates would
+  ;; otherwise be byte-compiled while their dependencies (e.g. `evil')
+  ;; may not yet be on `load-path', producing broken .elc.  Compile only
+  ;; on subsequent loads and on save, when packages are guaranteed loaded.
+  (compile-angel-on-load-compile-load-history t)
   :config
   ;; user-lisp-dir is intentionally NOT excluded — we want compile-angel
   ;; to manage byte-compilation of the config-*.el files in lisp/.
@@ -108,12 +94,6 @@
   ;; that aren't defined yet at the .elc's own load time — the file's own
   ;; (require 'elpaca) runs *after* the expanded macro body executes.
   (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-elpaca.el"))
-  ;; config-prelude.el (this file) is excluded for the same reason: it
-  ;; activates `elpaca-use-package-mode' partway through. Byte-compiling
-  ;; it expands the use-package forms below before that mode is active,
-  ;; so they bake in plain `(require 'X nil t)' calls instead of elpaca's
-  ;; queueing expansion — packages then never queue.
-  (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-prelude.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "abbrevs.el"))
@@ -131,6 +111,22 @@
                 compile-angel-excluded-files)))
   (compile-angel-on-load-mode)
   (compile-angel-on-save-local-mode))
+
+(use-package no-littering
+  :ensure (:host github :repo "emacscollective/no-littering")
+  :after f
+  :config
+  (setq backup-directory-alist `(("." .  ,(file-name-concat
+                                           no-littering-etc-directory
+                                           "backups"))))
+  ;; no-littering's top-level setq clobbers `tempel-path' with a string;
+  ;; restore the list form rooted at .emacs.d/templates.eld.
+  (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
+  (let ((dir (f-join no-littering-etc-directory "auto-save/")))
+    (unless (f-exists-p dir)
+      (f-mkdir dir))
+    (add-to-list 'auto-save-file-name-transforms
+                 `(".*" ,dir t))))
 
 ;; Garbage collection
 (use-package gcmh
@@ -221,22 +217,6 @@
 
 (use-package async
   :ensure (:host github :repo "emacsmirror/async" :branch "master"))
-
-(use-package no-littering
-  :ensure (:host github :repo "emacscollective/no-littering")
-  :after f
-  :config
-  (setq backup-directory-alist `(("." .  ,(file-name-concat
-                                           no-littering-etc-directory
-                                           "backups"))))
-  ;; no-littering's top-level setq clobbers `tempel-path' with a string;
-  ;; restore the list form rooted at .emacs.d/templates.eld.
-  (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
-  (let ((dir (f-join no-littering-etc-directory "auto-save/")))
-    (unless (f-exists-p dir)
-      (f-mkdir dir))
-    (add-to-list 'auto-save-file-name-transforms
-                 `(".*" ,dir t))))
 
 
 ;; (let ((custom (locate-user-emacs-file "custom.el")))

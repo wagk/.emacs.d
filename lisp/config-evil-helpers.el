@@ -2,10 +2,11 @@
 
 ;; (require 'config-evil)
 ;; Must be evaluated after evil is loaded!
+;; See comment in config-todo.el for why these guards are silent.
 (eval-when-compile
   (when (locate-library "evil")
     (let ((after-load-alist nil) (after-load-functions nil))
-      (require 'evil))) ;; evil-define-command, etc.
+      (require 'evil))) ;; evil-define-command, evil-ex-define-cmd
   (require 'dash    nil t)   ;; `->>', `-->' threading macros
   (require 'general nil t))  ;; `general-define-key' macro
 
@@ -20,7 +21,7 @@
 (declare-function --completing-read   "config-helpers")
 ;; Defined later in this file by `rg-define-search' (a macro that emits a
 ;; defun); `--rg-search-lisp' is its expansion.
-(declare-function --rg-search-lisp    "config-evil-helpers")
+;; (declare-function --rg-search-lisp    "config-evil-helpers")
 
 (evil-ex-define-cmd "vie[w]" #'(lambda () (interactive) (read-only-mode 'toggle)))
 
@@ -245,12 +246,12 @@ not something supported right now)
   (interactive)
   (find-file (--select-config-lisp-file-name)))
 
-(with-eval-after-load 'rg
-  (rg-define-search --rg-search-lisp
-    :files "elisp"
-    :query ask
-    :dir user-lisp-dir)
-  (evil-ex-define-cmd "rconfig" #'--rg-search-lisp))
+;; (with-eval-after-load 'rg
+;;   (rg-define-search --rg-search-lisp
+;;     :files "elisp"
+;;     :query ask
+;;     :dir user-lisp-dir)
+;;   (evil-ex-define-cmd "rconfig" #'--rg-search-lisp))
 
 (cl-defun --select-lisp-config-root-file ()
   (interactive)

@@ -105,7 +105,7 @@
 
 (use-package consult
   :demand t
-  :after (config-theme evil project config-evil-helpers)
+  :after (config-theme evil project config-evil-helpers config-evil)
   ;; :general
   ;; (:states 'normal
   ;;  "g /" #'consult-line)
@@ -263,12 +263,12 @@
   (setq xref-show-xrefs-function 'consult-xref))
 
 (use-package consult-dir
+  :after (config-evil)
   :commands consult-dir
   :custom
   (consult-dir-default-command #'consult-dir-dired)
   :init
-  (with-eval-after-load 'config-evil
-    (--evil-define-splits "mm" #'consult-dir)))
+  (--evil-define-splits "mm" #'consult-dir))
 
 (use-package consult-omni
   :after consult
