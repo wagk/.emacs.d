@@ -108,7 +108,6 @@
   ;; that aren't defined yet at the .elc's own load time — the file's own
   ;; (require 'elpaca) runs *after* the expanded macro body executes.
   (compile-angel-exclude-file (locate-user-emacs-file "lisp/config-elpaca.el"))
-  (compile-angel-exclude-file (locate-user-emacs-file "local.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "early-init.el"))
   (compile-angel-exclude-file (locate-user-emacs-file "abbrevs.el"))

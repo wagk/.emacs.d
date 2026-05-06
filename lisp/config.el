@@ -59,8 +59,12 @@
 
 ;; Load local configuration variables. It should not assume any
 ;; packages are loaded.
+;;
+;; `load' (rather than `load-file') so an up-to-date .elc is preferred
+;; when present — `load-prefer-newer' (set in early-init.el) keeps us
+;; honest if the .el is newer than the .elc.
 (when (file-exists-p user-local-file)
-  (load-file user-local-file))
+  (load (file-name-sans-extension user-local-file) nil :nomessage))
 
 (require 'config-prelude)
 (require 'config-theme)
