@@ -14,13 +14,13 @@
 (declare-function f-exists-p                   "f")
 ;; Defined later in this file (inside a `with-eval-after-load' block).
 (declare-function --jamroot-imenu-index-matcher "config-language")
-
-;; Runtime-only references for native-compile cleanliness.
-(declare-function highlight-indent-guides-mode "highlight-indent-guides")
-(declare-function lsp-deferred                 "lsp-mode")
-(declare-function f-exists-p                   "f")
-;; Defined later in this file (inside a `with-eval-after-load' block).
-(declare-function --jamroot-imenu-index-matcher "config-language")
+;; Bound dynamically by `calculate-lisp-indent' before it calls
+;; `lisp-indent-function'; declared here so the byte-compiler sees it.
+(defvar calculate-lisp-indent-last-sexp)
+;; From cc-cmds, used in `--c-indent-then-complete' defined below.
+(declare-function c-indent-line-or-region "cc-cmds")
+;; From c-ts-mode, only available after it loads at runtime.
+(defvar c-ts-mode-indent-offset)
 
 ;; Also known as `emacs-lisp-mode'
 (use-package elisp-mode
@@ -53,10 +53,6 @@ mouse-1: Enable lexical-binding mode"
 ;; https://github.com/Fuco1/.emacs.d/blob/af82072196564fa57726bdbabf97f1d35c43b7f7/site-lisp/redef.el#L20-L94+
 
 (with-eval-after-load "lisp-mode"
-  ;; Forward declaration: this variable is bound dynamically by
-  ;; `calculate-lisp-indent' before it calls `lisp-indent-function'.
-  ;; The declaration silences the byte-compiler without affecting runtime.
-  (defvar calculate-lisp-indent-last-sexp)
   (defun lisp-indent-function (indent-point state)
     "This function is the normal value of the variable `lisp-indent-function'.
 The function `calculate-lisp-indent' calls this to determine
@@ -334,7 +330,6 @@ Lisp function does not specify a special indentation."
     "<tab>" #'--c-indent-then-complete
     "TAB" "<tab>")
   :init
-  (declare-function c-indent-line-or-region "cc-cmds")
   (cl-defun --c-indent-then-complete ()
     (interactive)
     (when (= 0 (c-indent-line-or-region))
@@ -349,10 +344,6 @@ Lisp function does not specify a special indentation."
     (add-to-list 'c-default-style `(,mode . "k&r")))
 
   (with-eval-after-load 'c-ts-mode
-    ;; Forward declaration: `c-ts-mode-indent-offset' is declared in
-    ;; c-ts-mode.el which only loads at runtime, so the byte-compiler
-    ;; doesn't see it.
-    (defvar c-ts-mode-indent-offset)
     (setq c-ts-mode-indent-offset 4))
 
   ;; We do not support =&&= (and hence also =||=) because of conflicts with

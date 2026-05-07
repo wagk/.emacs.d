@@ -6,6 +6,9 @@
 
 ;; Defined later inside the `lsp-mode' :init block.
 (declare-function --lsp-orderless-completion "config-lsp")
+;; Forward declaration: `lsp-ui-doc-mode' is the minor mode variable
+;; from lsp-ui, only available after lsp-ui loads at runtime.
+(defvar lsp-ui-doc-mode)
 
 (use-package spinner
   :ensure (:host github :repo "emacs-straight/spinner" :branch "master"))
@@ -84,10 +87,6 @@
    "C-k" 'lsp-ui-peek--select-prev
    "M-j" 'lsp-ui-peek--select-next
    "M-k" 'lsp-ui-peek--select-prev))
-
-;; Forward declaration: `lsp-ui-doc-mode' is the minor mode variable
-;; from lsp-ui, only available after lsp-ui loads at runtime.
-(defvar lsp-ui-doc-mode)
 
 (use-package lsp-ui-doc
   :after lsp-ui

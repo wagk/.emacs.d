@@ -15,18 +15,21 @@
 ;; in this configuration. Likely meant `org-roam-dailies-capture-today' or
 ;; was removed. Declared here to silence the byte-compiler.
 (declare-function --org-roam-dailies-today "config-org")
-
-(declare-function my-org-evil-fill "config-org")
-(declare-function my-org-clocking "config-org")
-
-;; Provided by third-party packages, loaded on demand inside
-;; `with-eval-after-load' blocks below.
-(declare-function sp-local-pair "smartparens")
-(declare-function evil-org-agenda-set-keys "evil-org-agenda")
-;; FIXME: `--org-roam-dailies-today' is referenced but not defined anywhere
-;; in this configuration. Likely meant `org-roam-dailies-capture-today' or
-;; was removed. Declared here to silence the byte-compiler.
-(declare-function --org-roam-dailies-today "config-org")
+;; Defined later in this file inside a `use-package' :config block.
+(declare-function --org-sql-send-src-block nil)
+;; From sql.el, loaded on demand via `with-eval-after-load'.
+(defvar sql-buffer)
+(defvar sql-database)
+(declare-function sql-buffer-live-p "sql")
+(declare-function sql-redirect "sql")
+;; From org-clock / org-agenda, loaded on demand.
+(declare-function org-clocking-p "org-clock")
+(declare-function org-clock-out "org-clock")
+(declare-function org-clock-in "org-clock")
+(declare-function org-clock-mark-default-task "org-clock")
+(declare-function org-clock-load "org-clock")
+(declare-function org-clock-persistence-insinuate "org-clock")
+(declare-function org-agenda-clock-in "org-agenda")
 
 ;;; org-mode
 
@@ -285,14 +288,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   ;; extend C-c C-c to evaluate sql expressions through sql's
   ;; interactive buffer. Requires the buffer (and db process) to
   ;; already exist.
-  (declare-function --org-sql-send-src-block nil)
   (with-eval-after-load 'sql
-    ;; Forward declarations: these are defined in sql.el which only
-    ;; loads at runtime, so the byte-compiler doesn't see them.
-    (defvar sql-buffer)
-    (defvar sql-database)
-    (declare-function sql-buffer-live-p "sql")
-    (declare-function sql-redirect "sql")
     (cl-defun --org-sql-send-src-block ()
       (interactive)
       (require 'sql)
@@ -553,13 +549,6 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "c c" 'my-org-clocking
    "c f" 'my-org-goto-clock)
   :init
-  (declare-function org-clocking-p "org-clock")
-  (declare-function org-clock-out "org-clock")
-  (declare-function org-clock-in "org-clock")
-  (declare-function org-clock-mark-default-task "org-clock")
-  (declare-function org-clock-load "org-clock")
-  (declare-function org-clock-persistence-insinuate "org-clock")
-  (declare-function org-agenda-clock-in "org-agenda")
   (defun my-org-goto-clock ()
     (interactive)
     (require 'org-clock)
