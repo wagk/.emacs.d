@@ -38,8 +38,11 @@
 
   ;; (with-editor-post-finish-hook . delete-window))
 
-(use-package cond-let
-  :ensure (:host github :repo "tarsius/cond-let" :branch "main"))
+;; Managed as a transient/magit-section dependency by elpaca; re-declaring it
+;; here causes a double-enqueue crash in daemon mode (elpaca bug: warn return
+;; value used as struct).
+;; (use-package cond-let
+;;   :ensure (:host github :repo "tarsius/cond-let" :branch "main"))
 
 ;; If magit complains about not finding the config on windows, it's
 ;; because of [this issue], the easiest solution is to make a link.

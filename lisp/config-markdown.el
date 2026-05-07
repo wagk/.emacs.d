@@ -28,6 +28,7 @@
 (declare-function consult-imenu     "consult-imenu")
 (declare-function rg-run            "rg")
 (declare-function org-capture-get   "org-capture")
+(defvar org-capture-templates)  ; defined in org-capture
 (declare-function doct-add-to       "doct")
 (declare-function outline-back-to-heading "outline")
 (declare-function outline-next-preface    "outline")

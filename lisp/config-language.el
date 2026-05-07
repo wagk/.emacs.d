@@ -334,6 +334,7 @@ Lisp function does not specify a special indentation."
     "<tab>" #'--c-indent-then-complete
     "TAB" "<tab>")
   :init
+  (declare-function c-indent-line-or-region "cc-cmds")
   (cl-defun --c-indent-then-complete ()
     (interactive)
     (when (= 0 (c-indent-line-or-region))
@@ -579,9 +580,9 @@ Lisp function does not specify a special indentation."
    "C-c C-f C-f" 'gofmt))
 
 (with-eval-after-load 'org-src
- (cl-pushnew '("cmd" . bat) org-src-lang-modes)
- (cl-pushnew '("batch" . bat) org-src-lang-modes)
- (cl-pushnew '("toml" . conf-toml) org-src-lang-modes))
+ (cl-pushnew '("cmd" . bat) org-src-lang-modes :test #'equal)
+ (cl-pushnew '("batch" . bat) org-src-lang-modes :test #'equal)
+ (cl-pushnew '("toml" . conf-toml) org-src-lang-modes :test #'equal))
 
 (use-package plantuml-mode
   :disabled t

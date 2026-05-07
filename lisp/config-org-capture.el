@@ -5,6 +5,7 @@
 
 (declare-function project-root "project")
 (declare-function doct-add-to  "doct")
+(declare-function org-capture-upgrade-templates "org-capture")
 
 (require 'config-org)
 

@@ -130,16 +130,14 @@
   :init
   (defconst my-default-evil-leader-key "SPC"))
 
-(elpaca-wait)
-
 ;; More examples about transient can be found at:
 ;; https://github.com/positron-solutions/transient-showcase
+;;
+;; Declared before (elpaca-wait) so Elpaca builds and activates its copy
+;; synchronously, preventing the built-in transient from being loaded first.
+;; See: https://github.com/progfolio/elpaca/issues/497
 (use-package transient
   :ensure (:host github :repo "magit/transient")
-  ;; https://github.com/progfolio/elpaca/issues/236#issuecomment-1879838229
-  ;; :preface
-  ;; (unload-feature 'transient t)
-  ;; (setq custom-delayed-init-variables '())
   :after config-theme
   :custom-face
   (transient-key-exit
@@ -157,6 +155,8 @@
   (transient-key-stack
    ((default . (:foreground ,sol-cyan))
     (((type nil)) . (:foreground ,sol-termcol-cyan)))))
+
+(elpaca-wait)
 
 ;; https://github.com/magnars/dash.el
 (use-package dash

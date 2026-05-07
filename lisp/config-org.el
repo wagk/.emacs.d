@@ -285,11 +285,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   ;; extend C-c C-c to evaluate sql expressions through sql's
   ;; interactive buffer. Requires the buffer (and db process) to
   ;; already exist.
+  (declare-function --org-sql-send-src-block nil)
   (with-eval-after-load 'sql
     ;; Forward declarations: these are defined in sql.el which only
     ;; loads at runtime, so the byte-compiler doesn't see them.
     (defvar sql-buffer)
     (defvar sql-database)
+    (declare-function sql-buffer-live-p "sql")
+    (declare-function sql-redirect "sql")
     (cl-defun --org-sql-send-src-block ()
       (interactive)
       (require 'sql)
@@ -383,6 +386,9 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    org-web-tools-archive-attach
    org-web-tools-archive-view))
 
+(declare-function org-agenda-quit "org-agenda")
+(declare-function --consult-org-agenda-capture nil)
+
 (use-package org-agenda
   :ensure nil
   :after (org config-theme)
@@ -457,10 +463,11 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      "g t" 'tab-bar-switch-to-next-tab
      "g T" 'tab-bar-switch-to-prev-tab))
 
-  (define-advice org-agenda-capture (:override () --consult-org-agenda-capture)
+  (defun --consult-org-agenda-capture ()
     "Overrides `org-agenda-add' with a more consult-like interface"
     (interactive)
     (call-interactively '--org-capture-completing-read))
+  (advice-add 'org-agenda-capture :override #'--consult-org-agenda-capture)
 
   ;; override `org-agenda-diary-entry' to use `org-roam'
   (general-define-key
@@ -546,6 +553,13 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "c c" 'my-org-clocking
    "c f" 'my-org-goto-clock)
   :init
+  (declare-function org-clocking-p "org-clock")
+  (declare-function org-clock-out "org-clock")
+  (declare-function org-clock-in "org-clock")
+  (declare-function org-clock-mark-default-task "org-clock")
+  (declare-function org-clock-load "org-clock")
+  (declare-function org-clock-persistence-insinuate "org-clock")
+  (declare-function org-agenda-clock-in "org-agenda")
   (defun my-org-goto-clock ()
     (interactive)
     (require 'org-clock)
