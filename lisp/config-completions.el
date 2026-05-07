@@ -263,12 +263,13 @@
   (setq xref-show-xrefs-function 'consult-xref))
 
 (use-package consult-dir
-  :after (config-evil)
+  :after (config-evil-helpers)
   :commands consult-dir
   :custom
   (consult-dir-default-command #'consult-dir-dired)
   :init
-  (--evil-define-splits "mm" #'consult-dir))
+  (with-eval-after-load 'config-evil-helpers
+    (--evil-define-splits "mm" #'consult-dir)))
 
 (use-package consult-omni
   :after consult

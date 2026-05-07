@@ -59,6 +59,9 @@
 (declare-function blackout                "blackout")
 (declare-function consult-info            "consult-info")
 
+(use-package queue
+  :ensure (:host github :repo "emacsmirror/queue" :branch "master"))
+
 ;; Catch-all config for emacs variables
 (use-package emacs
   :demand t
@@ -657,9 +660,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   (sh-quoted-exec
    ((default . (:foreground ,sol-green)))))
 
-(use-package queue
-  :ensure (:host github :repo "emacs-straight/queue" :branch "master"))
-
 (use-package ielm
   :ensure nil
   :commands ielm
@@ -818,10 +818,8 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package dired-imenu
   :after dired
-  :init
-  (add-hook 'dired-mode-hook
-            #'(lambda ()
-                (add-hook 'imenu-after-jump-hook #'dired-find-file nil t))))
+  :hook
+  (dired-mode-hook . (lambda () (add-hook 'imenu-after-jump-hook #'dired-find-file nil t))))
 
 (use-package eldoc
   :ensure nil
@@ -1099,7 +1097,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-managed-mode-hook . eglot-codelens-mode))
 
 (use-package consult-eglot
-  :after (eglot consult config-evil evil)
+  :after (eglot consult config-evil-helpers evil)
   :commands (consult-eglot-symbols)
   :ensure (:host github :repo "mohkale/consult-eglot" :branch "master")
   :init

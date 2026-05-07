@@ -6,10 +6,12 @@
 (declare-function evil-window-split  "evil-commands")
 (declare-function evil-window-vsplit "evil-commands")
 
-(customize-set-value 'evil-want-keybinding nil
-                     "`evil-collections' wants this to be disabled
-                     before even loading evil, see
-                     https://github.com/emacs-evil/evil-collection/issues/60")
+(customize-set-variable 'evil-want-keybinding nil
+                        "`evil-collections' wants this to be disabled
+                        before even loading evil, see
+                        https://github.com/emacs-evil/evil-collection/issues/60")
+;; (customize-set-variable 'evil-want-minibuffer t)
+(customize-set-variable 'evil-collection-setup-minibuffer t)
 
 ;; NOTE: reddit notes that there might still be some history
 ;; corruption?
@@ -17,7 +19,7 @@
   :ensure (:host github :repo "emacs-straight/undo-tree" :branch "master")
   :demand t
   :blackout t
-  ;; Intentionally NOT `:after evil' even though evil-related forms
+  ;; Intentionally NOT `:fter evil' even though evil-related forms
   ;; appear below: evil's own :after list contains undo-tree, so the
   ;; reverse dependency would form a mutual `:after' cycle and delay
   ;; both packages indefinitely.  The `:hook' entry below references
@@ -108,7 +110,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
 
 (use-package evil
   :demand t
-  :after (general config-theme undo-tree goto-chg)
+  :after (general config-theme undo-tree goto-chg queue)
   :ensure (:host github :repo "emacs-evil/evil")
   :commands (evil-set-initial-state
              evil-insert-state
@@ -263,7 +265,6 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   :after (evil)
   :blackout (evil-collection-unimpaired-mode)
   :custom
-  (evil-collection-setup-minibuffer t)
   ;; the following causes a crash because:
   ;; Lisp error: (void-variable org-agenda-diary-file)
   ;; (evil-collection-calendar-want-org-bindings t)

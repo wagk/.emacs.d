@@ -216,6 +216,7 @@
   ;;   (markdown-insert-gfm-checkbox)))
 
 (use-package edit-indirect
+  :ensure (:host github :repo "Fanael/edit-indirect" :branch "master")
   :after markdown-mode)
 
 (use-package evil-markdown
@@ -888,9 +889,10 @@ should prepopulate."
   ;; (consult-notes
   ;;  consult-notes-search-in-all-notes)
   :init
-  (--evil-define-splits "nn" #'consult-notes)
-  (--evil-define-splits "nr" #'consult-notes-search-in-all-notes)
-  (--evil-define-splits "nf" "nr"))
+  (with-eval-after-load 'config-evil-helpers
+    (--evil-define-splits "nn" #'consult-notes)
+    (--evil-define-splits "nr" #'consult-notes-search-in-all-notes)
+    (--evil-define-splits "nf" "nr")))
 
 ;; (use-package consult-notes
 ;;   :disabled t

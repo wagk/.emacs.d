@@ -3,6 +3,27 @@
 ;;; Code:
 (setq package-enable-at-startup nil)
 
+(defconst user-init-file
+  (locate-user-emacs-file "init.el")
+  "Points to init.el.")
+
+(defconst user-local-file
+  (locate-user-emacs-file "local.el")
+  "Points to local.el.")
+
+(defconst user-lisp-dir
+  (locate-user-emacs-file "lisp")
+  "Points to LISP configuration file directory.")
+
+;; Force init to read .el sources by removing stale .elc files under
+;; `user-lisp-dir'. auto-compile regenerates them on
+;; `elpaca-after-init-hook' (see config-prelude.el), so lazy-loaded
+;; code later in the session still benefits from byte-compilation.
+(when (file-directory-p user-lisp-dir)
+  (dolist (elc (directory-files-recursively user-lisp-dir "\\.elc\\'"))
+    (message "deleting %s" elc)
+    (ignore-errors (delete-file elc))))
+
 ;; (when (bound-and-true-p 'package-install-upgrade-built-in)
 ;;   (setq package-install-upgrade-built-in t))
 

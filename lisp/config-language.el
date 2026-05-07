@@ -618,9 +618,9 @@ Lisp function does not specify a special indentation."
   (with-eval-after-load 'lsp-mode
     (add-hook 'web-mode-hook #'lsp-deferred)))
 
-(use-package moonscript)
+;; (use-package moonscript)
 
-(use-package hcl-mode)
+;; (use-package hcl-mode)
 
 (use-package terraform-mode
   :hook (terraform-mode-hook . terraform-format-on-save-mode))
@@ -628,10 +628,10 @@ Lisp function does not specify a special indentation."
 (use-package dockerfile-mode
   :commands dockerfile-mode)
 
-;; multi major mode
-(use-package mmm-mode
-  :custom-face
-  (mmm-default-submode-face ((t (:background unspecified)))))
+;; ;; multi major mode
+;; (use-package mmm-mode
+;;   :custom-face
+;;   (mmm-default-submode-face ((t (:background unspecified)))))
 
 ;; objc
 (add-to-list 'auto-mode-alist '("\\.mm\\'" . objc-mode))
@@ -670,7 +670,7 @@ Lisp function does not specify a special indentation."
 (use-package swift-mode
   :mode ("\\.swift\\'" . swift-mode))
 
-(use-package earthfile-mode)
+;; (use-package earthfile-mode)
 
 ;; asciidoc
 (use-package adoc-mode
@@ -724,6 +724,6 @@ Lisp function does not specify a special indentation."
   (with-eval-after-load 'stripe-buffer
     (add-hook 'csv-mode-hook 'stripe-buffer-mode)))
 
-(use-package fish-mode)
+;; (use-package fish-mode)
 
 (provide 'config-language)

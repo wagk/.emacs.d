@@ -24,6 +24,7 @@
 
 (use-package with-editor
   :demand t
+  :ensure (:host github :repo "magit/with-editor" :branch "main")
   :hook
   (vterm-mode-hook . with-editor-export-editor)
   (term-mode-hook . with-editor-export-editor)
@@ -48,7 +49,7 @@
 ;; [this issue]: https://github.com/magit/magit/issues/1497
 (use-package magit
   :ensure (:host github :repo "magit/magit" :branch "main")
-  :after (cond-let evil config-theme)
+  :after (with-editor cond-let evil config-theme)
   :demand t
   :custom
   (magit-prefer-remote-upstream t)
@@ -414,7 +415,7 @@ assume # starts a comment."
 (use-package consult-git-log-grep
   :ensure (:host github :repo "ghosty141/consult-git-log-grep")
   :commands (consult-git-log-grep)
-  :after (magit consult)
+  :after (magit consult evil)
   :init
   (evil-ex-define-cmd "fg" #'consult-git-log-grep)
   (evil-ex-define-cmd "gl" "fg")
