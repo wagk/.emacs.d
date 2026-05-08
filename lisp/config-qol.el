@@ -306,14 +306,14 @@
 
 (use-package persistent-scratch
   :demand t
+  :ensure (:host github :repo "Fanael/persistent-scratch" :branch "master")
+  :general
+  (persistent-scratch-mode-map
+   :states 'normal
+   [remap evil-write] 'persistent-scratch-save
+   [remap revert-file] 'persistent-scratch-restore)
   :config
   (persistent-scratch-setup-default)
-  (with-eval-after-load 'evil
-    (general-define-key
-     :keymaps 'persistent-scratch-mode-map
-     :states 'normal
-     [remap evil-write] 'persistent-scratch-save
-     [remap revert-file] 'persistent-scratch-restore))
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
       :doc "Scratch buffer operations."
