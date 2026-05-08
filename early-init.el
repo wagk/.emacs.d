@@ -38,6 +38,13 @@
 
 (setq-default load-prefer-newer t)
 
+;; Async native-comp subprocesses don't inherit our settings; without
+;; this they print "Source file ... newer than byte-compiled file"
+;; whenever a queued file requires another package whose .el has been
+;; touched more recently than its .elc.
+(setq native-comp-async-env-modifier-form
+      '(setq load-prefer-newer t))
+
 ;; assumes gcmh exists
 (setq gc-cons-threshold #x40000000)
 (add-hook 'after-init-hook #'(lambda ()

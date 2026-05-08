@@ -443,7 +443,8 @@ selections, so nothing gets stripped."
   :ensure nil
   :custom
   (savehist-additional-variables
-   '(kill-ring search-ring regexp-search-ring))
+   '(kill-ring search-ring regexp-search-ring
+     compile-history compile-command))
   :hook
   (elpaca-after-init-hook . savehist-mode))
 
@@ -1514,9 +1515,6 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
   :config
-  (with-eval-after-load 'savehist
-    (add-to-list 'savehist-additional-variables 'compile-history)
-    (add-to-list 'savehist-additional-variables 'compile-command))
   (with-eval-after-load 'consult
     (general-define-key
      :keymaps 'compilation-mode-map

@@ -307,6 +307,7 @@
 (use-package persistent-scratch
   :demand t
   :ensure (:host github :repo "Fanael/persistent-scratch" :branch "master")
+  :after evil
   :general
   (persistent-scratch-mode-map
    :states 'normal
