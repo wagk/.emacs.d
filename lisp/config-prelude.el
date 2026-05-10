@@ -77,6 +77,9 @@
   :ensure (:host github :repo "emacscollective/auto-compile" :branch "main")
   :custom
   (load-prefer-newer t)
+  (auto-compile-verbose t)
+  (auto-compile-native-compile t)
+  (auto-compile-mark-failed-modified t)
   :config
   ;; All auto-compile activation deferred to elpaca-after-init-hook so
   ;; recompile triggers fire only after every queued package is loaded.
