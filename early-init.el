@@ -45,6 +45,8 @@
 (setq native-comp-async-env-modifier-form
       '(setq load-prefer-newer t))
 
+(setq native-comp-compiler-options '("-O2"))
+
 ;; assumes gcmh exists
 (setq gc-cons-threshold #x40000000)
 (add-hook 'after-init-hook #'(lambda ()

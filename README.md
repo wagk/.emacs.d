@@ -61,6 +61,7 @@ branch of the emacs source.
             --with-mps                       \
             --with-file-notification=inotify \
             --with-libgmp                    \
+            --without-compress-install       \
             --enable-link-time-optimization
 ```
 
