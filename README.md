@@ -51,13 +51,22 @@ sudo apt install autoconf build-essential texinfo libx11-dev \
      libwebp-dev
 ```
 
+Note we are currently building from source from the `feature/igc3`
+branch of the emacs source.
+
 ``` shell
 ./autogen.sh
-./configure --with-imagemagick        \
-            --with-native-compilation \
-            --with-mailutils          \
-            --with-pgtk
+./configure --with-native-compilation        \
+            --with-tree-sitter               \
+            --with-mps                       \
+            --with-file-notification=inotify \
+            --with-libgmp                    \
+            --enable-link-time-optimization
 ```
+
+See [this link][compiling-emacs] for more information.
+
+[compiling-emacs]: https://www.jamescherti.com/compiling-emacs/
 
 We would normally also use `--with-tree-sitter` if it's `libtree-sitter-dev` is
 present.
