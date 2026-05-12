@@ -495,12 +495,17 @@
     (--evil-define-splits "aider" #'(lambda ()
                                       (interactive)
                                       (--launch-terminal-application-in-project "aider"))))
+  (defun --vterm-maybe-export-editor ()
+    "Run `with-editor-export-editor' in vterm buffers, except claude-code ones."
+    (unless (and (fboundp 'claude-code--buffer-p)
+                 (claude-code--buffer-p (current-buffer)))
+      (with-editor-export-editor)))
   (with-eval-after-load 'with-editor
-    (add-hook 'vterm-mode-hook
-              #'(lambda ()
-                  (unless (and (fboundp 'claude-code--buffer-p)
-                               (claude-code--buffer-p (current-buffer)))
-                    (with-editor-export-editor)))))
+    ;; Drop any bare `with-editor-export-editor' left over from a previous
+    ;; revision of this config; it would otherwise run unconditionally
+    ;; alongside the wrapper below.
+    (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
+    (add-hook 'vterm-mode-hook #'--vterm-maybe-export-editor))
   (with-eval-after-load 'undo-tree
     (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
   (--evil-define-splits "term" #'vterm))
