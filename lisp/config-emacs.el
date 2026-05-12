@@ -441,12 +441,11 @@ selections, so nothing gets stripped."
 (use-package savehist
   :after no-littering
   :ensure nil
-  :custom
-  (savehist-additional-variables
-   '(kill-ring search-ring regexp-search-ring
-     compile-history compile-command))
-  :hook
-  (elpaca-after-init-hook . savehist-mode))
+  :hook (elpaca-after-init-hook . savehist-mode)
+  :config
+  (dolist (v '(kill-ring search-ring regexp-search-ring
+               compile-history compile-command))
+    (add-to-list 'savehist-additional-variables v)))
 
 (use-package hideshow
   :ensure nil
