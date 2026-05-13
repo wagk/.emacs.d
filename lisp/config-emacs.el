@@ -910,6 +910,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-code-action-indications '(eldoc-hint margin mode-line))
   (eglot-code-action-indicator "@")
   (eglot-report-progress nil)
+  (eglot-max-file-watches nil)
   :custom-face
   (eglot-highlight-symbol-face
    ((default . (:weight unspecified
