@@ -550,4 +550,7 @@
                 :bold t
                 :inherit (match sol-superlight-background sol-superstrong-foreground))))))
 
+(use-package affe
+  :ensure (:host github :repo "minad/affe"))
+
 (provide 'config-completions)
