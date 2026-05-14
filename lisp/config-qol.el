@@ -906,6 +906,7 @@
   (claude-code-terminal-backend 'eat)
   ;; (claude-code-terminal-backend 'vterm) ;; claude buffers can get verrrrry big
   (claude-code-toggle-auto-select nil)
+  (claude-code-optimize-window-resize nil)
   (claude-code-display-window-fn
    ;; note this expects something `windowp' to be returned
    #'(lambda (buffer) (get-buffer-window
@@ -1014,7 +1015,16 @@ already on a claude code buffer."
                               dir)))))))
         (if buffers
             (claude-code-switch-to-buffer)
-          (claude-code))))))
+          (claude-code)))))
+
+  :config
+  ;; Override the global `(eat-term-scrollback-size nil)' (unlimited)
+  ;; just for claude-code buffers. Unlimited scrollback in eat can lag
+  ;; 500k is the README's recommended ceiling.
+  (add-hook 'claude-code-start-hook
+            (lambda ()
+              (when (eq claude-code-terminal-backend 'eat)
+                (setq-local eat-term-scrollback-size 500000)))))
 
 (use-package monet
   :disabled t
