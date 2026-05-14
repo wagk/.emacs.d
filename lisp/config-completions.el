@@ -531,7 +531,7 @@
   ;; (--evil-define-splits "fs" #'--flash-goto-definition)
   :general
   (:states 'normal
-   "g h" #'flash-treesitter) ;; see how this fits
+   "g s" #'flash-treesitter) ;; see how this fits
    ;; "g s" is bound by default
   :custom
   (flash-autojump nil)
