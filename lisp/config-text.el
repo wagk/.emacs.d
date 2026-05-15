@@ -370,25 +370,17 @@
   :custom
   (treesit-font-lock-level 4))
 
+;; `]f' / `[f' motions and `af' / `if' text objects are now defined in
+;; `config-evil.el' using built-in `treesit-defun-at-point' and
+;; `beginning-of-defun', avoiding a query-syntax bug in the bundled
+;; rust query that trips Emacs' `treesit-query-capture'.  The package
+;; itself is kept around in case we want other text objects (class,
+;; parameter, etc.) where the bundled queries do work.
 (use-package evil-textobj-tree-sitter
   :ensure (:host github
            :repo "meain/evil-textobj-tree-sitter"
            :files (:defaults "queries" "treesit-queries"))
-  :after (evil general (:or treesit tree-sitter))
-  :general
-  (evil-outer-text-objects-map
-   "f" (evil-textobj-tree-sitter-get-textobj "function.outer"))
-  (evil-inner-text-objects-map
-   "f" (evil-textobj-tree-sitter-get-textobj "function.inner"))
-  :config
-  (with-eval-after-load 'evil-collection-unimpaired
-    (general-define-key
-     :states 'normal
-     :keymaps 'evil-collection-unimpaired-mode-map
-      "] f" #'(lambda () (interactive)
-                (evil-textobj-tree-sitter-goto-textobj "function.outer"))
-      "[ f" #'(lambda () (interactive)
-                (evil-textobj-tree-sitter-goto-textobj "function.outer" t)))))
+  :after (evil general (:or treesit tree-sitter)))
 
 (use-package treesit-auto
   :disabled t

@@ -134,9 +134,11 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
    "]"   '--evil-window-tag
    "C-]" '--evil-window-tag)
   (evil-inner-text-objects-map
-   "c" '--evil-inner-comment)
+   "c" '--evil-inner-comment
+   "f" '--evil-inner-defun)
   (evil-outer-text-objects-map
-   "c" '--evil-outer-comment)
+   "c" '--evil-outer-comment
+   "f" '--evil-outer-defun)
   :custom
   ;; (evil-complete-next-func
   ;;  #'(lambda (_arg) (completion-at-point))
@@ -350,6 +352,61 @@ visual padding."
     :jump t
     (--evil-jump-comment (- (or count 1))))
 
+  (evil-define-motion --evil-next-defun (count)
+    "Jump to the start of the next defun.
+Dispatches via `beginning-of-defun-function', so treesit-aware modes
+get treesit semantics automatically."
+    :type exclusive
+    :jump t
+    (beginning-of-defun (- (or count 1))))
+
+  (evil-define-motion --evil-prev-defun (count)
+    "Jump to the start of the previous defun."
+    :type exclusive
+    :jump t
+    (beginning-of-defun (or count 1)))
+
+  (defun --evil-defun-bounds (inner)
+    "Return (BEG . END) of the defun at point.
+When INNER is non-nil, return the body region with its surrounding
+delimiters stripped (treesit field `body' when available; otherwise a
+best-effort line-based body of the defun).  Returns nil if no defun
+is found."
+    (let ((node (and (treesit-parser-list)
+                     (treesit-defun-at-point))))
+      (cond
+       ((and node inner)
+        (let* ((body (or (treesit-node-child-by-field-name node "body") node))
+               (start (treesit-node-start body))
+               (end (treesit-node-end body)))
+          (if (and (> end start)
+                   (memq (char-after start) '(?{ ?\( ?\[))
+                   (memq (char-before end) '(?} ?\) ?\])))
+              (cons (1+ start) (1- end))
+            (cons start end))))
+       (node
+        (cons (treesit-node-start node) (treesit-node-end node)))
+       (t
+        (save-excursion
+          (let* ((end (progn (end-of-defun) (point)))
+                 (beg (progn (beginning-of-defun) (point))))
+            (when (and beg end (< beg end))
+              (when inner
+                (goto-char beg) (forward-line 1) (setq beg (point))
+                (goto-char end) (forward-line -1) (end-of-line)
+                (setq end (point)))
+              (cons beg end))))))))
+
+  (evil-define-text-object --evil-outer-defun (_count &optional _beg _end _type)
+    "Select around the enclosing defun (signature plus body)."
+    (let ((b (--evil-defun-bounds nil)))
+      (when b (evil-range (car b) (cdr b) 'inclusive))))
+
+  (evil-define-text-object --evil-inner-defun (_count &optional _beg _end _type)
+    "Select inside the enclosing defun's body, stripping any delimiters."
+    (let ((b (--evil-defun-bounds t)))
+      (when b (evil-range (car b) (cdr b) 'inclusive))))
+
   (evil-mode))
 
 ;;; evil-collection
@@ -366,7 +423,9 @@ visual padding."
   (:keymaps 'evil-collection-unimpaired-mode-map
    :states '(normal visual)
    "] c" '--evil-next-comment
-   "[ c" '--evil-prev-comment)
+   "[ c" '--evil-prev-comment
+   "] f" '--evil-next-defun
+   "[ f" '--evil-prev-defun)
   :config
   (evil-collection-init))
 
