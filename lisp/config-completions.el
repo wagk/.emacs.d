@@ -34,7 +34,9 @@
   :general
   (vertico-map
    "M-j" 'vertico-previous
-   "M-k" 'vertico-next)
+   "C-j" 'vertico-previous
+   "M-k" 'vertico-next
+   "C-k" 'vertico-next)
   ;; this sounds weird but "scroll down" here means "go back", which
   ;; visually looks like scrolling _up_. Swap up and down to be more
   ;; intuitive
@@ -551,6 +553,11 @@
                 :inherit (match sol-superlight-background sol-superstrong-foreground))))))
 
 (use-package affe
-  :ensure (:host github :repo "minad/affe"))
+  :ensure (:host github :repo "minad/affe" :branch "main")
+  :config
+  (defun affe-orderless-regexp-compiler (input _type _ignorecase)
+    (setq input (cdr (orderless-compile input)))
+    (cons input (apply-partially #'orderless--highlight input t)))
+  (setq affe-regexp-compiler #'affe-orderless-regexp-compiler))
 
 (provide 'config-completions)
