@@ -317,6 +317,39 @@ visual padding."
     (let ((b (--evil-comment-bounds t)))
       (when b (evil-range (car b) (cdr b) 'line))))
 
+  (defun --evil-jump-comment (count)
+    "Jump COUNT contiguous comment blocks forward (negative = backward)."
+    (let* ((dir (if (>= count 0) 1 -1))
+           (n (abs count))
+           (origin (point)))
+      (catch 'fail
+        (dotimes (_ n)
+          (let ((b (--evil-comment-bounds nil)))
+            (when (and b (<= (car b) (point) (cdr b)))
+              (goto-char (if (> dir 0) (cdr b) (car b)))))
+          (let (found)
+            (while (and (not found)
+                        (zerop (forward-line dir)))
+              (when (--evil-comment-line-p)
+                (setq found t)))
+            (unless found
+              (goto-char origin)
+              (throw 'fail (user-error "No more comments")))
+            (let ((b2 (--evil-comment-bounds nil)))
+              (when b2 (goto-char (car b2)))))))))
+
+  (evil-define-motion --evil-next-comment (count)
+    "Jump to the start of the next contiguous comment block."
+    :type exclusive
+    :jump t
+    (--evil-jump-comment (or count 1)))
+
+  (evil-define-motion --evil-prev-comment (count)
+    "Jump to the start of the previous contiguous comment block."
+    :type exclusive
+    :jump t
+    (--evil-jump-comment (- (or count 1))))
+
   (evil-mode))
 
 ;;; evil-collection
@@ -329,6 +362,11 @@ visual padding."
   ;; Lisp error: (void-variable org-agenda-diary-file)
   ;; (evil-collection-calendar-want-org-bindings t)
   (evil-collection-unimpaired-want-repeat-mode-integration t)
+  :general
+  (:keymaps 'evil-collection-unimpaired-mode-map
+   :states '(normal visual)
+   "] c" '--evil-next-comment
+   "[ c" '--evil-prev-comment)
   :config
   (evil-collection-init))
 
