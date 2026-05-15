@@ -133,6 +133,10 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   (evil-window-map
    "]"   '--evil-window-tag
    "C-]" '--evil-window-tag)
+  (evil-inner-text-objects-map
+   "c" '--evil-inner-comment)
+  (evil-outer-text-objects-map
+   "c" '--evil-outer-comment)
   :custom
   ;; (evil-complete-next-func
   ;;  #'(lambda (_arg) (completion-at-point))
@@ -256,6 +260,62 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
           (y-or-n-p
            (format "Did you intend to save a file named %s ?" save-name))
         t)))
+
+  (defun --evil-comment-line-p ()
+    "Return non-nil if the current line contains only a comment (plus whitespace).
+Handles both line comments (`;;', `//', `#') and continuation lines
+inside block comments (`/* ... */')."
+    (save-excursion
+      (let ((eol (line-end-position)))
+        (beginning-of-line)
+        (skip-chars-forward " \t" eol)
+        (cond
+         ((eolp) nil)
+         ((nth 4 (syntax-ppss)) t)
+         (t (and (forward-comment 1) (>= (point) eol)))))))
+
+  (defun --evil-comment-bounds (outer)
+    "Return (BEG . END) of the contiguous comment block at or after point.
+Only full comment-only lines are included; blank lines never count as
+part of the block.  When OUTER is non-nil, extend END through any
+trailing blank lines so that `dac' removes the comment plus its
+visual padding."
+    (save-excursion
+      (let* ((ppss (syntax-ppss))
+             (start (cond
+                     ((nth 4 ppss) (nth 8 ppss))
+                     (t (comment-search-forward (point-max) t)))))
+        (when start
+          (goto-char start)
+          (while (save-excursion
+                   (and (zerop (forward-line -1))
+                        (--evil-comment-line-p)))
+            (forward-line -1))
+          (let ((beg (line-beginning-position)))
+            (goto-char start)
+            (while (save-excursion
+                     (and (zerop (forward-line 1))
+                          (--evil-comment-line-p)))
+              (forward-line 1))
+            (let ((end (line-end-position)))
+              (when outer
+                (save-excursion
+                  (forward-line 1)
+                  (while (and (not (eobp))
+                              (looking-at-p "[ \t]*$"))
+                    (setq end (line-end-position))
+                    (forward-line 1))))
+              (cons beg end)))))))
+
+  (evil-define-text-object --evil-inner-comment (_count &optional _beg _end _type)
+    "Select inside a contiguous comment block."
+    (let ((b (--evil-comment-bounds nil)))
+      (when b (evil-range (car b) (cdr b) 'line))))
+
+  (evil-define-text-object --evil-outer-comment (_count &optional _beg _end _type)
+    "Select a contiguous comment block including trailing whitespace."
+    (let ((b (--evil-comment-bounds t)))
+      (when b (evil-range (car b) (cdr b) 'line))))
 
   (evil-mode))
 
