@@ -309,12 +309,12 @@ visual padding."
                     (forward-line 1))))
               (cons beg end)))))))
 
-  (evil-define-text-object --evil-inner-comment (_count &optional _beg _end _type)
+  (evil-define-text-object --evil-inner-comment (count &optional _beg _end _type)
     "Select inside a contiguous comment block."
     (let ((b (--evil-comment-bounds nil)))
       (when b (evil-range (car b) (cdr b) 'line))))
 
-  (evil-define-text-object --evil-outer-comment (_count &optional _beg _end _type)
+  (evil-define-text-object --evil-outer-comment (count &optional _beg _end _type)
     "Select a contiguous comment block including trailing whitespace."
     (let ((b (--evil-comment-bounds t)))
       (when b (evil-range (car b) (cdr b) 'line))))
@@ -397,12 +397,12 @@ is found."
                 (setq end (point)))
               (cons beg end))))))))
 
-  (evil-define-text-object --evil-outer-defun (_count &optional _beg _end _type)
+  (evil-define-text-object --evil-outer-defun (count &optional _beg _end _type)
     "Select around the enclosing defun (signature plus body)."
     (let ((b (--evil-defun-bounds nil)))
       (when b (evil-range (car b) (cdr b) 'inclusive))))
 
-  (evil-define-text-object --evil-inner-defun (_count &optional _beg _end _type)
+  (evil-define-text-object --evil-inner-defun (count &optional _beg _end _type)
     "Select inside the enclosing defun's body, stripping any delimiters."
     (let ((b (--evil-defun-bounds t)))
       (when b (evil-range (car b) (cdr b) 'inclusive))))
@@ -412,7 +412,13 @@ is found."
 ;;; evil-collection
 
 (use-package evil-collection
-  :after (evil)
+  ;; `:demand t' is required: `:general' here targets
+  ;; `evil-collection-unimpaired-mode-map' (a keymap owned by this
+  ;; package), which makes use-package wrap `:config' in a nested
+  ;; `eval-after-load 'evil-collection'.  Without `:demand t' nothing
+  ;; ever triggers the load, so `evil-collection-init' never runs.
+  :demand t
+  :after evil
   :blackout (evil-collection-unimpaired-mode)
   :custom
   ;; the following causes a crash because:
