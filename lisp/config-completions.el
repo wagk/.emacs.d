@@ -94,6 +94,12 @@
                '((file
                   (styles basic partial-completion)))))
 
+(use-package vertico-carousel
+  :after vertico
+  :ensure (:host github :repo "kn66/vertico-carousel" :branch "main")
+  :config
+  (vertico-carousel-mode))
+
 (use-package prescient
   :disabled t
   :ensure (:host github
