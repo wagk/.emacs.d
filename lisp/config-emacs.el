@@ -1061,7 +1061,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;; cargo install emacs-lsp-booster
   :if (executable-find "emacs-lsp-booster")
   :custom
-  (eglot-booster-io-only t)
+  (eglot-booster-io-only nil)
   :config
   (eglot-booster-mode))
 
