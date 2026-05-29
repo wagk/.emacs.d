@@ -14,6 +14,7 @@
   :ensure (:host github :repo "emacs-straight/spinner" :branch "master"))
 
 (use-package lsp-mode
+  :disabled t
   :commands (lsp lsp-deferred)
   :custom
   (lsp-enable-links nil "We don't rely on clickable links and they clutter the color")
