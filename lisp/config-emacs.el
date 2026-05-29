@@ -440,6 +440,7 @@ selections, so nothing gets stripped."
 
 (use-package savehist
   :after no-littering
+  :demand t
   :ensure nil
   :hook (elpaca-after-init-hook . savehist-mode)
   :config
