@@ -1068,4 +1068,9 @@ already on a claude code buffer."
   :config
   (buffer-terminator-mode))
 
+(use-package flamegraph
+  :ensure (:host github :repo "dgutov/emacs-flamegraph" :branch "main")
+  :commands
+  (flamegraph-profiler-report flamegraph-find-profile))
+
 (provide 'config-qol)
