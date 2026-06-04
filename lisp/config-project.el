@@ -382,8 +382,10 @@ slowly over TRAMP."
                                     (delete-window))
                                    (t
                                     (if (projectile-project-root)
-                                        (projectile-run-eat)
-                                      (eat))
+                                        ;; (projectile-run-eat)
+                                        (projectile-run-vterm)
+                                      ;; (eat)
+                                      (vterm))
                                     (evil-insert-state)
                                     (goto-char (point-max))))))
   (--evil-define-splits "ss" "ps")
