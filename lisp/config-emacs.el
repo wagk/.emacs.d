@@ -991,6 +991,14 @@ Returns a string, or nil if there is no path associated with the buffer."
     "g r" nil  ;; unbind `xref-find-references'
     "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
     "g D" nil) ;; unbind `xref-find-definitions-other-window'
+  (eglot-mode-map
+   :states 'normal
+   :prefix my-default-evil-leader-key
+   "l l" #'eglot-code-actions
+   "l r" #'eglot-rename
+   "l w" #'eglot-code-action-rewrite
+   "l e" #'eglot-code-action-extract
+   "l i" #'eglot-code-action-inline)
   :init
   (evil-ex-define-cmd "eg" #'eglot)
   ;; (evil-ex-define-cmd "lmm"

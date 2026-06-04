@@ -117,6 +117,9 @@
   :general
   (:states 'normal
    "g /" #'consult-line)
+  (:states 'normal
+   :prefix my-default-evil-leader-key
+   "f f" #'consult-line)
   :custom
   (consult-narrow-key ">")
   (consult-widen-key "<")
