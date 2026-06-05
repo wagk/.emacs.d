@@ -623,6 +623,36 @@ assume # starts a comment."
 (use-package vc-jj
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
+(defvar --vc-jj--recovering nil
+  "Dynamic guard preventing recursive auto-recovery in the stale-workspace
+advice on `vc-jj--call'.")
+
+(define-advice vc-jj--call
+    (:around (orig-fn infile buffer &rest args) auto-update-stale)
+  "Recover from a stale jj workspace.
+When ORIG-FN exits non-zero and stderr contains the \"working copy is
+stale\" marker, run `jj workspace update-stale' once in
+`default-directory' and retry.  Other failures pass through."
+  (if (or --vc-jj--recovering
+          (not (equal buffer '(t nil)))
+          (and (member "workspace" args) (member "update-stale" args)))
+      (apply orig-fn infile buffer args)
+    (let* ((stderr-file (make-temp-file "vc-jj-stderr-"))
+           (status (apply orig-fn infile (list t stderr-file) args)))
+      (unwind-protect
+          (if (or (zerop status)
+                  (not (with-temp-buffer
+                         (insert-file-contents stderr-file)
+                         (re-search-forward "working copy is stale" nil t))))
+              status
+            (let ((--vc-jj--recovering t))
+              (message "vc-jj: stale workspace at %s; running `jj workspace update-stale'"
+                       default-directory)
+              (call-process vc-jj-program nil nil nil
+                            "workspace" "update-stale")
+              (apply orig-fn infile buffer args)))
+        (ignore-errors (delete-file stderr-file))))))
+
 (use-package majutsu
   :disabled t
   ;; majutsu is pretty much a ripoff of magit, so much so that it
