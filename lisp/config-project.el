@@ -31,6 +31,8 @@
 (declare-function kill-compilation "compile")
 (declare-function --evil-do-in-split "config-evil-helpers")
 (declare-function --evil-define-splits "config-evil-helpers")
+(declare-function --multi-vterm-project "config-qol")
+(declare-function evil-insert-state "evil-states")
 (declare-function --completing-read "config-completions")
 (declare-function --consult-todo "config-completions")
 ;; Defined later in this file — but inside `with-eval-after-load' blocks,
@@ -289,7 +291,25 @@
       (--evil-define-splits "pt" #'--consult-todo))
 
     (with-eval-after-load 'flycheck
-      (evil-ex-define-cmd "pe" #'flycheck-list-errors)))
+      (evil-ex-define-cmd "pe" #'flycheck-list-errors))
+
+    ;; Lifted out of the (now-disabled) projectile `use-package' body.
+    ;; `fb' switches buffers within the current project; `ps' opens (or
+    ;; surfaces) a project-scoped terminal, mirroring the previous
+    ;; `projectile-run-vterm' behavior via `multi-vterm-project'.
+    (--evil-define-splits "fb" #'project-switch-to-buffer)
+    (--evil-define-splits "ps"
+                          #'(lambda () (interactive)
+                              (cond
+                               ((derived-mode-p 'eat-mode)
+                                (delete-window))
+                               (t
+                                (if (project-current)
+                                    (--multi-vterm-project)
+                                  (vterm))
+                                (evil-insert-state)
+                                (goto-char (point-max))))))
+    (--evil-define-splits "ss" "ps"))
 
   (with-eval-after-load 'rg
     (with-eval-after-load 'evil
@@ -332,6 +352,9 @@
                            :require-match t))))))
 
 (use-package projectile
+  :disabled t ;; superseded by `project.el' + `vc-jj' for jj-workspace awareness.
+  ;; Flip `:disabled' back off and re-enable the lifted bindings below to
+  ;; restore projectile.
   :ensure (:host github :repo "bbatsov/projectile" :branch "master")
   :after (config-evil-helpers)
   :custom

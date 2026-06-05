@@ -621,7 +621,6 @@ assume # starts a comment."
 ;; jj-specific packages
 
 (use-package vc-jj
-  :disabled t
   :ensure (:host github :repo "emacs-straight/vc-jj" :branch "master"))
 
 (use-package majutsu
@@ -780,6 +779,16 @@ workgin copy and update the JJ op log after files have been modified:
 ;; (remove-hook 'after-save-hook 'jj-undirty)
 
 (with-eval-after-load 'project
+  ;; Detect `.jj' roots as projects regardless of whether a VC backend
+  ;; for jj is available — without a backend `project-files' falls back
+  ;; to a directory walk, which is still better than no project at all.
   (add-to-list 'project-vc-extra-root-markers ".jj"))
+
+;; Only advertise `JJ' to `project-try-vc--search' when `vc-jj' is
+;; actually loaded; the alist would otherwise claim a backend that
+;; does not exist in `vc-handled-backends'.
+(with-eval-after-load 'vc-jj
+  (with-eval-after-load 'project
+    (add-to-list 'project-vc-backend-markers-alist '(JJ . ".jj"))))
 
 (provide 'config-git)

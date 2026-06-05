@@ -287,34 +287,30 @@
            :files (:defaults "sources/*.el"))
   :commands (consult-omni --consult-omni-project-find)
   :config
-  ;; Backend helpers: prefer projectile, fall back to project.el
+  ;; Backend helpers: route everything through project.el.
+  ;;
+  ;; The previous projectile fallback ladder was removed when projectile
+  ;; was disabled in `config-project.el'. If projectile is re-enabled
+  ;; later (flipping `:disabled' off), these helpers will still produce
+  ;; correct results via project.el — they will just skip projectile's
+  ;; cache. Restore the `(if (fboundp 'projectile-project-p) ...)' arms
+  ;; here if the cache matters.
   (defun --consult-omni--project-root ()
     "Return the current project root, or nil."
-    (or (and (fboundp 'projectile-project-p)
-             (projectile-project-p)
-             (projectile-project-root))
-        (when-let ((proj (project-current)))
-          (project-root proj))))
+    (when-let ((proj (project-current)))
+      (project-root proj)))
 
   (defun --consult-omni--project-files ()
     "Return list of absolute file paths in the current project."
-    (when-let ((root (--consult-omni--project-root)))
-      (if (and (fboundp 'projectile-project-p)
-               (projectile-project-p))
-          (mapcar (lambda (f) (expand-file-name f root))
-                  (projectile-current-project-files))
-        (project-files (project-current)))))
+    (when (--consult-omni--project-root)
+      (project-files (project-current))))
 
   (defun --consult-omni--project-dirs ()
     "Return list of absolute directory paths in the current project."
-    (when-let ((root (--consult-omni--project-root)))
-      (if (and (fboundp 'projectile-project-p)
-               (projectile-project-p))
-          (mapcar (lambda (d) (expand-file-name d root))
-                  (projectile-current-project-dirs))
-        (delete-dups
-         (mapcar #'file-name-directory
-                 (project-files (project-current)))))))
+    (when (--consult-omni--project-root)
+      (delete-dups
+       (mapcar #'file-name-directory
+               (project-files (project-current))))))
 
   (defun --consult-omni--match-tokens-p (query str)
     "Return non-nil if all whitespace-separated tokens in QUERY match STR."
