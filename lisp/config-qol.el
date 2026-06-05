@@ -1000,22 +1000,20 @@
 with the project. Switch to it otherwise. Delete the window if
 already on a claude code buffer."
     (interactive)
-    (if (claude-code--buffer-p (current-buffer))
-        (delete-window)
-      (let* ((dir (or (when (project-current)
-                        (project-root (project-current)))
-                      default-directory))
-             (buffers
-              (->> (buffer-list)
-                   (seq-filter
-                    #'(lambda (buf)
-                        (and (claude-code--buffer-p buf)
-                             (file-in-directory-p
-                              (buffer-local-value 'default-directory buf)
-                              dir)))))))
-        (if buffers
-            (claude-code-switch-to-buffer)
-          (claude-code)))))
+    (let* ((dir (or (when (project-current)
+                      (project-root (project-current)))
+                    default-directory))
+           (buffers
+            (->> (buffer-list)
+                 (seq-filter
+                  #'(lambda (buf)
+                      (and (claude-code--buffer-p buf)
+                           (file-in-directory-p
+                            (buffer-local-value 'default-directory buf)
+                            dir)))))))
+      (if buffers
+          (claude-code-switch-to-buffer)
+        (claude-code))))
 
   :config
   ;; Override the global `(eat-term-scrollback-size nil)' (unlimited)
