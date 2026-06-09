@@ -646,7 +646,7 @@ stale\" marker, run `jj workspace update-stale' once in
                          (re-search-forward "working copy is stale" nil t))))
               status
             (let ((--vc-jj--recovering t))
-              (message "vc-jj: stale workspace at %s; running `jj workspace update-stale'"
+              (message "stale workspace at %s; running `jj workspace update-stale'"
                        default-directory)
               (call-process vc-jj-program nil nil nil
                             "workspace" "update-stale")
@@ -793,14 +793,10 @@ workgin copy and update the JJ op log after files have been modified:
   (interactive)
   (when (locate-dominating-file "." ".jj")          ; detect JJ repo
     (progn
-      (let ((absfile (buffer-file-name))
-            (buffer (get-buffer-create "*jj-undirty*"))
-            (process-connection-type nil))          ; use a pipe instead of a pty
-        (with-current-buffer buffer
-           (goto-char (point-max))                       ; append to end of buffer
-           (insert "\n# jj-undirty: after-save-hook: " absfile "\njj status\n")
-           (start-process "jj status" buffer         ; asynchronous snapshotting
-                            "jj" "--no-pager" "status" "--color=never"))))))
+      (let ((process-connection-type nil))          ; use a pipe instead of a pty
+        ;; (message "jj-undirty: after-save-hook: %s" (buffer-file-name))
+        (start-process "jj status" nil         ; asynchronous snapshotting
+                       "jj" "--no-pager" "status" "--color=never")))))
 
 (when (executable-find "jj")
 ;; Detect JJ repo and snapshot on every save
