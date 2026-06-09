@@ -309,6 +309,7 @@
                                   (vterm))
                                 (evil-insert-state)
                                 (goto-char (point-max))))))
+    (--evil-define-splits "ss" "ps")
     (--evil-define-splits "sh" "ps"))
 
   (with-eval-after-load 'rg
@@ -400,6 +401,7 @@ slowly over TRAMP."
   ;;                                       (projectile-run-eat)
   ;;                                     (eat))))))
   (--evil-define-splits "ps" #'(lambda () (interactive)
+                                  (require 'vterm)
                                   (cond
                                    ((derived-mode-p 'eat-mode)
                                     (delete-window))
