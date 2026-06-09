@@ -208,10 +208,10 @@ Group 1 is the entire line content; group 2 is the label.")
     (,config-todo-group-prefix-rx
      (1 'config-todo-group-face))
     ;; DONE lines: entire line gets strikethrough + faded
-    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (zero-or-more anychar) line-end)
+    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (zero-or-more not-newline) line-end)
      (0 'config-todo-done-line-face t))
     ;; DONE annotations: override strikethrough for the result part
-    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more anychar) (group " -- ") (group (one-or-more anychar)) line-end)
+    (,(rx line-start (regexp config-todo--prefix-rx) "DONE" (one-or-more not-newline) (group " -- ") (group (one-or-more not-newline)) line-end)
      (1 'config-todo-annotation-marker-face t)
      (2 'config-todo-done-annotation-face t))
     ;; STATE keywords at start of line (with optional group prefix)
