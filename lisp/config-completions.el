@@ -536,18 +536,18 @@
   ;;         (xref-find-definitions sym)
   ;;       (user-error "No symbol at flash target"))))
   ;; (--evil-define-splits "fs" #'--flash-goto-definition)
-  :general
-  (:states 'normal
-   "g s" #'flash-treesitter) ;; see how this fits
-   ;; "g s" is bound by default
+  ;; :general
+  ;; (:states 'normal
+  ;;  "g s" #'flash-treesitter) ;; see how this fits
+  ;;  ;; "g s" is bound by default
   :custom
   (flash-autojump nil)
   (flash-backdrop nil)
   (flash-multi-window t)
-  :config
-  ;; Defines "g s"
-  (flash-evil-setup t)
-  (flash-isearch-mode)
+  ;; :config
+  ;; ;; Defines "g s"
+  ;; (flash-evil-setup t)
+  ;; (flash-isearch-mode)
   :custom-face
   (flash-match
    ((default . (:inherit match))))
