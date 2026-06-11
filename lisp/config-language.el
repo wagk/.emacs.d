@@ -27,6 +27,7 @@
   :ensure nil
   :after config-theme
   :custom
+  (elisp-fontify-semantically t)
   ;; (lisp-indent-function #'common-lisp-indent-function)
   (lisp-indent-function #'lisp-indent-function)
   :init
