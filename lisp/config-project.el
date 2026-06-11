@@ -175,8 +175,11 @@
   (cl-defun --compile-command-completing-read ()
     (interactive)
     (require 'project)
-    (let ((command (--completing-read "Compile command: "
-                                      compile-history))
+    (let ((command (--completing-read
+                    "Compile command: "
+                    (completion-table-with-metadata
+                     compile-history
+                     '((category . compile-history)))))
           (default-directory (or (project-root (project-current))
                                  default-directory)))
       (add-to-history 'compile-history command)
