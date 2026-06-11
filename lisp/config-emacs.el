@@ -154,7 +154,7 @@ The DWIM behaviour of this command is as follows:
 
   (with-eval-after-load 'evil
     (evil-ex-define-cmd "diff" #'diff-buffer-with-file)
-    (evil-ex-define-cmd "redisplay" #'redraw-redisplay))
+    (evil-ex-define-cmd "redisp[lay]" #'redraw-display))
 
   (unless (featurep 'no-littering)
     (setq backup-directory-alist
