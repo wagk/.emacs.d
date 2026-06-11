@@ -153,7 +153,8 @@ The DWIM behaviour of this command is as follows:
     (setopt use-short-answers t))
 
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "diff" #'diff-buffer-with-file))
+    (evil-ex-define-cmd "diff" #'diff-buffer-with-file)
+    (evil-ex-define-cmd "redisplay" #'redraw-redisplay))
 
   (unless (featurep 'no-littering)
     (setq backup-directory-alist
