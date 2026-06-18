@@ -301,15 +301,24 @@
     ;; surfaces) a project-scoped terminal, mirroring the previous
     ;; `projectile-run-vterm' behavior via `multi-vterm-project'.
     (--evil-define-splits "fb" #'project-switch-to-buffer)
+    ;; (--evil-define-splits "ps"
+    ;;                       #'(lambda () (interactive)
+    ;;                           (cond
+    ;;                            ((derived-mode-p 'eat-mode)
+    ;;                             (delete-window))
+    ;;                            (t
+    ;;                             (if (project-current)
+    ;;                                 (--multi-vterm-project)
+    ;;                               (vterm))
+    ;;                             (evil-insert-state)
+    ;;                             (goto-char (point-max))))))
     (--evil-define-splits "ps"
                           #'(lambda () (interactive)
                               (cond
                                ((derived-mode-p 'eat-mode)
                                 (delete-window))
                                (t
-                                (if (project-current)
-                                    (--multi-vterm-project)
-                                  (vterm))
+                                (if (project-current) (eat-project) (eat))
                                 (evil-insert-state)
                                 (goto-char (point-max))))))
     (--evil-define-splits "ss" "ps")
