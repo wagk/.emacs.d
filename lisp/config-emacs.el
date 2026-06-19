@@ -2072,6 +2072,7 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   (winner-mode))
 
 (use-package xclip
+  :demand t
   :ensure (:host github :repo "emacs-straight/xclip" :branch "master")
   :config
   (xclip-mode))
