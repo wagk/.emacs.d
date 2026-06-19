@@ -912,10 +912,10 @@
    #'(lambda (buffer) (get-buffer-window
                        (switch-to-buffer buffer '((display-buffer-same-window))))))
   :init
-  ;; (defcustom claude-code-send-display-buffer t
-  ;;   "When non-nil, display the Claude buffer after sending commands."
-  ;;   :type 'boolean
-  ;;   :group 'claude-code)
+  (defcustom claude-code-send-display-buffer nil
+    "When non-nil, display the Claude buffer after sending commands."
+    :type 'boolean
+    :group 'claude-code)
 
   (define-advice claude-code-switch-to-buffer (:override (&optional arg) --replace-pop-to-buffer)
     "`claude-code-switch-to-buffer' hardcodes `pop-to-buffer', which we very much do not want."
@@ -929,9 +929,11 @@
         (claude-code--show-not-running-message))))
 
   (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display)
-        "Suppress display-buffer when `claude-code-send-display-buffer' is nil."
-        (cl-letf (((symbol-function 'display-buffer) #'ignore)))
-      (funcall orig-fn cmd))
+    "Suppress `display-buffer' unless `claude-code-send-display-buffer' is non-nil."
+    (if claude-code-send-display-buffer
+        (funcall orig-fn cmd)
+      (cl-letf (((symbol-function 'display-buffer) #'ignore))
+        (funcall orig-fn cmd))))
 
   (define-advice claude-code--do-send-command (:before (cmd) auto-start)
     "Auto-start a Claude Code session if none exists for the current project."
