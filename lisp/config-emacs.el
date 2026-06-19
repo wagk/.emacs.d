@@ -867,8 +867,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
                                           :inverse-video nil
-                                          :inherit (sol-light-foreground
-                                                    sol-superlight-background)))))
+                                          :inherit (sol-light-foreground)))))
+                                                    ;;sol-superlight-background)))))
   (flymake-note ((default . (:underline t
                              :inherit sol-light-foreground))))
   (flymake-note-echo ((default . (:inherit flymake-note))))
@@ -893,7 +893,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-margin-indicators-string '((error "")
                                       (warning "")
                                       (note "")))
-  (flymake-show-diagnostics-at-end-of-line 'short)
+  (flymake-show-diagnostics-at-end-of-line 'fancy)
   :init
   (with-eval-after-load 'evil
     (evil-ex-define-cmd "fly[make]" #'(lambda () (interactive)
