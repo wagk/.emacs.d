@@ -300,6 +300,11 @@ The DWIM behaviour of this command is as follows:
 ;; (setq display-line-numbers-major-tick 5
 ;;       display-line-numbers-minor-tick 1)
 
+(use-package completion-preview
+  :ensure nil
+  :config
+  (global-completion-preview-mode))
+
 (use-package wid-edit
   :ensure nil
   :after config-theme
