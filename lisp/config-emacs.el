@@ -1540,12 +1540,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;; messages belonging to *different* files.  Restore per-error
   ;; navigation so the keys step through every parsed message in
   ;; document order, crossing file boundaries transparently.
-  (defun my/compilation-restore-error-nav (mode _keymaps)
-    (when (eq mode 'compile)
-      (evil-collection-define-key 'normal 'compilation-mode-map
-        "[[" #'compilation-previous-error
-        "]]" #'compilation-next-error)))
   (with-eval-after-load 'evil-collection
+    (defun my/compilation-restore-error-nav (mode _keymaps)
+      (when (eq mode 'compile)
+        (evil-collection-define-key 'normal 'compilation-mode-map
+          "[[" #'compilation-previous-error
+          "]]" #'compilation-next-error)))
     (add-hook 'evil-collection-setup-hook
               #'my/compilation-restore-error-nav))
   ;; (defun my-colorize-completion-buffer ()
