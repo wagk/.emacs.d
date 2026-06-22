@@ -304,7 +304,7 @@ The DWIM behaviour of this command is as follows:
   :ensure nil
   :custom
   (completion-preview-exact-match-only nil)
-  (completion-preview-minimum-symbol-length nil)
+  (completion-preview-minimum-symbol-length 2)
   (completion-preview-ignore-case nil)
   (completion-preview-sort-function #'identity)
   :config
