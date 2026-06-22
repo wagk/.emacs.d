@@ -303,9 +303,9 @@ The DWIM behaviour of this command is as follows:
 (use-package completion-preview
   :ensure nil
   :custom
-  (completion-preview-exact-match-only t)
+  (completion-preview-exact-match-only nil)
   (completion-preview-minimum-symbol-length nil)
-  (completion-preview-ignore-case t)
+  (completion-preview-ignore-case nil)
   (completion-preview-sort-function #'identity)
   :config
   (global-completion-preview-mode))
