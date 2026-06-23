@@ -896,13 +896,16 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-show-diagnostics-at-end-of-line 'fancy)
   :init
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "fly[make]" #'(lambda () (interactive)
-                                        (flymake-mode (if flymake-mode -1 1))))
-    (evil-ex-define-cmd "feb" #'flymake-show-buffer-diagnostics)
-    (evil-ex-define-cmd "leb" "feb")
-    (with-eval-after-load 'consult
-      (evil-ex-define-cmd "fe" #'consult-flymake)
-      (evil-ex-define-cmd "fq" "fe"))))
+    (defun --toggle-flymake ()
+      (interactive)
+     (flymake-mode (if flymake-mode -1 1))))
+  (evil-ex-define-cmd "flm" #'--toggle-flymake)
+  (evil-ex-define-cmd "fly[make]" "flm")
+  (evil-ex-define-cmd "feb" #'flymake-show-buffer-diagnostics)
+  (evil-ex-define-cmd "leb" "feb")
+  (with-eval-after-load 'consult
+    (evil-ex-define-cmd "fe" #'consult-flymake)
+    (evil-ex-define-cmd "fq" "fe")))
   ;; :init
   ;; ;; solve the overlay problem
   ;; (setq flymake-overlay-control
