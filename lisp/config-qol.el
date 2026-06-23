@@ -944,31 +944,21 @@
         (claude-code))
       (sit-for 2)))
 
-  ;; ;; implement this command to:
-  ;; ;; (e.g: if I bind the command `--claude-send' to `:cc', then:)
-  ;; ;; - when called as an ex-command, to accept an arbitrary claude command as argument:
-  ;; ;;   `:cc foo bar' calls `claude-code-send-command' with "foo bar"
-  ;; ;; - Bangs add context to the line
-  ;; ;;   `:!cc foo bar` calls `claude-code-send-command-with-context' with "foo bar"
-  ;; ;; - if a region is highlighted, send the region via `claude-code-send-region'
-  ;; (evil-define-command --claude-send)
-
-  (defun --claude-code-send-command ()
-    (interactive)
-    (if (use-region-p)
-      (let* ((beg (region-beginning))
-             (end (region-end))
-             (file (buffer-file-name))
-             (prompt (read-string "Instructions for Claude: "))
-             (ref (if file
-                      (format "@%s:%d-%d"
-                              file
-                              (line-number-at-pos beg)
-                              (line-number-at-pos end))
-                    (buffer-substring-no-properties beg end)))
-             (text (format "%s\n\n%s" prompt ref)))
-        (claude-code--do-send-command text))
-      (claude-code-send-command-with-context)))
+  (evil-define-command --claude-code-send-command (prompt)
+    "Send PROMPT to Claude with file/line context always appended.
+If PROMPT is omitted, read it from the minibuffer."
+    (interactive "<a>")
+    (let* ((cmd (if (and prompt (not (string-empty-p prompt)))
+                    prompt
+                  (read-string "Claude command: " nil 'claude-code-command-history)))
+           (file-ref (if (use-region-p)
+                         (claude-code--format-file-reference
+                          nil
+                          (line-number-at-pos (region-beginning) t)
+                          (line-number-at-pos (region-end) t))
+                       (claude-code--format-file-reference)))
+           (text (if file-ref (format "%s\n%s" cmd file-ref) cmd)))
+      (claude-code--do-send-command text)))
 
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
