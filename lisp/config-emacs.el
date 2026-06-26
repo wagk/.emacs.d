@@ -838,7 +838,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package flymake
   :ensure (:host github :repo "emacs-straight/flymake" :branch "master")
-  :after config-theme
+  :after (config-theme evil consult)
   :init
   (push '(before-string . nil) (get :note 'flymake-overlay-control))
   (push '(before-string . nil) (get :warning 'flymake-overlay-control))
@@ -866,6 +866,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                               ;; :inherit sol-superlight-background))
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
+                                          :italic t
                                           :inverse-video nil
                                           :inherit (sol-light-foreground)))))
                                                     ;;sol-superlight-background)))))
@@ -873,6 +874,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                              :inherit sol-light-foreground))))
   (flymake-note-echo ((default . (:inherit flymake-note))))
   (flymake-note-echo-at-eol ((default . (:height 0.8
+                                         :italic t
                                          :underline nil
                                          :inherit flymake-note))))
   (flymake-warning ((default . (:underline t
@@ -880,6 +882,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                                 ;; :inherit sol-superlight-background))))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
+                                      :italic t
                                       ;; :foreground ,sol-termcol-violet
                                       :inherit sol-light-foreground))))
   :custom
@@ -895,23 +898,17 @@ Returns a string, or nil if there is no path associated with the buffer."
                                       (note "")))
   (flymake-show-diagnostics-at-end-of-line 'fancy)
   :init
-  (with-eval-after-load 'evil
-    (defun --toggle-flymake ()
-      (interactive)
-     (flymake-mode (if flymake-mode -1 1))))
+  (defun --toggle-flymake ()
+    (interactive)
+   (flymake-mode (if flymake-mode -1 1)))
   (evil-ex-define-cmd "flm" #'--toggle-flymake)
   (evil-ex-define-cmd "fly[make]" "flm")
+
   (evil-ex-define-cmd "feb" #'flymake-show-buffer-diagnostics)
   (evil-ex-define-cmd "leb" "feb")
-  (with-eval-after-load 'consult
-    (evil-ex-define-cmd "fe" #'consult-flymake)
-    (evil-ex-define-cmd "fq" "fe")))
-  ;; :init
-  ;; ;; solve the overlay problem
-  ;; (setq flymake-overlay-control
-  ;;       '(:error (before-string . nil)
-  ;;         :warning (before-string . nil)
-  ;;         :note (before-string . nil))))
+
+  (evil-ex-define-cmd "fe" #'consult-flymake)
+  (evil-ex-define-cmd "fq" "fe"))
 
 (use-package jsonrpc
   :ensure (:host github :repo "emacs-straight/jsonrpc" :branch "master"))
