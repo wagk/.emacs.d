@@ -275,7 +275,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                              "',[System.Drawing.Imaging.ImageFormat]::Png); Write-Output 'clipboard content saved as file'} else {Write-Output 'clipboard does not contain image data'}\""))
       (insert (concat "[[file:" (file-relative-name filename) "]]"))
       (message "Image saved as %s" filename)
-      (org-display-inline-images)
+      (org-link-preview-region)
       filename))
 
   (with-eval-after-load 'general
