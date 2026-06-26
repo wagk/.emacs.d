@@ -33,19 +33,35 @@
   (vertico-preselect 'first)
   :general
   (vertico-map
-   "M-j" 'vertico-next
-   "C-j" 'vertico-next
-   "M-k" 'vertico-previous
-   "C-k" 'vertico-previous)
+   "M-j" 'vertico-previous
+   "C-j" 'vertico-previous
+   "M-k" 'vertico-next
+   "C-k" 'vertico-next)
   ;; this sounds weird but "scroll down" here means "go back", which
   ;; visually looks like scrolling _up_. Swap up and down to be more
   ;; intuitive
   (vertico-map
    :states '(insert normal)
-   "C-u" 'vertico-scroll-down
-   "C-d" 'vertico-scroll-up)
+   "C-u" 'vertico-scroll-up
+   "C-d" 'vertico-scroll-down)
   :config
+  (vertico-reverse-mode)
   (vertico-mode))
+  ;; :general
+  ;; (vertico-map
+  ;;  "M-j" 'vertico-next
+  ;;  "C-j" 'vertico-next
+  ;;  "M-k" 'vertico-previous
+  ;;  "C-k" 'vertico-previous)
+  ;; ;; this sounds weird but "scroll down" here means "go back", which
+  ;; ;; visually looks like scrolling _up_. Swap up and down to be more
+  ;; ;; intuitive
+  ;; (vertico-map
+  ;;  :states '(insert normal)
+  ;;  "C-u" 'vertico-scroll-down
+  ;;  "C-d" 'vertico-scroll-up)
+  ;; :config
+  ;; (vertico-mode))
 
 (use-package orderless
   :after config-theme
