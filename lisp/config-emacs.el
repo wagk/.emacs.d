@@ -1213,15 +1213,16 @@ Returns a string, or nil if there is no path associated with the buffer."
                 :inherit diff-context))))
   (diff-refine-changed
    ((default . (:foreground unspecified
+                :underline t
                 :inherit diff-changed))))
   (diff-refine-removed
-   ((default . (:background ,sol-red
-                :strike-through nil
-                :inherit sol-foreground-i))))
+   ((default . (:foreground ,sol-red
+                :underline t
+                :strike-through nil))))
   (diff-refine-added
    ((default . (:bold nil
-                :background ,sol-green
-                :inherit sol-foreground-i))))
+                :foreground ,sol-green
+                :underline t))))
   (diff-changed-unspecified
    ((default . (:background unspecified
                 :inherit (diff-changed sol-superlight-background)))))
