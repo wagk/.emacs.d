@@ -900,7 +900,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :init
   (defun --toggle-flymake ()
     (interactive)
-   (flymake-mode (if flymake-mode -1 1)))
+    (call-interactively #'flymake-mode))
   (evil-ex-define-cmd "flm" #'--toggle-flymake)
   (evil-ex-define-cmd "fly[make]" "flm")
 
