@@ -311,6 +311,9 @@
   :hook
   ;; (after-init-hook . persistent-scratch-setup-default)
   (elpaca-after-init-hook . persistent-scratch-setup-default)
+  (after-change-major-mode-hook . (lambda ()
+                                    (when (persistent-scratch-default-scratch-buffer-p)
+                                      (persistent-scratch-mode))))
   :general
   (persistent-scratch-mode-map
    :states 'normal
