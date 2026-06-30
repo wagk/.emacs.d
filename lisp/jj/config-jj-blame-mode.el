@@ -259,15 +259,16 @@ ANNOTATIONS must be sorted by line number (ascending)."
         (error
          (setq config-jj-blame-mode nil)
          (message "%s" (error-message-string err))))
-    (config-jj-blame-disable)))
+    (config-jj-blame-disable))
+  (when (fboundp 'evil-normalize-keymaps)
+    (evil-normalize-keymaps)))
 
 (with-eval-after-load 'evil
-  ;; (evil-ex-define-cmd "gb" #'config-jj-blame-mode)
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-blame-mode-map
-    "q" #'config-jj-blame-mode
-    "RET" #'config-jj-blame-show-changeset)
+   "q" #'config-jj-blame-mode
+   "RET" #'config-jj-blame-show-changeset)
   (evil-ex-define-cmd "bl" #'config-jj-blame-mode))
 
 (provide 'config-jj-blame-mode)
