@@ -691,6 +691,15 @@ Returns a string, or nil if there is no path associated with the buffer."
    :prefix my-default-evil-leader-key
    "<SPC>" 'execute-extended-command)
   :config
+  ;; Workaround Emacs 32 dired bug: a transient `ls' stderr (e.g. a lock
+  ;; file deleted mid-listing) latches `dired--ls-error-buffer' non-nil
+  ;; globally, with nothing resetting it on success. `dired-internal-noselect's
+  ;; failure guard then kills every subsequently-created dired buffer, so
+  ;; bookmark/`find-file-noselect' directory opens fail with "<DIR> is a
+  ;; directory". Clear it unconditionally before each listing.
+  (defun --dired-clear-stale-ls-error-buffer (&rest _)
+    (setq dired--ls-error-buffer nil))
+  (advice-add 'dired-internal-noselect :before #'--dired-clear-stale-ls-error-buffer)
   (cl-defun --dired-disable-space ()
     (general-define-key
      :keymaps 'dired-mode-map
