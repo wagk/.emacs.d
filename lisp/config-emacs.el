@@ -896,7 +896,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-margin-indicators-string '((error "")
                                       (warning "")
                                       (note "")))
-  (flymake-show-diagnostics-at-end-of-line 'fancy)
+  (flymake-show-diagnostics-at-end-of-line 'short) ;; or 'fancy
   :init
   (defun --toggle-flymake ()
     (interactive)
