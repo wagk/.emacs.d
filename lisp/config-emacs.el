@@ -479,17 +479,17 @@ selections, so nothing gets stripped."
   ;; (when (display-graphic-p)
   ;;   (global-display-fill-column-indicator-mode)))
 
-(cl-defun --kill-buffer-path ()
-  (interactive)
-  (let ((name (--find-buffer-path)))
+(cl-defun --kill-buffer-path (&optional rel)
+  (interactive (list evil-ex-bang))
+  (let ((name (--find-buffer-path rel)))
     (if (not name)
         (user-error "Buffer not associated with any path.")
       (kill-new name)
       (message "%s" name))))
 
-(cl-defun --point-to-file-and-line-number ()
-  (interactive)
-  (let* ((buf (--find-buffer-path))
+(cl-defun --point-to-file-and-line-number (&optional rel)
+  (interactive (list evil-ex-bang))
+  (let* ((buf (--find-buffer-path rel))
          (lines (if-let* ((_ (use-region-p))
                           (beg-line (save-excursion
                                       (goto-char (use-region-beginning))
@@ -509,16 +509,17 @@ selections, so nothing gets stripped."
       (message "%s" name))))
 
 (with-eval-after-load 'evil
-  (evil-ex-define-cmd "by" #'--point-to-file-and-line-number))
+  (evil-ex-define-cmd "by" #'--point-to-file-and-line-number)
+  (evil-set-command-properties #'--point-to-file-and-line-number :ex-bang t))
 
-(cl-defun --find-buffer-path ()
+(cl-defun --find-buffer-path (&optional rel)
   "Tries to find the path of this buffer.
 If inside a project, make relative to project root.
 Returns a string, or nil if there is no path associated with the buffer."
   (require 'project)
   (require 'dash)
   (let ((name (or (buffer-file-name) dired-directory)))
-    (when (project-current)
+    (when (and rel (project-current))
       (setq name (--> name
                       (file-relative-name it (project-root (project-current)))
                       (file-name-concat (project-name (project-current)) it))))
