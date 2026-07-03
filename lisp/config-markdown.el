@@ -904,7 +904,8 @@ should prepopulate."
 (use-package consult-notes
   :after (config-evil)
   :custom
-  (consult-notes-default-format 'org-mode)
+  ;; (consult-notes-default-format 'org-mode)
+  (consult-notes-default-format 'markdown-mode)
   ;; (consult-notes-file-dir-sources
   ;;  `(("obsidian" ?o ,config-markdown-active-vault)))
   ;; :commands
