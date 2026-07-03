@@ -2,7 +2,10 @@
 
 (require 'use-package)
 (require 'config-evil) ;; evil-org
-(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-{command,operator}
+(eval-when-compile (when (locate-library "evil")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'evil)))) ;; evil-define-{command,operator}
 
 (declare-function my-org-evil-fill "config-org")
 (declare-function my-org-clocking "config-org")

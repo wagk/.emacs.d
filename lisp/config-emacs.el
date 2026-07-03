@@ -4,8 +4,16 @@
 
 (require 'use-package)
 (require 'config-evil)
-(eval-when-compile (when (locate-library "transient") (let ((after-load-alist nil) (after-load-functions nil)) (require 'transient))))
-(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-command, etc.
+
+;; needed for native compilation
+(eval-when-compile (when (locate-library "transient")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'transient))))
+(eval-when-compile (when (locate-library "evil")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'evil)))) ;; evil-define-command, etc.
 
 ;; Forward-declared evil-define-command bodies (defined later via macro;
 ;; declare-function silences the byte-compiler's "not known to be defined".)

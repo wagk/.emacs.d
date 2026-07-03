@@ -1,13 +1,20 @@
 ;; -*- lexical-binding: nil; -*-
 
 ;;; Markdown-related helpers
-;; We rely on Markdown as our store of information. `obsidian-mode' can feel a
-;; bit sus at times and we don't use all of its features anyway. Have a small
-;; bootstrapped markdown configuration we can use.
+;; We rely on Markdown as our store of information. `obsidian-mode'
+;; can feel a bit sus at times and we don't use all of its features
+;; anyway. Have a small bootstrapped markdown configuration we can
+;; use.
 (require 'config-evil)
 (require 'config-helpers)
-(eval-when-compile (when (locate-library "transient") (let ((after-load-alist nil) (after-load-functions nil)) (require 'transient))))
-(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-text-object, etc.
+(eval-when-compile (when (locate-library "transient")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'transient))))
+(eval-when-compile (when (locate-library "evil")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'evil)))) ;; evil-define-text-object, etc.
 
 (eval-when-compile
   (require 'dash nil t)  ;; threading macros (`->', `->>', `-->')

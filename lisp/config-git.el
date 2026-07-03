@@ -3,8 +3,14 @@
 (require 'use-package)
 (require 'config-helpers)
 (require 'config-project) ;; jira stuff
-(eval-when-compile (when (locate-library "transient") (let ((after-load-alist nil) (after-load-functions nil)) (require 'transient))))
-(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-command, etc.
+(eval-when-compile (when (locate-library "transient")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'transient))))
+(eval-when-compile (when (locate-library "evil")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'evil)))) ;; evil-define-command, etc.
 
 (declare-function --evil-async-jj-command "config-git")
 

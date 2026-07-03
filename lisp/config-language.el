@@ -1,12 +1,9 @@
 ;; -*- lexical-binding: nil; -*-
 
-;;; config-language.el --- Major mode packages, et al  -*- lexical-binding: t; -*-
-
-;; Copyright (C) 2024  Pang Tun Jiang
-
-;; Author: Pang Tun Jiang <mail@pangt.dev>
-
-(eval-when-compile (when (locate-library "evil") (let ((after-load-alist nil) (after-load-functions nil)) (require 'evil)))) ;; evil-define-operator
+(eval-when-compile (when (locate-library "evil")
+                     (let ((after-load-alist nil)
+                           (after-load-functions nil))
+                       (require 'evil)))) ;; evil-define-operator
 
 ;; Runtime-only references for native-compile cleanliness.
 (declare-function highlight-indent-guides-mode "highlight-indent-guides")

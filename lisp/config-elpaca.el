@@ -1,5 +1,9 @@
 ;; -*- lexical-binding: nil; no-byte-compile: t -*-
 
+;; NOTE: do not byte-compile this because it will cause init-time issues.
+;;
+;; ask me how I know.
+
 ;; This file bootstraps Elpaca itself, so `elpaca' (the macro) and helpers
 ;; aren't loadable at compile time. Forward-declare them.
 (declare-function elpaca                    "elpaca")
