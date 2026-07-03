@@ -857,35 +857,35 @@ should prepopulate."
             ,#'--HACK-discard-last-stored-marker
             :template
             ,#'--datetree-capture-template))))))
-(with-eval-after-load 'evil
-  (evil-ex-define-cmd "nv" #'config-markdown-select-directory)
-  (evil-ex-define-cmd "nd" #'(lambda () (interactive)
-                               (require 'org-capture)
-                               (require 'config-org-capture)
-                               (cl-assert config-markdown-directories
-                                       t "markdown notes directory not set!")
-                               (find-file (config-markdown--find-files-named
-                                           "Diary"
-                                           config-markdown-active-vault))))
-  (evil-ex-define-cmd "ndd" #'(lambda () (interactive)
-                                 (require 'org-capture)
-                                 (require 'config-org-capture)
-                                 (org-capture nil "ddd")))
-  (evil-ex-define-cmd "nff" #'(lambda () (interactive)
-                                (unless (or (eq major-mode 'gfm-mode)
-                                            (eq major-mode 'markdown-mode))
-                                  (user-error "Not in a markdown file!"))
-                                (require 'org-capture)
-                                (require 'config-org-capture)
-                                (org-capture nil "ddff")))
-  (evil-ex-define-cmd "ndf" #'(lambda () (interactive)
-                                (require 'org-capture)
-                                (require 'config-org-capture)
-                                (org-capture nil "ddf")))
-  (evil-ex-define-cmd "nfd" "ndf"))
-  ;; (evil-ex-define-cmd "nff" #'(lambda () (interactive)
-  ;;                               (require 'org-capture)
-  ;;                               (org-capture nil "fh"))))
+;; (with-eval-after-load 'evil
+;;   (evil-ex-define-cmd "nv" #'config-markdown-select-directory)
+;;   (evil-ex-define-cmd "nd" #'(lambda () (interactive)
+;;                                (require 'org-capture)
+;;                                (require 'config-org-capture)
+;;                                (cl-assert config-markdown-directories
+;;                                        t "markdown notes directory not set!")
+;;                                (find-file (config-markdown--find-files-named
+;;                                            "Diary"
+;;                                            config-markdown-active-vault))))
+;;   (evil-ex-define-cmd "ndd" #'(lambda () (interactive)
+;;                                  (require 'org-capture)
+;;                                  (require 'config-org-capture)
+;;                                  (org-capture nil "ddd")))
+;;   (evil-ex-define-cmd "nff" #'(lambda () (interactive)
+;;                                 (unless (or (eq major-mode 'gfm-mode)
+;;                                             (eq major-mode 'markdown-mode))
+;;                                   (user-error "Not in a markdown file!"))
+;;                                 (require 'org-capture)
+;;                                 (require 'config-org-capture)
+;;                                 (org-capture nil "ddff")))
+;;   (evil-ex-define-cmd "ndf" #'(lambda () (interactive)
+;;                                 (require 'org-capture)
+;;                                 (require 'config-org-capture)
+;;                                 (org-capture nil "ddf")))
+;;   (evil-ex-define-cmd "nfd" "ndf"))
+;;   ;; (evil-ex-define-cmd "nff" #'(lambda () (interactive)
+;;   ;;                               (require 'org-capture)
+;;   ;;                               (org-capture nil "fh"))))
 
 ;; (with-eval-after-load 'rg
 ;;   (rg-define-search config-markdown-search-in-notes
