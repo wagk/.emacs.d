@@ -508,6 +508,9 @@ selections, so nothing gets stripped."
       (kill-new name)
       (message "%s" name))))
 
+(with-eval-after-load 'evil
+  (evil-ex-define-cmd "by" #'--point-to-file-and-line-number))
+
 (cl-defun --find-buffer-path ()
   "Tries to find the path of this buffer.
 If inside a project, make relative to project root.
@@ -518,8 +521,7 @@ Returns a string, or nil if there is no path associated with the buffer."
     (when (project-current)
       (setq name (--> name
                       (file-relative-name it (project-root (project-current)))
-                      (file-name-concat
-                       (concat "<" (project-name (project-current)) ">") it))))
+                      (file-name-concat (project-name (project-current)) it))))
     (pcase name
       ;; hack since dired-directory might be a list
       ((or 'nil (pred listp)) nil)
