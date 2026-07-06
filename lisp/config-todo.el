@@ -1331,11 +1331,11 @@ Otherwise, run `completion-at-point'."
              `(,(concat "\\`" (regexp-quote (expand-file-name config-todo-done-file)) "\\'")
                . config-todo-mode))
 
-(with-eval-after-load 'config-evil-helpers
-  (--evil-define-splits "todo"
-                        #'(lambda () (interactive)
-                            (find-file (expand-file-name config-todo-file))))
-  (evil-ex-define-cmd "nt[odo]" #'config-todo-add-todo)
-  (evil-ex-define-cmd "ndone" #'config-todo-add-done))
+;; (with-eval-after-load 'config-evil-helpers
+;;   (--evil-define-splits "todo"
+;;                         #'(lambda () (interactive)
+;;                             (find-file (expand-file-name config-todo-file))))
+;;   (evil-ex-define-cmd "nt[odo]" #'config-todo-add-todo)
+;;   (evil-ex-define-cmd "ndone" #'config-todo-add-done))
 
 (provide 'config-todo)
