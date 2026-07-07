@@ -17,6 +17,16 @@ minimal fallback).  Otherwise this explicit list is used verbatim."
                  (repeat string))
   :group 'config-jj-todo)
 
+(defcustom config-jj-todo-ignore-file-regexps nil
+  "Emacs regexps matched against a match's repo-relative file path.
+A TODO whose file path matches any regexp in this list is discarded
+from row-based results (`config-jj-todo-all-consult',
+`config-jj-todo-branch', `config-jj-todo-branch-consult').
+Does not affect `config-jj-todo-all', which streams ripgrep output
+directly without materialising rows."
+  :type '(repeat regexp)
+  :group 'config-jj-todo)
+
 ;;; Keyword regexp ─────────────────────────────────────────────────────────────
 
 (cl-defun config-jj-todo--keywords ()
@@ -47,6 +57,20 @@ Signals `user-error' if DIRECTORY is not inside a jj repository."
     (unless root
       (user-error "Not in a jj repository"))
     (expand-file-name root)))
+
+;;; Row filter ─────────────────────────────────────────────────────────────
+
+(cl-defun config-jj-todo--filter-rows (rows)
+  "Drop ROWS whose file path matches `config-jj-todo-ignore-file-regexps'.
+ROWS is a list of (FILE LINE TEXT); FILE is repo-relative."
+  (if (null config-jj-todo-ignore-file-regexps)
+      rows
+    (cl-remove-if
+     (lambda (row)
+       (let ((file (nth 0 row)))
+         (seq-some (lambda (re) (string-match-p re file))
+                   config-jj-todo-ignore-file-regexps)))
+     rows)))
 
 ;;; All scan ───────────────────────────────────────────────────────────────────
 
@@ -83,7 +107,7 @@ Return a list of (FILE LINE TEXT), the same shape as
                     (string-to-number (match-string 2 line))
                     (match-string 3 line))
               acc)))
-    (nreverse acc)))
+    (config-jj-todo--filter-rows (nreverse acc))))
 
 ;;; Consult candidate ──────────────────────────────────────────────────────────
 
@@ -195,7 +219,7 @@ KEYWORD-REGEXP.  Only `+' (added) lines are examined."
            ;; Removed line: new-line does NOT advance
            ))
         (forward-line 1))
-      (nreverse results))))
+      (config-jj-todo--filter-rows (nreverse results)))))
 
 (cl-defun config-jj-todo--render-grep-buffer (rows root)
   "Populate a `grep-mode' buffer with ROWS and display it.
