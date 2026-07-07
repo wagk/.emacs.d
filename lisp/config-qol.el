@@ -69,7 +69,7 @@
   :custom
   (hl-todo-keyword-faces `(("TODO"  . sol-strong-foreground)
                            ("DEBUG" . sol-strong-foreground)
-                           ("NOTE"  . sol-strong-foreground)
+                           ;; ("NOTE"  . sol-strong-foreground)
                            ("FIXME" . sol-strong-foreground)))
   :general
   ;; (:states 'normal
