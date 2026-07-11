@@ -1071,4 +1071,9 @@ already on a claude code buffer."
   :commands
   (flamegraph-profiler-report flamegraph-find-profile))
 
+(use-package hyperbole
+  :ensure (:host github :repo "rswgnu/hyperbole" :branch "master")
+  :config
+  (hyperbole-mode))
+
 (provide 'config-qol)
