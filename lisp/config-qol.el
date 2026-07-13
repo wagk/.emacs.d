@@ -1076,4 +1076,10 @@ already on a claude code buffer."
   :config
   (hyperbole-mode))
 
+(use-package hywiki
+  :after hyperbole
+  :ensure nil
+  :config
+  (hywiki-mode))
+
 (provide 'config-qol)
