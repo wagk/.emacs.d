@@ -163,6 +163,12 @@
    "M-h"       #'tempel-previous
    "M-k"       #'tempel-previous
    "M-q"       #'tempel-abort)
+  (markdown-mode-map
+   :states 'insert
+   "TAB" #'--tempel-markdown-tab)
+  (markdown-ts-mode-map
+   :states 'insert
+   "TAB" #'--tempel-markdown-tab)
   ;; :config
   ;; (global-tempel-abbrev-mode)
   :init
@@ -191,6 +197,20 @@
              (template (assq sym templates)))
         (tempel-expand template)
       (tempel-next 1)))
+
+  (cl-defun --tempel-markdown-tab ()
+    "Expand tempel template or fall back to `markdown-cycle'."
+    (interactive)
+    (if-let ((templates (tempel--templates))
+             (bounds (tempel--prefix-bounds templates))
+             (name (buffer-substring-no-properties
+                    (car bounds) (cdr bounds)))
+             (sym (intern-soft name))
+             (template (assq sym templates)))
+        (tempel-expand template)
+      (if tempel--active
+          (tempel-next 1)
+        (markdown-cycle))))
 
   (cl-defun --tempel-maybe-comment ()
     (unless (save-excursion (comment-beginning))

@@ -56,9 +56,13 @@ emacs-lisp-mode
 
 (l "(lambda (" p ")" p ")" q >)
 
-markdown-mode gfm-mode org-mode
+markdown-mode markdown-ts-mode gfm-mode org-mode
 
 (-- "- [ ] " q)
+
+markdown-mode markdown-ts-mode gfm-mode
+
+(\`\`\` "```" n> q n> "```")
 
 rust-mode rust-ts-mode
 
@@ -132,8 +136,8 @@ rust-mode rust-ts-mode
 
 org-mode
 
-(src "#+begin_src " > q
-     n> "#+end_src")
+(src "#+begin_src " > q n> "#+end_src")
+(\`\`\` "#+begin_src " > q n> "#+end_src")
 
 ;; specific src blocks
 (elisp "#+begin_src emacs-lisp" n> q n> "#+end_src")
@@ -144,6 +148,7 @@ org-mode
 ;; not _actually_ an org quote block, but feels more natural to me
 (quote "#+begin_example " > n q n> "#+end_example")
 (ex "#+begin_example " > n q n> "#+end_example")
+
 
 sh-mode bash-ts-mode
 
