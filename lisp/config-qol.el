@@ -957,6 +957,8 @@ If PROMPT is omitted, read it from the minibuffer."
     (let* ((cmd (if (and prompt (not (string-empty-p prompt)))
                     prompt
                   (read-string "Claude command: " nil 'claude-code-command-history)))
+           ;; TODO: if this isn't backed by a file then we need to
+           ;; actually paste the region
            (file-ref (if (use-region-p)
                          (claude-code--format-file-reference
                           nil
