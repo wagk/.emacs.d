@@ -75,3 +75,8 @@ places.eld
 recentf.eld
 auto-save-list
 .serena*
+.continue/*
+.kilocode/*
+.kilocodemodes
+.claude/*
+.opencode/*
