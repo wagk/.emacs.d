@@ -980,6 +980,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-semantic-number
    ((default . (:foreground unspecified
                 :inherit eglot-semantic-string))))
+  (eglot-semantic-namespace
+   ((default . (:foreground unspecified))))
   (eglot-semantic-parameter
    ((default . (:foreground unspecified
                 :inherit eglot-semantic-variable-face))))
