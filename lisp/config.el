@@ -68,6 +68,7 @@
 (require 'config-org-capture)
 (require 'config-language)
 (require 'config-todo)
+(require 'config-llm)
 
 (require 'config-japanese)
 (require 'config-anki)
