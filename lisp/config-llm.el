@@ -5,4 +5,7 @@
   :custom
   (opencode-ready-timeout 15))
 
+(use-package minuet
+  :ensure (:host github :repo "milanglacier/minuet-ai.el" :branch "main"))
+
 (provide 'config-llm)
