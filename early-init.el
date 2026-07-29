@@ -52,7 +52,7 @@
                                  (setq gc-cons-threshold 800000))))
 
 (when (boundp 'igc-step-interval)
-  (setq igc-step-interval 0.2))
+  (setq igc-step-interval 0))
 
 (defconst user-early-local-file
   (locate-user-emacs-file "early-local.el")
