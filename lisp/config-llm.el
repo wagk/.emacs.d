@@ -1,5 +1,274 @@
 ;; -*- lexical-binding: nil; -*-
 
+(use-package gptel
+  :after (general evil config-evil-helpers)
+  :custom
+  ;; prompts are under `gptel-directives'
+  ;; (gptel-model "gpt-4-1106-preview")
+  (gptel-display-buffer-action '(display-buffer-same-window))
+  (gptel-confirm-tool-calls t)
+  (gptel-prompt-prefix-alist
+   '((markdown-mode . "# ") (org-mode . "* ") (text-mode . "# ")))
+  (gptel-use-context 'user)
+  :general
+  (gptel-mode-map
+   :keymaps 'gptel-mode-map
+    "C-c C-c" #'(lambda () (interactive)
+                  (goto-char (point-max))
+                  (gptel-send)))
+  ;; (gptel-mode-map
+  ;;  :states 'insert
+  ;;  "C-RET" #'gptel-send)
+  (gptel-mode-map
+   :states 'normal
+    "q" #'quit-window)
+  :hook
+  (gptel-mode-hook . visual-line-mode)
+  ;; (gptel-mode-hook . (lambda ()
+  ;;                      (require 'visual-fill-column)
+  ;;                      (visual-line-fill-column-mode 1)))
+  :init
+  (--evil-define-splits "us" 'gptel)
+  (--evil-define-splits "uu" #'gptel-menu) ;; trial
+  (evil-ex-define-cmd "ud" #'gptel-context-remove-all)
+  (evil-ex-define-cmd "ua" #'gptel-add)
+  (evil-ex-define-cmd "uf" #'gptel-add-file)
+  :config
+  (setq gptel-expert-commands t)
+  (defun --update-gptel-position (start end)
+    (goto-char start)
+    (forward-line -2)
+    (recenter 0)
+    (end-of-line))
+  (add-to-list 'gptel-post-response-functions #'--update-gptel-position))
+
+  ;; :config
+  ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
+  ;;   "Refer to `gptel' for argument list."
+  ;;   (require 's)
+  ;;   (pcase-let ((`(,name ,a ,b ,c) args))
+  ;;     (unless (s-contains-p (format "<")))
+  ;;     (setq name (format "*<%s>%s*" gptel-model name))
+  ;;     (list name a b c))))
+
+(use-package gptel-autocomplete
+  :ensure (:host github :repo "JDNdeveloper/gptel-autocomplete" :branch "main")
+  :after gptel
+  :commands (gptel-complete
+             gptel-accept-completion))
+
+(use-package gptel-watch
+  :after gptel
+  :ensure (:host github :repo "ISouthRain/gptel-watch" :branch "master")
+  :custom
+  (gptel-watch-trigger-patterns '("use llm" "use ai"))
+  :config
+  (gptel-watch-global-mode))
+
+(use-package gptel-context
+  :ensure nil
+  :no-require t
+  :after (gptel config-theme)
+  :defer t
+  :custom-face
+  (gptel-context-deletion-face
+   ((default . (:foreground unspecified
+                :underline unspecified))))
+  (gptel-context-highlight-face
+   ((default . (:foreground unspecified
+                :underline unspecified)))))
+
+(use-package gptel-rewrite
+  :ensure nil
+  :no-require t
+  :after (gptel config-theme evil)
+  :defer t
+  :commands gptel-rewrite
+  :init
+  (evil-ex-define-cmd "ur" #'gptel-rewrite)
+  :custom-face
+  (gptel-rewrite-highlight-face
+   ((default . (:foreground ,sol-yellow))
+    (((type nil)) . (:foreground ,sol-termcol-yellow)))))
+
+(use-package gptel-quick
+  :after (evil gptel)
+  :ensure (:host github :repo "karthink/gptel-quick" :branch "master")
+  :custom
+  (gptel-quick-display nil)
+  (gptel-quick-word-count 23)
+  :commands gptel-quick
+  :init
+  (evil-ex-define-cmd "uq" #'gptel-quick))
+
+(use-package aidermacs
+  :ensure (:host github :repo "MatthewZMD/aidermacs" :branch "main")
+  :commands (aidermacs-transient-menu aidermacs-run)
+  :after config-evil
+  :custom
+  (aidermacs-program "aider") ;; default seems to be `aider-ce'?
+  (aidermacs-default-chat-mode 'ask)
+  :init
+  (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
+  ;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
+
+(use-package claude-code
+  :if (executable-find "claude")
+  :after config-evil-helpers
+  :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
+  :custom
+  (claude-code-terminal-backend 'eat)
+  ;; (claude-code-terminal-backend 'vterm) ;; claude buffers can get verrrrry big
+  (claude-code-toggle-auto-select nil)
+  (claude-code-optimize-window-resize nil)
+  (claude-code-display-window-fn
+   ;; note this expects something `windowp' to be returned
+   #'(lambda (buffer) (get-buffer-window
+                       (switch-to-buffer buffer '((display-buffer-same-window))))))
+  :init
+  (defcustom claude-code-send-display-buffer nil
+    "When non-nil, display the Claude buffer after sending commands."
+    :type 'boolean
+    :group 'claude-code)
+
+  (define-advice claude-code-switch-to-buffer (:override (&optional arg) --replace-pop-to-buffer)
+    "`claude-code-switch-to-buffer' hardcodes `pop-to-buffer', which we very much do not want."
+    (interactive "P")
+    (if arg
+        ;; With prefix arg, show all Claude instances
+        (claude-code--switch-to-all-instances-helper)
+      ;; Without prefix arg, use normal behavior
+      (if-let ((claude-code-buffer (claude-code--get-or-prompt-for-buffer)))
+          (funcall claude-code-display-window-fn claude-code-buffer)
+        (claude-code--show-not-running-message))))
+
+  (define-advice claude-code--do-send-command (:around (orig-fn cmd) suppress-display)
+    "Suppress `display-buffer' unless `claude-code-send-display-buffer' is non-nil."
+    (if claude-code-send-display-buffer
+        (funcall orig-fn cmd)
+      (cl-letf (((symbol-function 'display-buffer) #'ignore))
+        (funcall orig-fn cmd))))
+
+  (define-advice claude-code--do-send-command (:before (cmd) auto-start)
+    "Auto-start a Claude Code session if none exists for the current project."
+    (unless (claude-code--get-or-prompt-for-buffer)
+      (save-window-excursion
+        (claude-code))
+      (sit-for 2)))
+
+  (evil-define-command --claude-code-send-command (prompt)
+    "Send PROMPT to Claude with file/line context always appended.
+If PROMPT is omitted, read it from the minibuffer."
+    (interactive "<a>")
+    (let* ((cmd (if (and prompt (not (string-empty-p prompt)))
+                    prompt
+                  (read-string "Claude command: " nil 'claude-code-command-history)))
+           ;; TODO: if this isn't backed by a file then we need to
+           ;; actually paste the region
+           (file-ref (if (use-region-p)
+                         (claude-code--format-file-reference
+                          nil
+                          (line-number-at-pos (region-beginning) t)
+                          (line-number-at-pos (region-end) t))
+                       (claude-code--format-file-reference)))
+           (text (if file-ref (format "%s\n%s" cmd file-ref) cmd)))
+      (claude-code--do-send-command text)))
+
+  (evil-ex-define-cmd "c1"       #'claude-code-send-1)
+  (evil-ex-define-cmd "c2"       #'claude-code-send-2)
+  (evil-ex-define-cmd "c3"       #'claude-code-send-3)
+  (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
+  (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
+  (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "claude"   #'claude-code-transient)
+  (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
+  (evil-ex-define-cmd "ccr"      #'(lambda () (interactive)
+                                     (let* ((has-region (use-region-p))
+                                            (beg (if has-region (region-beginning) (line-beginning-position)))
+                                            (end (if has-region (region-end) (line-end-position)))
+                                            (file (buffer-file-name))
+                                            (prompt (read-string "Instructions for Claude: "))
+                                            (ref (if file
+                                                     (format "@%s:%d-%d"
+                                                             file
+                                                             (line-number-at-pos beg)
+                                                             (line-number-at-pos end))
+                                                   (buffer-substring-no-properties beg end)))
+                                            (text (format "%s\n\n%s" prompt ref)))
+                                       (claude-code--do-send-command text))))
+  (evil-ex-define-cmd "ce"       #'claude-code-send-escape)
+  (evil-ex-define-cmd "clt"      #'claude-code-toggle)
+  (--evil-define-splits "clc"    #'--claude-code)
+  (--evil-define-splits "clb"    #'--claude-code)
+  (--evil-define-splits "cb"     "clb")
+  (evil-ex-define-cmd "ct"       #'claude-code-toggle)
+
+  (defun --claude-code ()
+    "Spins up a claude code instance if there isn't one associated
+with the project. Switch to it otherwise. Delete the window if
+already on a claude code buffer."
+    (interactive)
+    (let* ((dir (or (when (project-current)
+                      (project-root (project-current)))
+                    default-directory))
+           (buffers
+            (->> (buffer-list)
+                 (seq-filter
+                  #'(lambda (buf)
+                      (and (claude-code--buffer-p buf)
+                           (file-in-directory-p
+                            (buffer-local-value 'default-directory buf)
+                            dir)))))))
+      (if buffers
+          (claude-code-switch-to-buffer)
+        (claude-code))))
+
+  :config
+  ;; Override the global `(eat-term-scrollback-size nil)' (unlimited)
+  ;; just for claude-code buffers. Unlimited scrollback in eat can lag
+  ;; 500k is the README's recommended ceiling.
+  (add-hook 'claude-code-start-hook
+            (lambda ()
+              (when (eq claude-code-terminal-backend 'eat)
+                (setq-local eat-term-scrollback-size 500000)))))
+
+(use-package monet
+  :disabled t
+  :ensure (:host github :repo "stevemolitor/monet" :branch "main")
+  :after claude-code
+  :custom
+  (monet-diff-tool nil) ;; disable diffing; the random popups are very annoying
+  ;; (monet-diff-tool #'monet-ediff-tool)
+  ;; (monet-diff-cleanup-tool #'monet-ediff-cleanup-tool)
+  :hook
+  (claude-code-process-environment-functions . monet-start-server-function)
+  :config
+  (defun --monet-cleanup-session-for-buffer ()
+    "Stop monet sessions whose originating buffer is being killed."
+    (let ((dying (current-buffer)))
+      (maphash
+       (lambda (key session)
+         (when (eq (monet--session-originating-buffer session) dying)
+           (monet-stop-server key)))
+       monet--sessions)))
+  (add-hook 'claude-code-start-hook
+            (lambda ()
+              (add-hook 'kill-buffer-hook
+                        #'--monet-cleanup-session-for-buffer nil t))))
+
+;; (use-package claude-code-ide
+;;   :if (executable-find "claude")
+;;   :after (evil eat)
+;;   :ensure (:host github :repo "manzaltu/claude-code-ide.el" :branch "main")
+;;   :custom
+;;   (claude-code-ide-terminal-backend 'eat)
+;;   :init
+;;   (evil-ex-define-cmd "cl[aude]" #'claude-code-ide-menu)
+;;   (evil-ex-define-cmd "cc" #'claude-code-ide-send-prompt)
+;;   (evil-ex-define-cmd "ce" #'claude-code-ide-send-escape)
+;;   :config
+;;   (claude-code-ide-emacs-tools-setup))
+
 (use-package emacs-opencode
   :ensure (:host github :repo "jdormit/emacs-opencode" :branch "master")
   :custom
