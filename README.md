@@ -56,19 +56,20 @@ branch of the emacs source.
 
 ``` shell
 ./autogen.sh
-./configure --with-native-compilation        \
-            --with-tree-sitter               \
-            --with-mps                       \
-            --with-file-notification=inotify \
-            --with-libgmp                    \
-            --without-compress-install       \
-            --enable-link-time-optimization
+CFLAGS="-g3 -O3 -march=native" ./configure \
+      --with-native-compilation \
+      --with-xpm=ifavailable --with-tree-sitter \
+      --with-file-notification=inotify \
+      --with-libgmp \
+      --without-compress-install \
+      --enable-link-time-optimization \
+      --disable-gc-mark-trace \
+      --with-mps
 ```
 
 See [this link][compiling-emacs] for more information.
 
 [compiling-emacs]: https://www.jamescherti.com/compiling-emacs/
-
 We would normally also use `--with-tree-sitter` if it's `libtree-sitter-dev` is
 present.
 
