@@ -86,6 +86,8 @@
   :commands gptel-rewrite
   :init
   (evil-ex-define-cmd "ur" #'gptel-rewrite)
+  :custom
+  (gptel-rewrite-default-action 'accept)
   :custom-face
   (gptel-rewrite-highlight-face
    ((default . (:foreground ,sol-yellow))
@@ -275,6 +277,7 @@ already on a claude code buffer."
   (opencode-ready-timeout 15))
 
 (use-package minuet
+  :after evil
   :ensure (:host github :repo "milanglacier/minuet-ai.el" :branch "main")
   :general
   (minuet-active-mode-map
