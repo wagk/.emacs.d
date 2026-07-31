@@ -257,18 +257,14 @@
   ;; :hook
   ;; (prog-mode-hook . flycheck-mode)
   :config
+  (when (featurep 'eglot)
+    (global-flycheck-eglot-mode))
+
   (define-advice flycheck-mode-line-status-text
       (:filter-return (text) --flycheck-mute-modeline-colors)
     "Make the modeline coloring of flycheck warnings/errors less striking."
     (put-text-property 0 (length text) 'face 'default text)
     text))
-
-(use-package flycheck-eglot
-  :disabled t
-  :if (not (boundp 'flymake-show-diagnostics-at-end-of-line))
-  :after (flycheck eglot)
-  :config
-  (global-flycheck-eglot-mode))
 
 (use-package consult-flycheck
   :disabled t
