@@ -937,6 +937,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
   :after (project jsonrpc config-theme evil flymake)
   :custom
+  (eglot-sync-connect 0)
   (eglot-prefer-plaintext t)
   (eglot-extend-to-xref t)
   (eglot-code-action-indications '(eldoc-hint margin mode-line))
