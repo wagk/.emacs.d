@@ -55,10 +55,10 @@ Note we are currently building from source from the `feature/igc3`
 branch of the emacs source.
 
 ``` shell
-./autogen.sh
 CFLAGS="-g3 -O3 -march=native" ./configure \
       --with-native-compilation \
-      --with-xpm=ifavailable --with-tree-sitter \
+      --with-xpm=ifavailable \
+      --with-tree-sitter \
       --with-file-notification=inotify \
       --with-libgmp \
       --without-compress-install \
@@ -66,6 +66,9 @@ CFLAGS="-g3 -O3 -march=native" ./configure \
       --disable-gc-mark-trace \
       --with-mps
 ```
+
+If you are installing in a place without root access consider
+providing a `--prefix`.
 
 See [this link][compiling-emacs] for more information.
 
