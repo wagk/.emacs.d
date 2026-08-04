@@ -927,6 +927,9 @@ Returns a string, or nil if there is no path associated with the buffer."
   (evil-ex-define-cmd "feb" #'flymake-show-buffer-diagnostics)
   (evil-ex-define-cmd "leb" "feb")
 
+  (evil-ex-define-cmd "pe" #'flymake-show-project-diagnostics)
+  (evil-ex-define-cmd "peb" "pe")
+
   (evil-ex-define-cmd "fe" #'consult-flymake)
   (evil-ex-define-cmd "fq" "fe"))
 
