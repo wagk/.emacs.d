@@ -1030,6 +1030,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    :prefix my-default-evil-leader-key
    "l l" #'eglot-code-actions
    "l r" #'eglot-rename
+   "l o" #'eglot-code-action-organize-imports
    "l w" #'eglot-code-action-rewrite
    "l e" #'eglot-code-action-extract
    "l i" #'eglot-code-action-inline)
@@ -1054,6 +1055,20 @@ Returns a string, or nil if there is no path associated with the buffer."
   (define-advice eglot-rename (:after (&rest _) --save-renamed-files)
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
     (save-some-buffers t #'save-some-buffers-root))
+
+  (defun --eglot-toggle-autoformat-for-buffer ()
+    (interactive)
+    (if (not (eglot-managed-p))
+      (message "Buffer not managed by eglot")
+      (if (cl-find #'eglot-format-buffer
+                   (buffer-local-value 'before-save-hook (current-buffer)))
+          (progn
+            (remove-hook 'before-save-hook #'eglot-format-buffer t)
+            (message "Removed eglot-format-buffer"))
+        (add-hook 'before-save-hook #'eglot-format-buffer nil t)
+        (message "Added eglot-format-buffer"))))
+
+  (evil-ex-define-cmd "lformat" #'--eglot-toggle-autoformat-for-buffer)
 
   (add-to-list
    'eglot-server-programs
