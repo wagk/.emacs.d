@@ -165,15 +165,17 @@ If PROMPT is omitted, read it from the minibuffer."
     (let* ((cmd (if (and prompt (not (string-empty-p prompt)))
                     prompt
                   (read-string "Claude command: " nil 'claude-code-command-history)))
-           ;; TODO: if this isn't backed by a file then we need to
-           ;; actually paste the region
-           (file-ref (if (use-region-p)
-                         (claude-code--format-file-reference
-                          nil
-                          (line-number-at-pos (region-beginning) t)
-                          (line-number-at-pos (region-end) t))
-                       (claude-code--format-file-reference)))
-           (text (if file-ref (format "%s\n%s" cmd file-ref) cmd)))
+           (ref (if (use-region-p)
+                    (if buffer-file-name
+                        (claude-code--format-file-reference
+                         nil
+                         (line-number-at-pos (region-beginning) t)
+                         (line-number-at-pos (region-end) t))
+                      (format "```\n%s\n```"
+                              (buffer-substring-no-properties
+                               (region-beginning) (region-end))))
+                  (claude-code--format-file-reference)))
+           (text (if ref (format "%s\n%s" cmd ref) cmd)))
       (claude-code--do-send-command text)))
 
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
