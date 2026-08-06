@@ -178,16 +178,26 @@
   ;; https://github.com/minad/consult/wiki#previewing-files-for-project-find-file
   (setq project-read-file-name-function #'consult-project-find-file-with-preview)
   (defun consult-project-find-file-with-preview (prompt all-files &optional pred hist _mb)
-    (let ((prompt (if (and all-files (file-name-absolute-p (car all-files)))
-                      prompt
-                    (concat prompt
-                            (format " in %s"
-                                    (consult--fast-abbreviate-file-name default-directory)))))
-          (minibuffer-completing-file-name t))
-      (consult--read (mapcar
-                      (lambda (file)
-                        (file-relative-name file))
-                      all-files)
+    ;; Names may arrive relative, absolute, or mixed depending on the
+    ;; caller and the version control backend — `project-files-relative-names'
+    ;; is a permission, not a guarantee (e.g. vc-jj ignores it).  Detect via
+    ;; `cl-some', which short-circuits and costs ≪1 ms even on 40 k-entry
+    ;; lists, whereas `mapcar #'file-relative-name' over that many takes ~2 s.
+    (let* ((absolutep (cl-some #'file-name-absolute-p all-files))
+           (prompt (if absolutep
+                       prompt
+                     (concat prompt
+                             (format " in %s"
+                                     (consult--fast-abbreviate-file-name default-directory)))))
+           (minibuffer-completing-file-name t))
+      (consult--read (if absolutep
+                         ;; normalize
+                         (mapcar (lambda (f)
+                                   (if (file-name-absolute-p f)
+                                       (file-relative-name f)
+                                     f))
+                                 all-files)
+                       all-files)
                      :state (consult--file-preview)
                      :prompt (concat prompt ": ")
                      :require-match t

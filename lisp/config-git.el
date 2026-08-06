@@ -824,4 +824,93 @@ workgin copy and update the JJ op log after files have been modified:
   (with-eval-after-load 'project
     (add-to-list 'project-vc-backend-markers-alist '(JJ . ".jj"))))
 
+;;; vc-jj local patches
+;;
+;; `conflicted-files' and `mark-resolved' are missing from vc-jj upstream
+;; (stubs exist but bodies are empty); `vc-jj--deduce-state-from-diff-types'
+;; is present but signals on resolved conflicts.  These definitions win only
+;; until the next elpaca update pulls a version that fixes them upstream — at
+;; that point, compare and drop whichever is no longer needed.
+
+(with-eval-after-load 'vc-jj
+
+  ;; Upstream's `cond' only accepts ?C in the *after* position, so the three
+  ;; codes for a RESOLVED conflict — "CF", "CL", "CG" (conflict before, plain
+  ;; file/symlink/submodule after) — fall through to its error branch and
+  ;; signal "vc-jj: Unexpected diff types string: CF".  That breaks
+  ;; `vc-jj-state' and hence the mode line for any file whose conflict the
+  ;; user just fixed.  A was-conflict-now-isn't file is simply `edited'.
+  (defun vc-jj--deduce-state-from-diff-types (diff-types)
+    "Return the file state deduced from DIFF-TYPES.
+DIFF-TYPES is nil or a two-character string from \"jj diff --types\",
+where each character is one of `-FLCG' (absent, file, symlink, conflict,
+git submodule)."
+    (when diff-types
+      (let ((before (aref diff-types 0))
+            (after (aref diff-types 1)))
+        (cond ((eq ?C after) 'conflict)
+              ((eq ?- before) 'added)
+              ((eq ?- after) 'removed)
+              ;; ?C included in the before-set: a resolved conflict.
+              ((and (memq before '(?F ?L ?G ?C))
+                    (memq after  '(?F ?L ?G)))
+               'edited)
+              (t (error "vc-jj: Unexpected diff types string: %s" diff-types))))))
+
+  ;; Upstream passes nil as the file argument to `vc-jj--process-lines', which
+  ;; then resolves the repo root from the *caller's* `default-directory' rather
+  ;; than from FILE.  Mode-line redisplay routinely happens while
+  ;; `default-directory' points elsewhere (another project's buffer, a dired
+  ;; buffer, M-x from $HOME), so jj either runs in the wrong repo and exits 1
+  ;; — "Vc-jj: 'jj' exited with status 1" — or, outside any repo, `vc-jj-root'
+  ;; returns nil and the let-binding signals (wrong-type-argument stringp nil).
+  ;; Binding `default-directory' to the file's own root fixes both.
+  (defun vc-jj-mode-line-string (file)
+    "Return a mode line string and tooltip for FILE."
+    (let ((default-directory (or (vc-jj-root file) default-directory)))
+      (pcase-let* ((long-rev (vc-jj-working-revision file))
+                   (`(,short-rev ,description)
+                    (vc-jj--process-lines
+                     nil "log" "--no-graph" "-r" long-rev
+                     "-T" "self.change_id().shortest() ++ '\n' ++ description.first_line() ++ '\n'"))
+                   (def-ml (vc-default-mode-line-string 'JJ file))
+                   (help-echo (get-text-property 0 'help-echo def-ml))
+                   (face (get-text-property 0 'face def-ml)))
+        (propertize (concat (substring def-ml 0 3) short-rev)
+                    'face face
+                    'help-echo (concat help-echo
+                                       "\nCurrent change: " long-rev
+                                       " (" description ")")))))
+
+  ;; `vc-find-conflicted-file' (M-x vc-find-conflicted-file) calls this method.
+  ;; `jj resolve --list' exits non-zero with "No conflicts found" when clean, so
+  ;; we must catch that error.  Paths are separated from the conflict description
+  ;; by two or more spaces — handle paths with internal spaces correctly.
+  (defun vc-jj-conflicted-files (dir)
+    "Return the list of files with unresolved conflicts under DIR."
+    (let ((default-directory (vc-jj-root dir)))
+      (mapcar
+       (lambda (line)
+         (expand-file-name (car (split-string line "  +" t))))
+       (ignore-errors
+         (vc-jj--process-lines nil "resolve" "--list")))))
+
+  ;; `vc-next-action' / `vc-mark-resolved' calls this after the user has
+  ;; edited a conflicted file.  jj resolves conflicts implicitly on snapshot;
+  ;; running any jj command (here `jj status') forces a snapshot so that the
+  ;; resolved state is visible to subsequent `vc-jj-state' calls.
+  (defun vc-jj-mark-resolved (files)
+    "Snapshot the working copy so resolved conflicts in FILES are recorded."
+    (let ((default-directory (vc-jj-root
+                              (or (car-safe files) default-directory))))
+      (vc-jj--process-lines nil "status")))
+
+  ;; `vc-call-backend' memoises per-method dispatch in (get 'JJ 'vc-functions).
+  ;; If vc-jj loaded before these defuns existed, the cache holds a stale nil
+  ;; entry.  Evict both so the next call picks up the real implementations.
+  (dolist (--m (list 'conflicted-files 'mark-resolved 'mode-line-string))
+    (put 'JJ 'vc-functions
+         (delq (assoc --m (get 'JJ 'vc-functions))
+               (get 'JJ 'vc-functions)))))
+
 (provide 'config-git)
