@@ -435,6 +435,30 @@ is found."
   :config
   (evil-collection-init))
 
+;; `evil-maybe-remove-spaces' is a global defvar.  When a stale flag from one
+;; buffer fires during insert-state exit in an `eat' buffer (where all text
+;; carries `read-only' properties), `delete-region' signals and aborts the
+;; transition midway — leaving `evil-state' nil with no evil keymap active.
+;; Skip the deletion whenever the current line is actually read-only.
+(defun --evil-region-read-only-p (beg end)
+  "Whether text between BEG and END cannot be modified."
+  (or buffer-read-only
+      (and (not inhibit-read-only)
+           (text-property-not-all beg end 'read-only nil)
+           t)))
+
+(with-eval-after-load 'evil
+  (define-advice evil-maybe-remove-spaces
+      (:around (orig &optional do-remove) --skip-read-only)
+    (if (and do-remove
+             evil-maybe-remove-spaces
+             (--evil-region-read-only-p (line-beginning-position)
+                                        (line-end-position)))
+        (progn
+          (setq evil-maybe-remove-spaces nil)
+          (remove-hook 'post-command-hook #'evil-maybe-remove-spaces))
+      (funcall orig do-remove))))
+
 (use-package evil-lion
   :ensure (:host github :repo "edkolev/evil-lion")
   :after (evil)
