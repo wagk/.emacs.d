@@ -289,6 +289,7 @@
       (evil-set-command-property #'consult-project-buffer :jump t)
       (--evil-define-splits "pbb" #'consult-project-buffer)
       (evil-ex-define-cmd "pr" #'consult-ripgrep))
+    (evil-ex-define-cmd "pbc" #'project-kill-buffers)
 
     (with-eval-after-load 'consult-todo
       (--evil-define-splits "pt" #'--consult-todo))
