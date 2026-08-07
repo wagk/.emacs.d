@@ -16,9 +16,9 @@
     "C-c C-c" #'(lambda () (interactive)
                   (goto-char (point-max))
                   (gptel-send)))
-  ;; (gptel-mode-map
-  ;;  :states 'insert
-  ;;  "C-RET" #'gptel-send)
+  (gptel-mode-map
+   :states 'insert
+   "RET" #'gptel-send)
   (gptel-mode-map
    :states 'normal
     "q" #'quit-window)
