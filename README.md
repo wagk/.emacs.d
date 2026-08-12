@@ -5,6 +5,7 @@
 https://alpha.gnu.org/gnu/emacs/pretest/windows/
 
 ## Building Windows with Native Compilation
+
 I actually haven't actually tried this so I don't really know whether
 this works.
 
@@ -56,14 +57,14 @@ branch of the emacs source.
 
 ``` shell
 CFLAGS="-g3 -O3 -march=native" ./configure \
-      --with-native-compilation \
-      --with-xpm=ifavailable \
-      --with-tree-sitter \
-      --with-file-notification=inotify \
-      --with-libgmp \
-      --without-compress-install \
-      --enable-link-time-optimization \
-      --disable-gc-mark-trace \
+      --with-native-compilation            \
+      --with-xpm=ifavailable               \
+      --with-tree-sitter                   \
+      --with-file-notification=inotify     \
+      --with-libgmp                        \
+      --without-compress-install           \
+      --enable-link-time-optimization      \
+      --disable-gc-mark-trace              \
       --with-mps
 ```
 
@@ -102,13 +103,26 @@ brew uninstall emacs-plus
 ```
 
 (Alternatively, use `reinstall`)
-```
-LIBRARY_PATH="$(brew --prefix)/lib" brew install --debug -v emacs-plus@30 --with-mailutils --with-imagemagick --with-native-comp --with-xwidgets --with-poll
+```bash
+LIBRARY_PATH="$(brew --prefix)/lib" brew install \
+            --debug                              \
+            -v emacs-plus@30                     \
+            --with-mailutils                     \
+            --with-imagemagick                   \
+            --with-native-comp                   \
+            --with-xwidgets                      \
+            --with-poll
 ```
 
-There might be a problem with the install. Verify if running [`make
-bootstrap`](https://lists.gnu.org/r/bug-gnu-emacs/2021-01/msg00051.html) makes
-sense here.
+There might be a problem with the install.
+
+Verify if running [`make bootstrap`][make-bootstrap] makes sense here.
+
+[make-bootstrap]: https://lists.gnu.org/r/bug-gnu-emacs/2021-01/msg00051.html
+
+# TODO
+
+- [ ] `consult-*` functions are not correctly adding themselves to the evil jump list
 
 # Daemon
 ```sh
@@ -116,6 +130,3 @@ arch -arm64 emacs --daemon
 emacsclient -a "" -c "SOME FILENAME"
 ```
 
-# TODO
-
-- [ ] `consult-*` functions are not correctly adding themselves to the evil jump list
