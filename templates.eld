@@ -76,8 +76,14 @@ rust-mode rust-ts-mode
 
 ;; asserts
 (as "assert!(" p ");" q)
+(am "assert_matches!(" p ", " p ");" q)
 (an "assert_ne!(" p ", " p ");" q)
 (ae "assert_eq!(" p ", " p ");" q)
+
+(das "debug_assert!(" p ");" q)
+(dam "debug_assert_matches!(" p ", " p ");" q)
+(dan "debug_assert_ne!(" p ", " p ");" q)
+(dae "debug_assert_eq!(" p ", " p ");" q)
 
 (ma "matches!(" p ", " (s pattern) ")" q)
 
