@@ -312,7 +312,9 @@ The DWIM behaviour of this command is as follows:
   :ensure nil
   :custom
   (completion-preview-exact-match-only nil)
-  (completion-preview-minimum-symbol-length 2)
+  ;; nil here (in fact, anything short, since I like using a lot of
+  ;; short template aliases) would interfere with tempel
+  (completion-preview-minimum-symbol-length 3)
   (completion-preview-ignore-case nil)
   (completion-preview-sort-function #'identity)
   :config
