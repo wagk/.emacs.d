@@ -178,12 +178,17 @@ If PROMPT is omitted, read it from the minibuffer."
            (text (if ref (format "%s\n%s" cmd ref) cmd)))
       (claude-code--do-send-command text)))
 
+  (defun --claude-code-explain-thing-at-point (&optional arg)
+    (interactive)
+    (--claude-code-send-command "Explain what this is doing please."))
+
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
   (evil-ex-define-cmd "c3"       #'claude-code-send-3)
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
   (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
   (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "cex"      #'--claude-code-explain-thing-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
   (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
   (evil-ex-define-cmd "ccr"      #'(lambda () (interactive)
@@ -298,6 +303,9 @@ already on a claude code buffer."
       "- String content in string literals"
       "- Prose in markdown/documentation files"
       "- AND NOTHING ELSE"
+      "  - No commentary"
+      "  - No questions"
+      "  - only completions"
       "Input markers:"
       "- `<contextAfterCursor>`: Context after cursor"
       "- `<cursorPosition>`: Current cursor location"
@@ -312,7 +320,9 @@ already on a claude code buffer."
       "- Return completions separated by the marker <endCompletion>."
       "- The returned message will be further parsed and processed. NEVER include additional comments or markdown code block fences. Return the result directly."
       ;; "- Keep each completion option concise, limiting it to a single line or a few lines."
-      "- Create entirely new code completion that DO NOT REPEAT OR COPY any user's existing code around <cursorPosition>.")
+      "- Create entirely new code completion that DO NOT REPEAT OR COPY any user's existing code around <cursorPosition>."
+      "- Ensure all parentheses are matched accounting for surrounding context."
+      "- Completions must be simple and straightforward.")
     "\n"))
   :init
   (evil-ex-define-cmd "mi" #'minuet-auto-suggestion-mode))
