@@ -223,26 +223,38 @@
   ;;   "Inserts a checkbox if there is none there"
   ;;   (markdown-insert-gfm-checkbox)))
 
-;; (use-package markdown-ts-mode
-;;   :if (and (not (eq system-type 'windows-nt))
-;;            (featurep 'treesit)
-;;            (treesit-language-available-p 'markdown))
-;;   :ensure nil
-;;   :after markdown-mode
-;;   :init
-;;   (add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-ts-mode))
-;;   :config
-;;   (setq markdown-ts-mode-hook markdown-mode-hook)
-;;   (font-lock-add-keywords
-;;    'markdown-ts-mode `((,--markdown-tag-keyword-regex 0 '--markdown-tag-face)
-;;                        (,--markdown-date-timestamp-regex 0 '--markdown-date-timestamp-face)
-;;                        (,--markdown-time-timestamp-regex 0 '--markdown-time-timestamp-face))))
+(use-package markdown-ts-mode
+  :if (and (not (eq system-type 'windows-nt))
+           (featurep 'treesit)
+           (treesit-language-available-p 'markdown))
+  :ensure nil
+  :after (markdown-mode config-theme)
+  :init
+  (add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-ts-mode))
+  :config
+  (setq markdown-ts-mode-hook markdown-mode-hook)
+  (font-lock-add-keywords
+   'markdown-ts-mode `((,--markdown-tag-keyword-regex 0 '--markdown-tag-face)
+                       (,--markdown-date-timestamp-regex 0 '--markdown-date-timestamp-face)
+                       (,--markdown-time-timestamp-regex 0 '--markdown-time-timestamp-face)))
+  :custom-face
+  (markdown-ts-heading-1
+   ((default . (:inherit sol-superstrong-foreground
+                :bold t))))
+  (markdown-ts-heading-2 ((default . (:inherit sol-strong-foreground))))
+  (markdown-ts-heading-3 ((default . (:inherit sol-strong-foreground))))
+  (markdown-ts-heading-4 ((default . (:inherit sol-strong-foreground))))
+  (markdown-ts-heading-5 ((default . (:inherit sol-strong-foreground))))
+  (markdown-ts-heading-6 ((default . (:inherit sol-strong-foreground))))
+  (markdown-ts-code-block
+   ((default . (:inherit sol-superlight-background
+                :extend t)))))
 
-;; (when (and (featurep 'treesit)
-;;            (not (treesit-language-available-p 'markdown)))
-;;   (display-warning 'config-markdown
-;;                    "markdown tree-sitter grammar not installed; run M-x treesit-install-language-grammar"
-;;                    :warning))
+(when (and (featurep 'treesit)
+           (not (treesit-language-available-p 'markdown)))
+  (display-warning 'config-markdown
+                   "markdown tree-sitter grammar not installed; run M-x treesit-install-language-grammar"
+                   :warning))
 
 (use-package edit-indirect
   :ensure (:host github :repo "Fanael/edit-indirect" :branch "master")
