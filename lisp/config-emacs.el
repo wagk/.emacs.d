@@ -860,7 +860,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package flymake
   :ensure (:host github :repo "emacs-straight/flymake" :branch "master")
-  :after (config-theme evil consult)
+  :after (config-theme evil)
   :init
   (push '(before-string . nil) (get :note 'flymake-overlay-control))
   (push '(before-string . nil) (get :warning 'flymake-overlay-control))
@@ -889,8 +889,9 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
                                           :italic t
+                                          :underline t
                                           :inverse-video nil
-                                          :inherit (sol-light-foreground)))))
+                                          :inherit (sol-foreground)))))
                                                     ;;sol-superlight-background)))))
   (flymake-note ((default . (:underline t
                              :inherit sol-light-foreground))))
