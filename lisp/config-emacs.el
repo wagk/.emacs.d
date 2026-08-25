@@ -2123,6 +2123,10 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
 
 (use-package winner
   :ensure nil
+  :after evil
+  :general
+  (evil-window-map
+   "u" #'winner-undo)
   :config
   (winner-mode))
 
