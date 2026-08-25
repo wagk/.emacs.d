@@ -1087,7 +1087,7 @@ Returns a string, or nil if there is no path associated with the buffer."
        :completion (:fullFunctionSignatures (:enable t)
                     :privateEditable (:enable t)
                     :termSearch (:enable t))
-       :references (:excludeTests t)
+       ;; :references (:excludeTests t)
        :document (:symbol (:search (:excludeLocals :json-false)))
        :diagnostics (:styleLints (:enable t))
        :hover (:actions (:references (:enable t)))
