@@ -52,6 +52,28 @@
 (declare-function --consult-ripgrep-active-vault   "config-markdown")
 (declare-function --evil-define-splits             "config-evil-helpers")
 
+(with-eval-after-load 'config-theme
+  (defface --markdown-date-timestamp-face
+    '((default . (:weight semi-light)))
+    "Face used to describe date timestamps. Like years and months and days."
+    :group 'personal)
+  (defconst --markdown-date-timestamp-regex
+    (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
+  (defface --markdown-time-timestamp-face
+    '((default . (:weight semi-light)))
+    "Face used to describe time timestamps. Like hours and minutes."
+    :group 'personal)
+  (defconst --markdown-time-timestamp-regex
+    (rx (= 2 (any digit)) ":" (= 2 (any digit))
+      (* ":" (= 2 (any digit))
+        (* " +" (= 4 (any digit))))))
+  (defface --markdown-tag-face
+    '((default . (:weight light :inherit sol-light-foreground)))
+    "Face used to describe tags (like `#foo'). I like using tags."
+    :group 'personal)
+  (defconst --markdown-tag-keyword-regex
+    (rx (or line-start space punct) "#" (one-or-more (any alnum "_" "-")))))
+
 (use-package markdown-mode
   :ensure (:host github :repo "jrblevin/markdown-mode")
   :mode ("\\.md\\'" . markdown-mode)
@@ -129,28 +151,6 @@
     "TAB" "<tab>"
     "C-l" #'markdown-toggle-gfm-checkbox)
   :init
-  (defface --markdown-date-timestamp-face
-    '((default . (:weight semi-light)))
-    "Face used to describe date timestamps. Like years and months and days."
-    :group 'personal)
-  (defconst --markdown-date-timestamp-regex
-    (rx (= 4 (any digit)) "-" (any "0-1") (any digit) "-" (any "0-3") (any digit)))
-
-  (defface --markdown-time-timestamp-face
-    '((default . (:weight semi-light)))
-    "Face used to describe time timestamps. Like hours and minutes."
-    :group 'personal)
-  (defconst --markdown-time-timestamp-regex
-    (rx (= 2 (any digit)) ":" (= 2 (any digit))
-        (* ":" (= 2 (any digit)))
-        (* " +" (= 4 (any digit)))))
-
-  (defface --markdown-tag-face
-    '((default . (:weight light :inherit sol-light-foreground)))
-    "Face used to describe tags (like `#foo'). I like using tags."
-    :group 'personal)
-  (defconst --markdown-tag-keyword-regex
-    (rx (or line-start space punct) "#" (one-or-more (any alnum "_" "-"))))
 
   (cl-defun --markdown-complete-or-indent-at-table ()
     (interactive)
