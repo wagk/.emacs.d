@@ -289,8 +289,15 @@ already on a claude code buffer."
 
 (use-package emacs-opencode
   :ensure (:host github :repo "jdormit/emacs-opencode" :branch "master")
+  :after evil
+  :hook
+  (opencode-session-mode-hook . visual-line-mode)
   :custom
-  (opencode-ready-timeout 15))
+  (opencode-session-show-reasoning nil)
+  (opencode-ready-timeout 15)
+  :config
+  (evil-ex-define-cmd "o[pencode]" #'opencode)
+  (evil-ex-define-cmd "oc" #'opencode-ask))
 
 (use-package minuet
   :after evil
