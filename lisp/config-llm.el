@@ -158,6 +158,8 @@
         (claude-code))
       (sit-for 2)))
 
+  (defvar --claude-code-context-window 10)
+
   (evil-define-command --claude-code-send-command (prompt)
     "Send PROMPT to Claude with file/line context always appended.
 If PROMPT is omitted, read it from the minibuffer."
@@ -180,9 +182,9 @@ If PROMPT is omitted, read it from the minibuffer."
               ;; nothing claude can read, so send the surrounding lines
               (`(nil nil) (format "```\n%s\n```"
                                   (buffer-substring-no-properties
-                                   (save-excursion (forward-line -5)
+                                   (save-excursion (forward-line (- --claude-code-context-window))
                                                    (line-beginning-position))
-                                   (save-excursion (forward-line 5)
+                                   (save-excursion (forward-line --claude-code-context-window)
                                                    (line-end-position)))))))
            (text (if ref (format "%s\n%s" cmd ref) cmd)))
       (claude-code--do-send-command text)))
