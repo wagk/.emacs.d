@@ -165,16 +165,19 @@ If PROMPT is omitted, read it from the minibuffer."
     (let* ((cmd (if (and prompt (not (string-empty-p prompt)))
                     prompt
                   (read-string "Claude command: " nil 'claude-code-command-history)))
-           (ref (if (use-region-p)
-                    (if buffer-file-name
-                        (claude-code--format-file-reference
-                         nil
-                         (line-number-at-pos (region-beginning) t)
-                         (line-number-at-pos (region-end) t))
-                      (format "```\n%s\n```"
-                              (buffer-substring-no-properties
-                               (region-beginning) (region-end))))
-                  (claude-code--format-file-reference)))
+           (ref
+            ;; depending on whether there is a region, or whether
+            ;; there is a file claude can read from, determine how to pass context to claude
+            (pcase-exhaustive (list (and (use-region-p) t) (and buffer-file-name t))
+              (`(t t)     (claude-code--format-file-reference
+                           nil
+                           (line-number-at-pos (region-beginning) t)
+                           (line-number-at-pos (region-end) t)))
+              (`(t nil)   (format "```\n%s\n```"
+                                  (buffer-substring-no-properties
+                                   (region-beginning) (region-end))))
+              (`(nil t)   (claude-code--format-file-reference))
+              (`(nil nil) nil)))
            (text (if ref (format "%s\n%s" cmd ref) cmd)))
       (claude-code--do-send-command text)))
 
