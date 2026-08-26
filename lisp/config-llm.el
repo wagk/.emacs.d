@@ -177,7 +177,13 @@ If PROMPT is omitted, read it from the minibuffer."
                                   (buffer-substring-no-properties
                                    (region-beginning) (region-end))))
               (`(nil t)   (claude-code--format-file-reference))
-              (`(nil nil) nil)))
+              ;; nothing claude can read, so send the surrounding lines
+              (`(nil nil) (format "```\n%s\n```"
+                                  (buffer-substring-no-properties
+                                   (save-excursion (forward-line -5)
+                                                   (line-beginning-position))
+                                   (save-excursion (forward-line 5)
+                                                   (line-end-position)))))))
            (text (if ref (format "%s\n%s" cmd ref) cmd)))
       (claude-code--do-send-command text)))
 
