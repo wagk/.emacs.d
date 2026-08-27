@@ -748,11 +748,11 @@
   (buffer-box-face-active
    ((default . (:foreground unspecified
                 :background unspecified
-                :inherit sol-foreground))))
+                :inherit sol-light-foreground))))
   (buffer-box-face-inactive
    ((default . (:foreground unspecified
                 :background unspecified
-                :inherit sol-superlight-foreground))))
+                :inherit sol-light-foreground))))
   :init
   (evil-ex-define-cmd "bbox" #'buffer-box))
   ;; :hook

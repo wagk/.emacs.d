@@ -237,9 +237,9 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-foreground-i))))
   (vertical-border
    ((default . (:foreground unspecified
-                :inherit sol-superlight-foreground))
+                :inherit sol-light-foreground))
                 ;; :inherit sol-foreground-i))
-    (((type nil)) . (:inherit (sol-background sol-superlight-foreground)))))
+    (((type nil)) . (:inherit (sol-superlight-foreground)))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
@@ -248,7 +248,8 @@ The DWIM behaviour of this command is as follows:
                 :inherit (sol-light-foreground)))))
   (mode-line-active
    ((default . (:box unspecified
-                :inherit sol-superlight-box))))
+                ;; :inherit sol-superlight-box))))
+                :inherit (sol-superlight-background sol-superlight-box)))))
   (mode-line-inactive
    ((default . (:inverse-video nil
                 :foreground unspecified
@@ -256,8 +257,8 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-superlight-foreground sol-superlight-box)))
-    (((type nil)) . (:inherit sol-superlight-foreground))))
+                :inherit (sol-light-foreground sol-superlight-box)))
+    (((type nil)) . (:inherit sol-light-foreground))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -267,6 +268,7 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-foreground))))
   (header-line
    ((default . (:underline nil
+                :italic t
                 :inverse-video nil
                 :box unspecified
                 :foreground unspecified
@@ -274,7 +276,7 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-superlight-box))))
   (header-line-active
    ((default . (:box unspecified
-                :inherit header-line))))
+                :inherit (header-line)))))
   (header-line-inactive
    ((default . (:box unspecified
                 :inherit header-line))))
@@ -394,8 +396,8 @@ selections, so nothing gets stripped."
   (display-time-24hr-format t)
   :config
   ;; remove the `load' entry, which displays system load.
-  (setq display-time-string-forms (delq 'load display-time-string-forms))
-  (display-time-mode))
+  (setq display-time-string-forms (delq 'load display-time-string-forms)))
+  ;; (display-time-mode))
 
 (use-package peg
   :ensure (:host github :repo "emacs-straight/peg" :branch "master"))
@@ -860,7 +862,7 @@ Returns a string, or nil if there is no path associated with the buffer."
 
 (use-package flymake
   :ensure (:host github :repo "emacs-straight/flymake" :branch "master")
-  :after (config-theme evil)
+  :after (config-theme evil eglot)
   :init
   (push '(before-string . nil) (get :note 'flymake-overlay-control))
   (push '(before-string . nil) (get :warning 'flymake-overlay-control))
@@ -916,9 +918,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   (flymake-fringe-indicator-position nil)
   (flymake-indicator-type nil)
   (flymake-margin-indicator-position nil)
-  (flymake-margin-indicators-string '((error "")
-                                      (warning "")
-                                      (note "")))
+  ;; (flymake-margin-indicators-string '((error "")
+  ;;                                     (warning "")
+  ;;                                     (note "")))
+  (flymake-margin-indicators-string '((error "E" sol-foreground)
+                                      (warning "w" sol-foreground)
+                                      (note "." sol-foreground)))
   (flymake-show-diagnostics-at-end-of-line 'short) ;; or 'fancy
   :init
   (defun --toggle-flymake ()
@@ -965,6 +970,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-code-action-indicator
    ((default . (:foreground unspecified
                 :bold t
+                :inherit sol-strong-foreground))))
+  (eglot-code-action-indicator-face
+   ((default . (:foreground unspecified
+                :bold nil
                 :inherit sol-strong-foreground))))
   (eglot-semantic-property
    ((default . (:foreground unspecified
