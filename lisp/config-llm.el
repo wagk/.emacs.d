@@ -299,7 +299,7 @@ already on a claude code buffer."
   (opencode-ready-timeout 15)
   :config
   (evil-ex-define-cmd "o[pencode]" #'opencode)
-  (evil-ex-define-cmd "oc" #'opencode-ask))
+  (evil-ex-define-cmd "oc" #'opencode-ask-contextual))
 
 (use-package minuet
   :after evil
