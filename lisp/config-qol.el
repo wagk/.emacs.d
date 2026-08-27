@@ -465,6 +465,7 @@
 ;; Ensure that `libtool` is installed. On Ubuntu this can be done via
 ;; `libtool-bin`.
 (use-package vterm
+  :disabled t
   :if (not (eq system-type 'windows-nt))
   :after (evil config-evil-helpers)
   :preface
@@ -515,6 +516,7 @@
   (--evil-define-splits "term" #'vterm))
 
 (use-package multi-vterm
+  :disabled t
   :if (not (eq system-type 'windows-nt))
   :after (vterm evil config-evil)
   :preface
