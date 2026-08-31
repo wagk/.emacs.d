@@ -808,7 +808,8 @@ workgin copy and update the JJ op log after files have been modified:
 ;; Detect JJ repo and snapshot on every save
   (add-hook 'after-save-hook 'jj-undirty)
   (require 'config-jj-blame-mode)
-  (require 'config-jj-todo))
+  (require 'config-jj-todo)
+  (require 'config-jj-git-link))
 ;; (remove-hook 'after-save-hook 'jj-undirty)
 
 (with-eval-after-load 'project
