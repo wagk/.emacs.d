@@ -245,7 +245,7 @@ The DWIM behaviour of this command is as follows:
                 :background unspecified
                 :inverse-video nil
                 ;; :inherit sol-superlight-box))))
-                :inherit (sol-light-foreground)))))
+                :inherit (sol-superlight-foreground)))))
   (mode-line-active
    ((default . (:box unspecified
                 ;; :inherit sol-superlight-box))))
@@ -257,8 +257,8 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-light-foreground sol-superlight-box)))
-    (((type nil)) . (:inherit sol-light-foreground))))
+                :inherit (sol-superlight-foreground sol-superlight-box)))
+    (((type nil)) . (:inherit sol-superlight-foreground))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -276,7 +276,7 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-superlight-box))))
   (header-line-active
    ((default . (:box unspecified
-                :inherit (header-line)))))
+                :inherit (sol-superlight-background header-line)))))
   (header-line-inactive
    ((default . (:box unspecified
                 :inherit header-line))))
@@ -970,11 +970,11 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-code-action-indicator
    ((default . (:foreground unspecified
                 :bold t
-                :inherit sol-strong-foreground))))
+                :inherit sol-foreground))))
   (eglot-code-action-indicator-face
    ((default . (:foreground unspecified
                 :bold nil
-                :inherit sol-strong-foreground))))
+                :inherit sol-foreground))))
   (eglot-semantic-property
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
