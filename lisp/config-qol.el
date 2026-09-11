@@ -744,6 +744,8 @@
   :after evil
   :ensure (:host github :repo "rougier/buffer-box" :branch "master")
   :commands buffer-box
+  :custom
+  (buffer-box-style-inactive 'default)
   :custom-face
   (buffer-box-face-active
    ((default . (:foreground unspecified
@@ -754,8 +756,11 @@
                 :background unspecified
                 :inherit sol-light-foreground))))
   :init
-  (evil-ex-define-cmd "bbox" #'buffer-box))
-  ;; :hook
+  (evil-ex-define-cmd "bbox" #'buffer-box)
+  :hook
+  (eat-mode-hook . buffer-box-on)
+  (helpful-mode-hook . buffer-box-on)
+  (dired-mode-hook . buffer-box-on))
   ;; (vterm-mode-hook . buffer-box-on)
   ;; ;; (compilation-mode-hook . buffer-box-on)
   ;; (sql-interactive-mode-hook . buffer-box-on)
