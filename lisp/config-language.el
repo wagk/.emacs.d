@@ -313,10 +313,10 @@ Lisp function does not specify a special indentation."
   (yaml-mode-hook . yaml-pro-mode)
   (yaml-ts-mode-hook . yaml-pro-ts-mode))
 
-(use-package flymake-yamllint
-  :if (executable-find "yamllint")
-  :hook ((yaml-mode-hook . flymake-yamllint-setup)
-         (yaml-ts-mode-hook . flymake-yamllint-setup)))
+;; (use-package flymake-yamllint
+;;   :if (executable-find "yamllint")
+;;   :hook ((yaml-mode-hook . flymake-yamllint-setup)
+;;          (yaml-ts-mode-hook . flymake-yamllint-setup)))
 
 (use-package cc-mode
   :ensure nil
