@@ -145,7 +145,7 @@ The DWIM behaviour of this command is as follows:
   (electric-indent-mode)
 
   (when (>= emacs-major-version 26)
-    (add-hook 'prog-mode-hook 'display-line-numbers-mode))
+    (add-hook 'prog-mode-hook #'display-line-numbers-mode))
 
   (when (boundp 'pixel-scroll-precision-mode)
     (pixel-scroll-precision-mode))
@@ -176,6 +176,20 @@ The DWIM behaviour of this command is as follows:
 ;; will not itself be encrypted.)
 (with-eval-after-load 'evil
   (evil-ex-define-cmd "rot[13]" 'toggle-rot13-mode))
+
+;; https://www.jamescherti.com/emacs-display-line-numbers-mode-performance/
+;;
+;; almost all of the values are already the default so keeping this
+;; here because why not?
+(use-package display-line-numbers
+  :ensure nil
+  :commands display-line-numbers-mode
+  :custom
+  (display-line-numbers-type t)
+  (display-line-numbers-grow-only nil)
+  ;; might need to hook this for very long files or something
+  (display-line-numbers-width 4)
+  (display-line-numbers-width-start nil))
 
 (use-package faces
   :ensure nil
