@@ -251,7 +251,8 @@ The DWIM behaviour of this command is as follows:
                 :inherit sol-foreground-i))))
   (vertical-border
    ((default . (:foreground unspecified
-                :inherit (sol-background sol-foreground-i)))))
+                ;; :inherit (sol-background sol-foreground-i)))))
+                :inherit (sol-superlight-foreground)))))
   (mode-line
    ((default . (:foreground unspecified
                 :background unspecified
@@ -262,7 +263,7 @@ The DWIM behaviour of this command is as follows:
   (mode-line-active
    ((default . (:box unspecified
                 ;; :inherit sol-superlight-box))))
-                :inherit (sol-light-foreground sol-superlight-box)))))
+                :inherit (sol-foreground sol-superlight-background sol-superlight-box)))))
   (mode-line-inactive
    ((default . (:inverse-video nil
                 :foreground unspecified
@@ -270,8 +271,8 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-superlight-foreground sol-superlight-box)))
-    (((type nil)) . (:inherit sol-superlight-foreground))))
+                :inherit (sol-light-foreground sol-superlight-box)))
+    (((type nil)) . (:inherit sol-light-foreground))))
   (mode-line-emphasis
    ((default . (:inherit sol-light-foreground))))
   (mode-line-highlight
@@ -1062,7 +1063,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    "l e" #'eglot-code-action-extract
    "l i" #'eglot-code-action-inline)
   :init
-  (evil-ex-define-cmd "eg" #'eglot)
+  (evil-ex-define-cmd "eg[lot]" #'eglot)
   ;; (evil-ex-define-cmd "lmm"
   ;;                     #'(lambda ()
   ;;                         ;; Sometimes as consult loads flymake gets a bit trigger-happy linting.
