@@ -741,6 +741,7 @@
   :ensure t)
 
 (use-package buffer-box
+  :if (not (display-graphic-p))
   :after evil
   :ensure (:host github :repo "rougier/buffer-box" :branch "master")
   :commands buffer-box
