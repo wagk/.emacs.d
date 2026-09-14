@@ -657,6 +657,7 @@
   (eat-semi-char-mode-map
    "C-[" nil)
   :hook
+  (eat-mode-hook . eat-blink-mode)
   (eshell-load-hook . eat-eshell-mode)
   (eshell-load-hook . eat-eshell-visual-command-mode)
   :custom
