@@ -561,9 +561,9 @@
   ;;         (xref-find-definitions sym)
   ;;       (user-error "No symbol at flash target"))))
   ;; (--evil-define-splits "fs" #'--flash-goto-definition)
-  ;; :general
-  ;; (:states 'normal
-  ;;  "g s" #'flash-treesitter) ;; see how this fits
+  :general
+  (:states 'normal
+   "g s" #'flash-treesitter) ;; see how this fits
   ;;  ;; "g s" is bound by default
   :custom
   (flash-autojump nil)

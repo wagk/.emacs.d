@@ -954,7 +954,6 @@ Returns nil if it belongs to no vault."
 ;;    #'(lambda () (consult-notes))))
 
 (use-package obsidian
-  :disabled t ;; sync timer is killing us
   :after evil
   :custom
   (obsidian-include-hidden-files nil)

@@ -81,7 +81,7 @@
 (use-package gptel-rewrite
   :ensure nil
   :no-require t
-  :after (gptel config-theme evil)
+  :after (gptel config-theme evil-ex)
   :defer t
   :commands gptel-rewrite
   :init
