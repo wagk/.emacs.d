@@ -343,6 +343,8 @@ already on a claude code buffer."
       "- Completions must be simple and straightforward.")
     "\n"))
   :init
-  (evil-ex-define-cmd "mi" #'minuet-auto-suggestion-mode))
+  (evil-ex-define-cmd "mi" #'minuet-auto-suggestion-mode)
+  :hook
+  (prog-mode-hook . minuet-auto-suggestion-mode))
 
 (provide 'config-llm)
