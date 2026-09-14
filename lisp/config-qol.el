@@ -757,11 +757,11 @@
                 :background unspecified
                 :inherit sol-light-foreground))))
   :init
-  (evil-ex-define-cmd "bbox" #'buffer-box)
-  :hook
-  (eat-mode-hook . buffer-box-on)
-  (helpful-mode-hook . buffer-box-on)
-  (dired-mode-hook . buffer-box-on))
+  (evil-ex-define-cmd "bbox" #'buffer-box))
+  ;; :hook
+  ;; (eat-mode-hook . buffer-box-on)
+  ;; (helpful-mode-hook . buffer-box-on)
+  ;; (dired-mode-hook . buffer-box-on))
   ;; (vterm-mode-hook . buffer-box-on)
   ;; ;; (compilation-mode-hook . buffer-box-on)
   ;; (sql-interactive-mode-hook . buffer-box-on)
