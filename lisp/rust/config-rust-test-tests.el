@@ -166,6 +166,128 @@ together."
     (treesit-parser-create 'rust)
     (should-error (config-rust-test--scope-buffer) :type 'user-error)))
 
+;;; Crate-wide selection ───────────────────────────────────────────────────────
+
+(defun config-rust-test-tests--suites (spec)
+  "Build a `rust-suites' hash table from SPEC.
+SPEC is ((BINARY-ID KIND BINARY-NAME CWD TEST...) ...), where each
+TEST is a name, or (NAME . IGNORED)."
+  (let ((suites (make-hash-table :test #'equal)))
+    (pcase-dolist (`(,binary-id ,kind ,binary-name ,cwd . ,tests) spec)
+      (let ((suite (make-hash-table :test #'equal))
+            (cases (make-hash-table :test #'equal)))
+        (dolist (test tests)
+          (let ((case (make-hash-table :test #'equal)))
+            (puthash "ignored" (eq (cdr-safe test) t) case)
+            (puthash (if (consp test) (car test) test) case cases)))
+        (puthash "kind" kind suite)
+        (puthash "binary-name" binary-name suite)
+        (puthash "cwd" cwd suite)
+        (puthash "testcases" cases suite)
+        (puthash binary-id suite suites)))
+    (let ((root (make-hash-table :test #'equal)))
+      (puthash "rust-suites" suites root)
+      root)))
+
+(defconst config-rust-test-tests--workspace "/ws/"
+  "Stand-in workspace root; nothing on disk needs to exist.")
+
+(defmacro config-rust-test-tests--with-suites (spec &rest body)
+  "Run BODY with the two cargo-invoking functions stubbed from SPEC."
+  (declare (indent 1) (debug (form body)))
+  `(cl-letf (((symbol-function 'config-rust-test--nextest-list)
+              (lambda () (config-rust-test-tests--suites ,spec)))
+             ((symbol-function 'config-rust-test--workspace-directory)
+              (lambda () config-rust-test-tests--workspace)))
+     ,@body))
+
+(ert-deftest config-rust-test/filterset-quoting ()
+  "Only \\n \\r \\t \\\\ \\/ \\) \\, and \\u{...} are legal in an equality matcher."
+  (should (equal (config-rust-test--quote-filterset "a::b") "a::b"))
+  (should (equal (config-rust-test--quote-filterset "krate::bin/tool")
+                 "krate::bin\\/tool"))
+  (should (equal (config-rust-test--quote-filterset "a,b)c")
+                 "a\\,b\\)c")))
+
+(ert-deftest config-rust-test/crate-scopes-are-sorted-and-unambiguous ()
+  "A name in one suite shows bare; a name in two carries its binary id."
+  (config-rust-test-tests--with-suites
+      '(("dupe"        "lib"  "dupe"  "/ws/dupe"  "smoke" "only_in_lib")
+        ("dupe::extra" "test" "extra" "/ws/dupe"  "smoke"))
+    (let ((scopes (config-rust-test--crate-test-scopes)))
+      ;; `:' sorts before `]', so the qualified id comes first.
+      (should (equal (mapcar #'car scopes)
+                     '("only_in_lib" "smoke  [dupe::extra]" "smoke  [dupe]")))
+      ;; Same test name in both; the binary id is what separates them.
+      (should (equal (plist-get (cdr (assoc "smoke  [dupe]" scopes)) :binary)
+                     "dupe"))
+      (should (equal (plist-get (cdr (assoc "smoke  [dupe::extra]" scopes))
+                                :binary)
+                     "dupe::extra"))
+      (should (string-match-p
+               (regexp-quote "binary_id(=dupe::extra) and test(=smoke)")
+               (config-rust-test-nextest-command
+                (cdr (assoc "smoke  [dupe::extra]" scopes))))))))
+
+(ert-deftest config-rust-test/scopes-span-workspace-members ()
+  "Candidates come from every member, each carrying its own directory."
+  (config-rust-test-tests--with-suites
+      '(("alpha" "lib" "alpha" "/ws/alpha" "alpha_one")
+        ("beta"  "lib" "beta"  "/ws/beta"  "beta_one"))
+    (let ((scopes (config-rust-test--crate-test-scopes)))
+      (should (equal (mapcar #'car scopes) '("alpha_one" "beta_one")))
+      ;; Every pick runs at the workspace root with --workspace, so the
+      ;; feature unification that made it compile is still in force.
+      (dolist (name '("alpha_one" "beta_one"))
+        (let ((scope (cdr (assoc name scopes))))
+          (should (equal (plist-get scope :target) '("--workspace")))
+          (should (equal (plist-get scope :directory)
+                         (config-rust-test--workspace-directory))))))))
+
+(ert-deftest config-rust-test/ignored-tests-are-offered-and-run ()
+  "Listing an ignored test is useless unless the run un-ignores it."
+  (config-rust-test-tests--with-suites
+      '(("alpha" "lib" "alpha" "/ws/alpha" ("skipped" . t) "plain"))
+    (let* ((scopes (config-rust-test--crate-test-scopes))
+           (ignored (cdr (assoc "skipped" scopes)))
+           (plain (cdr (assoc "plain" scopes))))
+      (should (plist-get ignored :ignored))
+      (should-not (plist-get plain :ignored))
+      (should (string-match-p (regexp-quote "--run-ignored all")
+                              (config-rust-test-nextest-command ignored)))
+      (should-not (string-match-p (regexp-quote "--run-ignored")
+                                  (config-rust-test-nextest-command plain)))
+      (should (string-match-p (regexp-quote "--include-ignored")
+                              (config-rust-test-cargo-command ignored)))
+      (should-not (string-match-p (regexp-quote "--include-ignored")
+                                  (config-rust-test-cargo-command plain))))))
+
+(ert-deftest config-rust-test/crate-scopes-error-when-empty ()
+  (config-rust-test-tests--with-suites '()
+    (should-error (config-rust-test--crate-test-scopes) :type 'user-error)))
+
+(defun config-rust-test-tests--complaint (text)
+  "Return `config-rust-test--complaint' for TEXT."
+  (with-temp-buffer
+    (insert text)
+    (config-rust-test--complaint)))
+
+(ert-deftest config-rust-test/complaint-prefers-first-error ()
+  "The trailing nextest line names no cause; the first `error' does."
+  (should (equal (config-rust-test-tests--complaint
+                  (concat "   Compiling broken v0.1.0 (/tmp/broken)\n"
+                          "error: expected one of `!`, found `is`\n"
+                          " --> src/lib.rs:1:18\n"
+                          "error: could not compile `broken` (lib)\n"
+                          "error: command `cargo test` exited with code 101\n"))
+                 "error: expected one of `!`, found `is`"))
+  (should (equal (config-rust-test-tests--complaint
+                  "error[E0308]: mismatched types\n")
+                 "error[E0308]: mismatched types"))
+  ;; With no `error' line at all, fall back to whatever there is.
+  (should (equal (config-rust-test-tests--complaint "something unexpected\n")
+                 "something unexpected")))
+
 ;;; File-derived module prefix ─────────────────────────────────────────────────
 
 (ert-deftest config-rust-test/file-module-prefix-by-path ()

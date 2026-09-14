@@ -11,15 +11,8 @@
 ;; Limitations:
 ;;   - `cargo nextest' cannot run doctests.
 ;;   - The `cargo test' builder matches by substring; see its docstring.
-;;
-;; TODO: a completing-read scope, to pick tests rather than infer them.
-;; `config-rust-test--buffer-test-nodes' already yields exactly the
-;; candidate list, and `:path' already takes a list, so this is a third
-;; scope constructor plus a `--completing-read' call -- see
-;; `--compile-command-completing-read' in config-project.el for the
-;; house pattern.  Worth deciding first whether the candidates come from
-;; the buffer or the whole crate (`cargo nextest list' can enumerate the
-;; latter, at the cost of a subprocess).
+;;   - `config-rust-test-select' enumerates through nextest even when
+;;     the runner is set to plain cargo, so it cannot offer doctests.
 
 (require 'cl-lib)
 (require 'compile)
@@ -27,6 +20,7 @@
 (require 'treesit nil t)
 
 (declare-function cargo-mode--current-test-fullname "cargo-mode")
+(declare-function --completing-read "config-helpers")
 
 ;;; Customization ──────────────────────────────────────────────────────────────
 
@@ -42,6 +36,16 @@ Called with one argument, the plist described in
 `config-rust-test--scope-at-point', and must return a string.
 `config-rust-test-cargo-command' is the plain-cargo alternative."
   :type 'function
+  :group 'config-rust-test)
+
+(defcustom config-rust-test-list-extra-arguments nil
+  "Extra arguments for the `cargo nextest list' behind the test picker.
+`--all-features' belongs here if this workspace hides tests behind
+non-default features: without it they are never compiled, so cargo
+cannot list them and the picker cannot offer them.  It is not the
+default because enabling every feature at once fails to build in
+workspaces with mutually exclusive ones."
+  :type '(repeat string)
   :group 'config-rust-test)
 
 (defcustom config-rust-test-attribute-regexp
@@ -144,6 +148,27 @@ and so would not scope the run to this crate."
     (or (locate-dominating-file start "Cargo.toml")
         (user-error "No Cargo.toml above %s" start))))
 
+(defun config-rust-test--same-host (path)
+  "Return PATH on the host `default-directory' names.
+cargo reports paths as the machine it ran on sees them, which under
+TRAMP is not this machine."
+  (and path (concat (file-remote-p default-directory) path)))
+
+(defun config-rust-test--workspace-directory ()
+  "Return the workspace root, or the crate directory if cargo cannot say.
+`config-rust-test--crate-directory' deliberately stops at the nearest
+Cargo.toml, which is right for running one crate's tests and wrong for
+offering a choice: in a workspace it hides every sibling crate."
+  (let ((default-directory (config-rust-test--crate-directory)))
+    (with-temp-buffer
+      (if (and (eq 0 (process-file "cargo" nil (list t nil) nil
+                                   "locate-project" "--workspace"
+                                   "--message-format" "plain"))
+               (> (buffer-size) 0))
+          (config-rust-test--same-host
+           (file-name-directory (string-trim (buffer-string))))
+        default-directory))))
+
 (defun config-rust-test--relative-file ()
   "Return the buffer's path relative to the crate directory, or nil."
   (when-let* ((file buffer-file-name)
@@ -195,10 +220,13 @@ Nil is the safe answer: cargo then searches every target."
 ;; through, so a new scope (a module, a workspace) only needs its own
 ;; constructor:
 ;;
-;;   :path    a test path, a list of them, or nil to mean the whole target
-;;   :anchor  `both'      - exactly these tests
-;;            `substring' - untrusted path; match loosely
-;;   :target  cargo target flags, or nil
+;;   :path      a test path, a list of them, or nil for the whole target
+;;   :anchor    `both'      - exactly these tests
+;;              `substring' - untrusted path; match loosely
+;;   :target    cargo target flags, or nil
+;;   :directory where to run; defaults to the crate holding the buffer
+;;   :ignored   non-nil to also run tests marked `#[ignore]'
+;;   :binary    a nextest binary id, when the suite is known exactly
 
 (defun config-rust-test--scope-at-point ()
   "Return the scope plist for the test at point."
@@ -243,6 +271,127 @@ completing-read over the buffer's tests would need."
           :anchor 'both
           :target (config-rust-test--target-flags))))
 
+;;; Workspace-wide selection ──────────────────────────────────────────────────
+;;
+;; Candidates come from cargo rather than tree-sitter.  `cargo nextest
+;; list' reports the name cargo will actually match on, so this scope
+;; needs none of the file-name guessing `--file-module-prefix' does, and
+;; it reaches tests in files that are not open.  The cost is a build --
+;; but it is the same build running the test needs, paid before the
+;; prompt instead of after it.
+
+(defun config-rust-test--complaint ()
+  "Return the most informative line of the current buffer's diagnostics.
+The first `error' line is the compiler's own complaint.  The last is
+usually just nextest reporting that cargo exited nonzero, which says
+nothing about the cause."
+  (goto-char (point-min))
+  (string-trim
+   (if (re-search-forward (rx bol "error" (? "[" (+ (not (any "]"))) "]") ":")
+                          nil t)
+       (buffer-substring (line-beginning-position) (line-end-position))
+     (buffer-string))))
+
+(defun config-rust-test--nextest-list ()
+  "Return `cargo nextest list' output for the crate, parsed from JSON.
+Discards stderr on the happy path and re-runs to collect it on
+failure, rather than capturing it to a temp file: `process-file'
+resolves a stderr file through the remote handler while
+`make-temp-file' is local, so under TRAMP the subprocess would write
+to the remote host and leave the local file empty.  The retry is
+cheap -- cargo has the failed build cached and re-reports it."
+  (let* ((default-directory (config-rust-test--workspace-directory))
+         (arguments (append '("nextest" "list"
+                              ;; Every crate, not just the one the buffer
+                              ;; is in, and ignored tests too -- they are
+                              ;; still a legitimate thing to pick.
+                              "--workspace" "--run-ignored" "all")
+                            config-rust-test-list-extra-arguments)))
+    (with-temp-buffer
+      (let ((status (apply #'process-file "cargo" nil (list t nil) nil
+                           (append arguments '("--message-format" "json")))))
+        (unless (eq status 0)
+          (erase-buffer)
+          (apply #'process-file "cargo" nil t nil arguments)
+          (user-error "cargo nextest list failed (%s): %s"
+                      status (config-rust-test--complaint)))
+        (goto-char (point-min))
+        (condition-case nil
+            (json-parse-buffer :object-type 'hash-table)
+          (json-parse-error
+           (user-error "cargo nextest list returned unparseable output: %s"
+                       (truncate-string-to-width
+                        (string-trim (buffer-string)) 200 nil nil t))))))))
+
+(defun config-rust-test--quote-filterset (string)
+  "Escape STRING for a nextest filterset equality matcher.
+Per `cargo nextest help filterset', those accept only the escapes
+\\n \\r \\t \\\\ \\/ \\) \\, and \\u{...}."
+  (replace-regexp-in-string "[\\/,)]" "\\\\\\&" string))
+
+(defun config-rust-test--crate-test-scopes ()
+  "Return an alist of (DISPLAY . SCOPE) covering every test in the workspace.
+Two suites may hold the same test name -- a lib and an integration
+test both defining `smoke' -- so DISPLAY carries the binary id when,
+and only when, the name alone is ambiguous."
+  (let ((directory (config-rust-test--workspace-directory))
+        (suites (gethash "rust-suites" (config-rust-test--nextest-list)))
+        (counts (make-hash-table :test #'equal))
+        (found nil))
+    (maphash
+     (lambda (binary-id suite)
+       (maphash (lambda (test case)
+                  (puthash test (1+ (gethash test counts 0)) counts)
+                  (push (list test binary-id (eq t (gethash "ignored" case)))
+                        found))
+                (gethash "testcases" suite)))
+     suites)
+    (unless found
+      (user-error "No tests in this workspace"))
+    (sort
+     (mapcar
+      (pcase-lambda (`(,test ,binary-id ,ignored))
+        (cons (if (> (gethash test counts) 1)
+                  (format "%s  [%s]" test binary-id)
+                test)
+              ;; Run at the workspace root with --workspace, matching how
+              ;; the listing was built.  Narrowing to the one package
+              ;; instead would drop the feature unification that made the
+              ;; test compile: gem-eat's `server' lib needs its own
+              ;; `fixtures' feature, which only a sibling crate turns on.
+              (list :path test :anchor 'both :binary binary-id
+                    :target '("--workspace")
+                    :directory directory :ignored ignored)))
+      found)
+     :key #'car :lessp #'string<)))
+
+(defun config-rust-test--scope-completing-read ()
+  "Return the scope plist for a test picked from the whole crate."
+  (require 'config-helpers)
+  (message "Listing tests in %s..." (config-rust-test--workspace-directory))
+  (let* ((scopes (config-rust-test--crate-test-scopes))
+         (candidates (mapcar #'car scopes))
+         ;; Offer the test at point, but only once it is known to be a
+         ;; real candidate -- a default cargo would not match is worse
+         ;; than no default.
+         (here (car (member (ignore-errors
+                              (plist-get (config-rust-test--scope-at-point)
+                                         :path))
+                            candidates)))
+         ;; Wrapping the candidates in a table suppresses the
+         ;; single-candidate shortcut in `--completing-read', which
+         ;; tests `seqp' and so never fires for a function table.  That
+         ;; is wanted here: seeing which test is about to run beats
+         ;; silently running the only one.
+         (choice (--completing-read
+                  "Run test: "
+                  (completion-table-with-metadata
+                   candidates '((category . config-rust-test)))
+                  :require-match t
+                  :default-value here)))
+    (or (cdr (assoc choice scopes))
+        (user-error "Unknown test: %s" choice))))
+
 ;;; Command builders ───────────────────────────────────────────────────────────
 
 (defun config-rust-test--quote-regexp (string)
@@ -269,9 +418,16 @@ only the tail would let a same-named test in a sibling module through:
 `beta::tests::works', and `mod tests { fn works() }' is a common
 enough shape for that to happen in ordinary crates."
   (let* ((paths (ensure-list (plist-get scope :path)))
+         (binary (plist-get scope :binary))
          (filter
           (pcase (plist-get scope :anchor)
             ((guard (null paths)) nil)
+            ;; A known binary id makes regexes unnecessary: nextest can
+            ;; match both the suite and the name exactly.
+            ((guard binary)
+             (format "binary_id(=%s) and test(=%s)"
+                     (config-rust-test--quote-filterset binary)
+                     (config-rust-test--quote-filterset (car paths))))
             ('substring (format "test(/%s/)"
                                 (config-rust-test--alternation paths)))
             (_ (format "test(/^%s$/)"
@@ -279,6 +435,9 @@ enough shape for that to happen in ordinary crates."
     (string-join
      (append '("cargo" "nextest" "run")
              (plist-get scope :target)
+             ;; Without this an `#[ignore]'d pick is filtered in, then
+             ;; skipped, and nextest reports running nothing.
+             (when (plist-get scope :ignored) '("--run-ignored" "all"))
              (when filter (list "-E" (config-rust-test--shell-quote filter))))
      " ")))
 
@@ -296,6 +455,8 @@ second one given before the separator."
    (append '("cargo" "test")
            (plist-get scope :target)
            '("--" "--nocapture")
+           ;; libtest spells this differently from nextest.
+           (when (plist-get scope :ignored) '("--include-ignored"))
            (mapcar #'config-rust-test--shell-quote
                    (ensure-list (plist-get scope :path))))
    " "))
@@ -305,7 +466,8 @@ second one given before the separator."
 (defun config-rust-test--run (scope)
   "Compile the command built for SCOPE, from the crate directory.
 Pushes onto `compile-history' so `:pcc' and `:pcb' keep working."
-  (let ((default-directory (config-rust-test--crate-directory))
+  (let ((default-directory (or (plist-get scope :directory)
+                               (config-rust-test--crate-directory)))
         (command (funcall config-rust-test-command-function scope)))
     (add-to-history 'compile-history command)
     (compile command)))
@@ -324,8 +486,18 @@ Unlike `cargo-mode-test-current-buffer', which resolves whichever
   (interactive)
   (config-rust-test--run (config-rust-test--scope-buffer)))
 
+(defun config-rust-test-select ()
+  "Run a test picked from every test in the workspace.
+Candidates come from `cargo nextest list', so they cover files that
+are not open and carry the name cargo matches on rather than one
+inferred from the buffer.  Defaults to the test at point when that
+test is among them."
+  (interactive)
+  (config-rust-test--run (config-rust-test--scope-completing-read)))
+
 (with-eval-after-load 'evil
   (evil-ex-define-cmd "ptb" #'config-rust-test-buffer)
-  (evil-ex-define-cmd "ptt" #'config-rust-test-at-point))
+  (evil-ex-define-cmd "ptt" #'config-rust-test-at-point)
+  (evil-ex-define-cmd "ptf" #'config-rust-test-select))
 
 (provide 'config-rust-test)
