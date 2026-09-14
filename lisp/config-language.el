@@ -239,6 +239,7 @@ Lisp function does not specify a special indentation."
   :hook (rust-mode-hook . cargo-minor-mode))
 
 (use-package cargo-mode
+  :after (evil)
   :ensure (:host github :repo "ayrat555/cargo-mode")
   :commands
   (cargo-mode-execute-task
@@ -246,7 +247,11 @@ Lisp function does not specify a special indentation."
    cargo-mode-last-command
    cargo-mode-build
    cargo-mode-test-current-buffer
-   cargo-mode-test-current-test))
+   cargo-mode-test-current-test)
+  :init
+  (evil-ex-define-cmd "ptt" #'cargo-mode-test-current-test))
+  ;; this surprisingly unreliable
+  ;; (evil-ex-define-cmd "pta" #'cargo-mode-test-current-buffer))
 
 (use-package json-mode
   :ensure (:host github :repo "joshwnj/json-mode")
