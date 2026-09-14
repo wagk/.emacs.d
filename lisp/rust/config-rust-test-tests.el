@@ -59,16 +59,23 @@ together."
   `(let ((root (file-name-as-directory (make-temp-file "crate" t))))
      (unwind-protect
          (with-temp-buffer
-           (write-region "" nil (expand-file-name "Cargo.toml" root) nil 'silent)
-           (insert config-rust-test-tests--source)
-           (treesit-parser-create 'rust)
-           (setq buffer-file-name (expand-file-name ,name root))
-           (make-directory (file-name-directory buffer-file-name) t)
-           ;; A modified buffer that also visits a file makes `kill-buffer'
-           ;; prompt when `with-temp-buffer' unwinds.
-           (set-buffer-modified-p nil)
-           (goto-char (point-min))
-           ,@body)
+           (unwind-protect
+               (progn
+                 (write-region "" nil (expand-file-name "Cargo.toml" root)
+                               nil 'silent)
+                 (insert config-rust-test-tests--source)
+                 (treesit-parser-create 'rust)
+                 (setq buffer-file-name (expand-file-name ,name root))
+                 (make-directory (file-name-directory buffer-file-name) t)
+                 (goto-char (point-min))
+                 ,@body)
+             ;; Detach before `with-temp-buffer' kills the buffer.  A
+             ;; modified buffer visiting a file makes `kill-buffer'
+             ;; prompt, and answering no leaks it -- pointing at a
+             ;; directory this form is about to delete, so the next
+             ;; `compile' anywhere in the session prompts again.
+             (setq buffer-file-name nil)
+             (set-buffer-modified-p nil)))
        (delete-directory root t))))
 
 ;;; Extraction ─────────────────────────────────────────────────────────────────

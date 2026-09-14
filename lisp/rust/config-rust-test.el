@@ -324,4 +324,8 @@ Unlike `cargo-mode-test-current-buffer', which resolves whichever
   (interactive)
   (config-rust-test--run (config-rust-test--scope-buffer)))
 
+(with-eval-after-load 'evil
+  (evil-ex-define-cmd "ptb" #'config-rust-test-buffer)
+  (evil-ex-define-cmd "ptt" #'config-rust-test-at-point))
+
 (provide 'config-rust-test)
