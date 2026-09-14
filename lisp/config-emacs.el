@@ -95,6 +95,7 @@
   (scroll-conservatively 9999)
   (whitespace-line-column nil)
   (mode-line-collapse-minor-modes t)
+  (mode-line-compact nil)
   :init
   ;; stolen from
   ;; https://protesilaos.com/codelog/2024-11-28-basic-emacs-configuration/#h:1e468b2a-9bee-4571-8454-e3f5462d9321
@@ -258,12 +259,11 @@ The DWIM behaviour of this command is as follows:
                 :background unspecified
                 :italic t
                 :inverse-video nil
-                ;; :inherit sol-superlight-box))))
-                :inherit (sol-superlight-foreground)))))
+                :inherit (sol-foreground)))))
   (mode-line-active
    ((default . (:box unspecified
                 ;; :inherit sol-superlight-box))))
-                :inherit (sol-foreground sol-superlight-background sol-superlight-box)))))
+                :inherit (sol-foreground sol-superlight-background sol-superlight-box mode-line)))))
   (mode-line-inactive
    ((default . (:inverse-video nil
                 :foreground unspecified
@@ -271,15 +271,15 @@ The DWIM behaviour of this command is as follows:
                 :overline unspecified
                 :underline unspecified
                 :box unspecified
-                :inherit (sol-light-foreground sol-superlight-box)))
-    (((type nil)) . (:inherit sol-light-foreground))))
+                :inherit (sol-light-foreground sol-superlight-box mode-line)))
+    (((type nil)) . (:inherit (sol-light-foreground mode-line)))))
   (mode-line-emphasis
-   ((default . (:inherit sol-light-foreground))))
+   ((default . (:inherit (mode-line sol-light-foreground)))))
   (mode-line-highlight
-   ((default . (:inherit sol-light-foreground))))
+   ((default . (:inherit (mode-line sol-light-foreground)))))
   (mode-line-buffer-id
    ((default . (:box unspecified
-                :inherit sol-foreground))))
+                :inherit (sol-foreground mode-line)))))
   (header-line
    ((default . (:underline nil
                 :italic t
@@ -300,11 +300,13 @@ The DWIM behaviour of this command is as follows:
   (link
    ((default . (:foreground ,sol-yellow
                 :underline t
+                :italic t
                 :bold nil))))
   (line-number
-   ((default . (:inherit sol-superlight-foreground))))
+   ((default . (:italic t
+                :inherit sol-superlight-foreground))))
   (line-number-current-line
-   ((default . (:inherit sol-light-foreground))))
+   ((default . (:inherit (sol-light-foreground line-number)))))
   ;; (line-number-major-tick
   ;;  ((default . (:background unspecified
   ;;               :weight regular
@@ -697,7 +699,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   (dired-recursive-deletes 'always)
   (dired-dwim-target t)
   (dired-filter-stack nil)
+  (dired-always-read-filesystem t)
   :custom-face
+  (dired-header
+   ((default . (:inherit sol-strong-foreground))))
   (dired-directory
    ((default . (:bold t :inherit sol-foreground))
     (((type nil)) . (:inherit sol-foreground))))
@@ -898,7 +903,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (flymake-error ((default . (:foreground unspecified
                               :box nil
-                              :italic nil
+                              :italic t
                               :underline t))))
                               ;; :inherit sol-superlight-background))
   (flymake-error-echo ((default . (:inherit flymake-error))))
@@ -909,6 +914,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                                           :inherit (sol-foreground)))))
                                                     ;;sol-superlight-background)))))
   (flymake-note ((default . (:underline t
+                             :italic t
                              :inherit sol-light-foreground))))
   (flymake-note-echo ((default . (:inherit flymake-note))))
   (flymake-note-echo-at-eol ((default . (:height 0.8
@@ -1049,7 +1055,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :general
   (eglot-mode-map
    :states 'normal
-    "K" nil ;; unbind `eldoc-doc-buffer'
+    "K" #'evil-lookup ;; unbind `eldoc-doc-buffer'
     "g r" nil  ;; unbind `xref-find-references'
     "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
     "g D" nil) ;; unbind `xref-find-definitions-other-window'
@@ -1415,6 +1421,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (tab-bar ((default . (:foreground unspecified
                         :background unspecified
                         :inverse-video nil
+                        :italic t
                         :underline nil
                         :inherit sol-superlight-foreground))))
   (tab-bar-tab ((default . (:foreground unspecified
