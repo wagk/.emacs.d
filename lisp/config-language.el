@@ -177,6 +177,12 @@ Lisp function does not specify a special indentation."
   (setq rust-mode-treesitter-derive
         (and (featurep 'treesit)
              (treesit-language-available-p 'rust)))
+  ;; Both features: `rust-mode' only pulls in `rust-ts-mode' when
+  ;; `rust-mode-treesitter-derive' is non-nil, and a buffer can reach
+  ;; `rust-ts-mode' on its own via `org-src' or `major-mode-remap-alist'.
+  (dolist (feature '(rust-mode rust-ts-mode))
+    (with-eval-after-load feature
+      (require 'config-rust-test)))
   (with-eval-after-load 'org-src
     (cl-pushnew '("rust" . rust) org-src-lang-modes))
   :hook
