@@ -2155,7 +2155,8 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :after evil
   :general
   (evil-window-map
-   "u" #'winner-undo)
+   "u" #'winner-undo
+   "U" #'winner-redo)
   :config
   (winner-mode))
 
