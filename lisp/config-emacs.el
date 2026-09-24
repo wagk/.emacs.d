@@ -2005,87 +2005,120 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
     (((type nil)) . (:foreground ,sol-termcol-base2
                      :background ,sol-termcol-base2)))))
 
-;; this is done primarily for vterm, so if we're not using vterm these
-;; values might be wrong
+;; Solarized's 16 ANSI slots feed everything that renders terminal color
+;; in Emacs: `term-color-*' inherits these, `vterm-color-*' inherits
+;; `term-color-*', and `eat-term-color-0'..`eat-term-color-15' inherit
+;; these directly. One mapping covers vterm, eat, term, shell and
+;; compilation.
+;;
+;; The eight monotone slots (base03..base3) name *roles* -- background
+;; tone, body tone, emphasized tone -- and those roles flip with the
+;; background polarity. A real terminal supplies the polarity itself, so
+;; TTY frames stay pinned to the absolute palette and keep matching
+;; whatever scheme the terminal is running. GUI frames have no external
+;; palette, so they swap: on a dark background `bright black' must be
+;; base3, not base03, or it is invisible against the frame. The eight
+;; accent slots are polarity-independent and never swap.
 (use-package ansi-color
   :ensure nil
   :after config-theme
   :custom-face
   (ansi-color-bright-black
-   ((default . (:foreground ,sol-base03
-                :background ,sol-base03))
-    (((type nil)) . (:foreground ,sol-termcol-base03
-                     :background ,sol-termcol-base03))))
+   ((((type tty)) . (:foreground ,sol-termcol-base03
+                     :background ,sol-termcol-base03))
+    (((background light)) . (:foreground ,sol-base03
+                             :background ,sol-base03))
+    (t . (:foreground ,sol-base3
+          :background ,sol-base3))))
   (ansi-color-black
-   ((default . (:foreground ,sol-base02
-                :background ,sol-base02))
-    (((type nil)) . (:foreground ,sol-termcol-base02
-                     :background ,sol-termcol-base02))))
+   ((((type tty)) . (:foreground ,sol-termcol-base02
+                     :background ,sol-termcol-base02))
+    (((background light)) . (:foreground ,sol-base02
+                             :background ,sol-base02))
+    (t . (:foreground ,sol-base2
+          :background ,sol-base2))))
   (ansi-color-bright-blue
-   ((default . (:foreground ,sol-base0
-                :background ,sol-base0))
-    (((type nil)) . (:foreground ,sol-termcol-base0
-                     :background ,sol-termcol-base0))))
+   ((((type tty)) . (:foreground ,sol-termcol-base0
+                     :background ,sol-termcol-base0))
+    (((background light)) . (:foreground ,sol-base0
+                             :background ,sol-base0))
+    (t . (:foreground ,sol-base00
+          :background ,sol-base00))))
   (ansi-color-blue
-   ((default . (:foreground ,sol-blue
-                :background ,sol-blue))
-    (((type nil)) . (:foreground ,sol-termcol-blue
-                     :background ,sol-termcol-blue))))
+   ((((type tty)) . (:foreground ,sol-termcol-blue
+                     :background ,sol-termcol-blue))
+    (t . (:foreground ,sol-blue
+          :background ,sol-blue))))
   (ansi-color-bright-cyan
-   ((default . (:foreground ,sol-base1
-                :background ,sol-base1))
-    (((type nil)) . (:foreground ,sol-termcol-base1
-                     :background ,sol-termcol-base1))))
+   ((((type tty)) . (:foreground ,sol-termcol-base1
+                     :background ,sol-termcol-base1))
+    (((background light)) . (:foreground ,sol-base1
+                             :background ,sol-base1))
+    (t . (:foreground ,sol-base01
+          :background ,sol-base01))))
   (ansi-color-cyan
-   ((default . (:foreground ,sol-cyan
-                :background ,sol-cyan))
-    (((type nil)) . (:foreground ,sol-termcol-cyan
-                     :background ,sol-termcol-cyan))))
+   ((((type tty)) . (:foreground ,sol-termcol-cyan
+                     :background ,sol-termcol-cyan))
+    (t . (:foreground ,sol-cyan
+          :background ,sol-cyan))))
   (ansi-color-bright-green
-   ((default . (:foreground ,sol-base01
-                :background ,sol-base01))
-    (((type nil)) . (:foreground ,sol-termcol-base01
-                     :background ,sol-termcol-base01))))
+   ((((type tty)) . (:foreground ,sol-termcol-base01
+                     :background ,sol-termcol-base01))
+    (((background light)) . (:foreground ,sol-base01
+                             :background ,sol-base01))
+    (t . (:foreground ,sol-base1
+          :background ,sol-base1))))
   (ansi-color-green
-   ((default . (:foreground ,sol-green
-                :background ,sol-green))
-    (((type nil)) . (:foreground ,sol-termcol-green
-                     :background ,sol-termcol-green))))
+   ((((type tty)) . (:foreground ,sol-termcol-green
+                     :background ,sol-termcol-green))
+    (t . (:foreground ,sol-green
+          :background ,sol-green))))
   (ansi-color-bright-magenta
-   ((default . (:foreground ,sol-violet
-                :background ,sol-violet))
-    (((type nil)) . (:foreground ,sol-termcol-violet
-                     :background ,sol-termcol-violet))))
+   ((((type tty)) . (:foreground ,sol-termcol-violet
+                     :background ,sol-termcol-violet))
+    (t . (:foreground ,sol-violet
+          :background ,sol-violet))))
   (ansi-color-magenta
-   ((default . (:foreground ,sol-magenta
-                :background ,sol-magenta))
-    (((type nil)) . (:foreground ,sol-termcol-magenta
-                     :background ,sol-termcol-magenta))))
+   ((((type tty)) . (:foreground ,sol-termcol-magenta
+                     :background ,sol-termcol-magenta))
+    (t . (:foreground ,sol-magenta
+          :background ,sol-magenta))))
   (ansi-color-bright-red
-   ((default . (:foreground ,sol-orange
-                :background ,sol-orange))
-    (((type nil)) . (:foreground ,sol-termcol-orange
-                     :background ,sol-termcol-orange))))
+   ((((type tty)) . (:foreground ,sol-termcol-orange
+                     :background ,sol-termcol-orange))
+    (t . (:foreground ,sol-orange
+          :background ,sol-orange))))
   (ansi-color-red
-   ((default . (:foreground ,sol-red
-                :background ,sol-red))
-    (((type nil)) . (:foreground ,sol-termcol-red
-                     :background ,sol-termcol-red))))
+   ((((type tty)) . (:foreground ,sol-termcol-red
+                     :background ,sol-termcol-red))
+    (t . (:foreground ,sol-red
+          :background ,sol-red))))
   (ansi-color-bright-white
-   ((default . (:foreground ,sol-base3
-                :background ,sol-base3))
-    (((type nil)) . (:foreground ,sol-termcol-base3
-                     :background ,sol-termcol-base3))))
+   ((((type tty)) . (:foreground ,sol-termcol-base3
+                     :background ,sol-termcol-base3))
+    (((background light)) . (:foreground ,sol-base3
+                             :background ,sol-base3))
+    (t . (:foreground ,sol-base03
+          :background ,sol-base03))))
+  (ansi-color-white
+   ((((type tty)) . (:foreground ,sol-termcol-base2
+                     :background ,sol-termcol-base2))
+    (((background light)) . (:foreground ,sol-base2
+                             :background ,sol-base2))
+    (t . (:foreground ,sol-base02
+          :background ,sol-base02))))
   (ansi-color-bright-yellow
-   ((default . (:foreground ,sol-base00
-                :background ,sol-base00))
-    (((type nil)) . (:foreground ,sol-termcol-base00
-                     :background ,sol-termcol-base00))))
+   ((((type tty)) . (:foreground ,sol-termcol-base00
+                     :background ,sol-termcol-base00))
+    (((background light)) . (:foreground ,sol-base00
+                             :background ,sol-base00))
+    (t . (:foreground ,sol-base0
+          :background ,sol-base0))))
   (ansi-color-yellow
-   ((default . (:foreground ,sol-yellow
-                :background ,sol-yellow))
-    (((type nil)) . (:foreground ,sol-termcol-yellow
-                     :background ,sol-termcol-yellow)))))
+   ((((type tty)) . (:foreground ,sol-termcol-yellow
+                     :background ,sol-termcol-yellow))
+    (t . (:foreground ,sol-yellow
+          :background ,sol-yellow)))))
 
 (use-package xref
   :ensure nil
