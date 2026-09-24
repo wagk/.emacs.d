@@ -112,12 +112,11 @@
                (sol-termcol-blue    . sol-blue)
                (sol-termcol-cyan    . sol-cyan)
                (sol-termcol-green   . sol-green)))
-  ;; TODO: set documentation string
-  ;; configure faces like this if and only if it's not already defined
-  ;; in `local.el'
-  (if (boundp (car col))
-      (message "color %s is already bound to %s" (car col) (cdr col))
-    (set (car col) (eval (cdr col)))))
+  ;; Unconditional, unlike the `boundp' guard in `config-theme'.
+  ;; Selecting this file is itself the override, and by the time anyone
+  ;; evaluates this buffer the `sol-*' variables are all bound already,
+  ;; so such a guard would make `eval-buffer' a silent no-op.
+  (set (car col) (eval (cdr col))))
 
 ;; NOTE (pangt): Some of the themeing configs are at `early-init.el'
 
@@ -133,6 +132,23 @@
 ;;   :ensure (:host github :repo "sellout/emacs-color-theme-solarized" :main nil))
   ;; :config
   ;; (load-theme 'solarized t))
+
+;; `custom-declare-face' wraps its work in `(unless (get face
+;; \'face-defface-spec) ...)', so `defface' silently does nothing for a
+;; face that already exists -- which is why evaluating this buffer would
+;; otherwise repaint nothing, `eval-defun' being the only thing that
+;; special-cases `defface'. Clearing the property lets every `sol-*'
+;; `defface' below re-apply against the palette above.
+;;
+;; This sweeps by prefix, which is only safe because every `sol-'-named
+;; face is defined here and in `config-theme' and nowhere else. A
+;; `sol-'-named face defined in some other file would have its spec
+;; stripped without being redefined, losing its light/dark handling on
+;; the next `frame-set-background-mode'. Keep `defface sol-' confined to
+;; these two files.
+(dolist (face (face-list))
+  (when (string-prefix-p "sol-" (symbol-name face))
+    (put face 'face-defface-spec nil)))
 
 (defface sol-background
   `((((background light) (type nil)) . (:background ,sol-termcol-base3))
