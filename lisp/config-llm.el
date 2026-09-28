@@ -115,7 +115,6 @@
   ;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
 
 (use-package claude-code
-  :if (executable-find "claude")
   :after config-evil-helpers
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
