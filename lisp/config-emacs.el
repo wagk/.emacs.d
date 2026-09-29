@@ -200,6 +200,11 @@ The DWIM behaviour of this command is as follows:
   (display-line-numbers-width 4)
   (display-line-numbers-width-start nil))
 
+(use-package hl-line
+  :ensure nil
+  :config
+  (global-hl-line-mode))
+
 (use-package faces
   :ensure nil
   :after config-theme
@@ -431,6 +436,8 @@ selections, so nothing gets stripped."
   :custom-face
   (font-lock-warning-face
    ((default . (:inherit sol-strong-foreground))))
+  (font-lock-bracket-face
+   ((default . (:inherit sol-foreground))))
   (font-lock-operator-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
@@ -642,8 +649,9 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default (:background unspecified
               :distant-foreground unspecified
               :inverse-video nil
+              :underline nil
               :foreground ,sol-orange))
-    (((type tty)) (:underline t
+    (((type tty)) (:underline nil
                    :foreground ,sol-termcol-orange)))))
 
 (use-package re-builder

@@ -372,6 +372,7 @@
               #'--link-hint-copy-link-fallback))
 
 (use-package highlight-indent-guides
+  :disabled t
   :commands (highlight-indent-guides-mode)
   :after (general config-theme)
   :blackout t
