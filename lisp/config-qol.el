@@ -318,6 +318,8 @@
    :states 'normal
    [remap evil-write] 'persistent-scratch-save
    [remap revert-file] 'persistent-scratch-restore)
+  :custom
+  (persistent-scratch-backup-directory (file-name-concat user-emacs-directory "var" "scratch"))
   :config
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
