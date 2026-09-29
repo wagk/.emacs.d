@@ -561,4 +561,7 @@
    ((default . (:bold t
                 :foreground ,sol-red)))))
 
+(use-package code-cells
+  :ensure (:host github :repo "astoff/code-cells.el" :branch "master"))
+
 (provide 'config-text)

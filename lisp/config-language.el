@@ -537,6 +537,13 @@ Lisp function does not specify a special indentation."
    :states 'insert
    "RET" 'comment-indent-new-line))
 
+(use-package uv-mode
+  :if (executable-find "uv")
+  :ensure (:host github :repo "z80dev/uv-mode" :branch "main")
+  :hook
+  (python-mode . uv-mode-auto-activate-mode)
+  (python-ts-mode . uv-mode-auto-activate-mode))
+
 (use-package pyvenv
   :after python
   :ensure (:host github :repo "jorgenschaefer/pyvenv")
