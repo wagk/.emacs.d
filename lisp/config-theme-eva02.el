@@ -151,24 +151,24 @@
     (put face 'face-defface-spec nil)))
 
 (defface sol-background
-  `((((background light) (type nil)) . (:background ,sol-termcol-base3))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base03))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base3))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base03))
     (((background light)) . (:background ,sol-base3))
     (((background dark)) . (:background ,sol-base03)))
   "Default background coloring."
   :group 'personal)
 
 (defface sol-background-i
-  `((((background light) (type nil)) . (:background ,sol-termcol-base01))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base1))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base01))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base1))
     (((background light)) . (:background ,sol-base01))
     (((background dark)) . (:background ,sol-base1)))
   "Inverted default background coloring."
   :group 'personal)
 
 (defface sol-foreground
-  `((((background light) (type nil)) . (:foreground ,sol-termcol-base00))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base0))
+  `((((background light) (type tty)) . (:foreground ,sol-termcol-base00))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base0))
     (((background light)) . (:foreground ,sol-base00))
     (((background dark)) . (:foreground ,sol-base0)))
   "Default foreground coloring."
@@ -176,87 +176,87 @@
 
 (defface sol-foreground-i
   `((default . (:inherit sol-background-i))
-    (((background light) (type nil)) . (:foreground ,sol-termcol-base3))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base03))
+    (((background light) (type tty)) . (:foreground ,sol-termcol-base3))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base03))
     (((background light)) . (:foreground ,sol-base3))
     (((background dark)) . (:foreground ,sol-base03)))
   "Inverted default foreground coloring."
   :group 'personal)
 
 (defface sol-foreground-box
-  `((((background light) (type nil)) . (:box ,sol-termcol-base00))
-    (((background dark) (type nil)) . (:box ,sol-termcol-base0))
+  `((((background light) (type tty)) . (:box ,sol-termcol-base00))
+    (((background dark) (type tty)) . (:box ,sol-termcol-base0))
     (((background light)) . (:box ,sol-base00))
     (((background dark)) . (:box ,sol-base0)))
   "Default foreground coloring. In a box."
   :group 'personal)
 
 (defface sol-light-foreground
-  `((((background light) (type nil)) . (:foreground ,sol-termcol-base1))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base01))
+  `((((background light) (type tty)) . (:foreground ,sol-termcol-base1))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base01))
     (((background light)) . (:foreground ,sol-base1))
     (((background dark)) . (:foreground ,sol-base01)))
   "Somewhat light foreground coloring"
   :group 'personal)
 
 (defface sol-strong-foreground
-  `((((background light) (type nil)) . (:foreground ,sol-termcol-base02))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base2))
+  `((((background light) (type tty)) . (:foreground ,sol-termcol-base02))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base2))
     (((background light)) . (:foreground ,sol-base02))
     (((background dark)) . (:foreground ,sol-base2)))
   "Darker foreground coloring"
   :group 'personal)
 
 (defface sol-superstrong-foreground
-  `((((background light) (type nil)) . (:foreground ,sol-termcol-base03))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base3))
+  `((((background light) (type tty)) . (:foreground ,sol-termcol-base03))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base3))
     (((background light)) . (:foreground ,sol-base03))
     (((background dark)) . (:foreground ,sol-base3)))
   "Darkest foreground coloring"
   :group 'personal)
 
 (defface sol-light-background
-  `((((background light) (type nil)) . (:background ,sol-termcol-base1))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base01))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base1))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base01))
     (((background light)) . (:background ,sol-base1))
     (((background dark)) . (:background ,sol-base01)))
   "Somewhat light background coloring"
   :group 'personal)
 
 (defface sol-light-background-i
-  `((((background light) (type nil)) . (:background ,sol-termcol-base01))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base1))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base01))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base1))
     (((background light)) . (:background ,sol-base01))
     (((background dark)) . (:background ,sol-base1)))
   "Somewhat light background coloring"
   :group 'personal)
 
 (defface sol-superlight-foreground
-  `((((background light) (type nil)) . (:foreground ,sol-termcol-base2))
-    (((background dark) (type nil)) . (:foreground ,sol-termcol-base02))
+  `((((background light) (type tty)) . (:foreground ,sol-termcol-base2))
+    (((background dark) (type tty)) . (:foreground ,sol-termcol-base02))
     (((background light)) . (:foreground ,sol-base2))
     (((background dark)) . (:foreground ,sol-base02)))
   "Very light foreground coloring"
   :group 'personal)
 
 (defface sol-superlight-background
-  `((((background light) (type nil)) . (:background ,sol-termcol-base2))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base02))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base2))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base02))
     (((background light)) . (:background ,sol-base2))
     (((background dark)) . (:background ,sol-base02)))
   "Very light background coloring"
   :group 'personal)
 
 (defface sol-superlight-background-i
-  `((((background light) (type nil)) . (:background ,sol-termcol-base02))
-    (((background dark) (type nil)) . (:background ,sol-termcol-base2))
+  `((((background light) (type tty)) . (:background ,sol-termcol-base02))
+    (((background dark) (type tty)) . (:background ,sol-termcol-base2))
     (((background light)) . (:background ,sol-base02))
     (((background dark)) . (:background ,sol-base2)))
   "Very light background coloring"
   :group 'personal)
 
 (defface sol-superlight-underline
-  `((((background light) (type nil)) . (:underline ,sol-termcol-base2))
+  `((((background light) (type tty)) . (:underline ,sol-termcol-base2))
     (((background dark) (type nil)) . (:underline ,sol-termcol-base02))
     (((background light)) . (:underline ,sol-base2))
     (((background dark)) . (:underline ,sol-base02)))
@@ -264,25 +264,25 @@
   :group 'personal)
 
 (defface sol-light-underline
-  `((((background light) (type nil)) . (:underline ,sol-termcol-base1))
-    (((background dark) (type nil)) . (:underline ,sol-termcol-base01))
+  `((((background light) (type tty)) . (:underline ,sol-termcol-base1))
+    (((background dark) (type tty)) . (:underline ,sol-termcol-base01))
     (((background light)) . (:underline ,sol-base1))
     (((background dark)) . (:underline ,sol-base01)))
   "Light underline coloring"
   :group 'personal)
 
 (defface sol-superlight-overline
-  `((((background light) (type nil)) . (:overline ,sol-termcol-base2))
-    (((background dark) (type nil)) . (:overline ,sol-termcol-base02))
+  `((((background light) (type tty)) . (:overline ,sol-termcol-base2))
+    (((background dark) (type tty)) . (:overline ,sol-termcol-base02))
     (((background light)) . (:overline ,sol-base2))
     (((background dark)) . (:overline ,sol-base02)))
   "Very light overline coloring"
   :group 'personal)
 
 (defface sol-superlight-box
-  `((((background light) (type nil)) . (:box (:line-width (-1 . -1)
+  `((((background light) (type tty)) . (:box (:line-width (-1 . -1)
                                               :color ,sol-termcol-base2)))
-    (((background dark) (type nil)) . (:box (:line-width (-1 . -1)
+    (((background dark) (type tty)) . (:box (:line-width (-1 . -1)
                                              :color ,sol-termcol-base02)))
     (((background light)) . (:box (:line-width (-1 . -1)
                                    :color ,sol-base2)))
@@ -293,10 +293,10 @@
 
 (defface sol-background-box
   `((((background light)
-      (type nil)) . (:box (:line-width (-1 . -1)
+      (type tty)) . (:box (:line-width (-1 . -1)
                            :color ,sol-termcol-base3)))
     (((background dark)
-      (type nil)) . (:box (:line-width (-1 . -1)
+      (type tty)) . (:box (:line-width (-1 . -1)
                            :color ,sol-termcol-base03)))
     (((background light)) . (:box (:line-width (-1 . -1)
                                    :color ,sol-base3)))

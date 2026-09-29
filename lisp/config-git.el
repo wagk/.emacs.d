@@ -70,16 +70,16 @@
   (magit-keyword ((default . (:foreground ,sol-cyan))))
   (magit-keyword-squash ((default . (:bold t
                                      :foreground ,sol-green))
-                         (((type nil)) . (:bold nil))))
+                         (((type tty)) . (:bold nil))))
   (magit-header-line ((default . (:underline t
                                   :inherit magit-section-heading))
-                      (((type nil)) . (:underline nil))))
+                      (((type tty)) . (:underline nil))))
   (magit-keyword-squash ((default . (:bold t
                                      :foreground ,sol-green))
-                         (((type nil)) . (:bold nil))))
+                         (((type tty)) . (:bold nil))))
   (magit-head ((default . (:bold t
                            :foreground ,sol-magenta))
-               (((type nil)) . (:bold nil))))
+               (((type tty)) . (:bold nil))))
   (magit-branch-remote-head ((default . (:box nil
                                          :inverse-video t
                                          :inherit magit-branch-remote))))
@@ -88,19 +88,19 @@
                                      :inherit magit-branch-local))))
   (magit-branch-local ((default . (:bold t
                                    :foreground ,sol-blue))
-                       (((type nil)) . (:bold nil))))
+                       (((type tty)) . (:bold nil))))
   (magit-branch-remote ((default . (:bold t
                                     :foreground ,sol-green))
-                        (((type nil)) . (:bold nil))))
+                        (((type tty)) . (:bold nil))))
   (magit-tag ((default . (:bold t
                           :foreground ,sol-violet))
-              (((type nil)) . (:bold nil))))
+              (((type tty)) . (:bold nil))))
   (magit-dimmed ((default . (:inherit sol-light-foreground
                              :foreground unspecified))))
   (magit-hash ((default . (:foreground unspecified
                            :bold nil
                            :inherit (sol-foreground)))
-               (((type nil)) . (:bold nil))))
+               (((type tty)) . (:bold nil))))
   (magit-cherry-equivalent ((default . (:foreground ,sol-magenta))))
   (magit-cherry-unmatched ((default . (:foreground ,sol-cyan))))
   :general
@@ -271,7 +271,7 @@ assume # starts a comment."
    ((default . (:background unspecified
                 :bold t
                 :inherit sol-superlight-background))
-    (((type nil)) . (:bold nil)))))
+    (((type tty)) . (:bold nil)))))
 
 (use-package magit-log
   :ensure nil

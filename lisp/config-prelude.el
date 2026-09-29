@@ -145,19 +145,19 @@
   :custom-face
   (transient-key-exit
    ((default . (:foreground ,sol-red))
-    (((type nil)) . (:foreground ,sol-termcol-red))))
+    (((type tty)) . (:foreground ,sol-termcol-red))))
   (transient-key-recurse
    ((default . (:foreground ,sol-violet))
-    (((type nil)) . (:foreground ,sol-termcol-violet))))
+    (((type tty)) . (:foreground ,sol-termcol-violet))))
   (transient-key-return
    ((default . (:foreground ,sol-yellow))
-    (((type nil)) . (:foreground ,sol-termcol-yellow))))
+    (((type tty)) . (:foreground ,sol-termcol-yellow))))
   (transient-key-stay
    ((default . (:foreground ,sol-blue))
-    (((type nil)) . (:foreground ,sol-termcol-blue))))
+    (((type tty)) . (:foreground ,sol-termcol-blue))))
   (transient-key-stack
    ((default . (:foreground ,sol-cyan))
-    (((type nil)) . (:foreground ,sol-termcol-cyan)))))
+    (((type tty)) . (:foreground ,sol-termcol-cyan)))))
 
 (elpaca-wait)
 

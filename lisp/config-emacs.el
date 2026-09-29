@@ -240,7 +240,7 @@ The DWIM behaviour of this command is as follows:
                 :extend t))
     (((type t)) . (:italic t
                    :inherit sol-superlight-background))
-    (((type nil)) . (:inverse-video t))))
+    (((type tty)) . (:inverse-video t))))
   (fringe
    ((default . (:foreground unspecified
                 :background unspecified
@@ -280,7 +280,7 @@ The DWIM behaviour of this command is as follows:
                 :underline unspecified
                 :box unspecified
                 :inherit (sol-light-foreground sol-superlight-box mode-line)))
-    (((type nil)) . (:inherit (sol-light-foreground mode-line)))))
+    (((type tty)) . (:inherit (sol-light-foreground mode-line)))))
   (mode-line-emphasis
    ((default . (:inherit (mode-line sol-light-foreground)))))
   (mode-line-highlight
@@ -437,13 +437,13 @@ selections, so nothing gets stripped."
   (font-lock-builtin-face
    ((default . (:foreground unspecified))))
   (font-lock-keyword-face
-   ((default . (:foreground unspecified))))
-                ;; :inherit sol-strong-foreground))))
+   ((default . (:foreground unspecified))
+    (((type tty))  . (:inherit sol-light-foreground))))
   (font-lock-constant-face
    ((default . (:foreground unspecified))))
   (font-lock-function-name-face
    ((default . (:foreground ,sol-cyan))
-    (((type nil)) . (:foreground ,sol-termcol-cyan))))
+    (((type tty)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-function-call-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
@@ -452,14 +452,14 @@ selections, so nothing gets stripped."
   (font-lock-variable-name-face
    ((default . (:foreground ,sol-cyan
                 :inherit sol-foreground))
-    (((type nil)) . (:foreground ,sol-termcol-cyan))))
+    (((type tty)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-variable-use-face
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
   (font-lock-property-name-face
    ((default . (:foreground ,sol-cyan
                 :inherit sol-foreground))
-    (((type nil)) . (:foreground ,sol-termcol-cyan))))
+    (((type tty)) . (:foreground ,sol-termcol-cyan))))
   (font-lock-property-use-face
    ((default . (:inherit sol-foreground))))
   (font-lock-comment-face
@@ -467,7 +467,7 @@ selections, so nothing gets stripped."
                 :extend unspecified
                 :foreground unspecified
                 :inherit (sol-light-foreground sol-superlight-background)))
-    (((type nil)) . (:inherit (sol-superlight-background
+    (((type tty)) . (:inherit (sol-superlight-background
                                sol-light-foreground)))))
   (font-lock-comment-delimiter-face
    ((default . (:inherit font-lock-comment-face))))
@@ -477,7 +477,7 @@ selections, so nothing gets stripped."
                 :inherit (sol-foreground sol-superlight-background)))))
   (font-lock-type-face
    ((default . (:foreground ,sol-yellow))
-    (((type nil)) . (:foreground ,sol-termcol-yellow))))
+    (((type tty)) . (:foreground ,sol-termcol-yellow))))
   (font-lock-preprocessor-face
    ((default . (:foreground unspecified))))
   (font-lock-string-face
@@ -643,7 +643,7 @@ Returns a string, or nil if there is no path associated with the buffer."
               :distant-foreground unspecified
               :inverse-video nil
               :foreground ,sol-orange))
-    (((type nil)) (:underline t
+    (((type tty)) (:underline t
                    :foreground ,sol-termcol-orange)))))
 
 (use-package re-builder
@@ -653,19 +653,19 @@ Returns a string, or nil if there is no path associated with the buffer."
   (reb-match-0
    ((default . (:foreground ,sol-cyan
                 :background unspecified))
-    (((type nil)) . (:foreground ,sol-termcol-cyan))))
+    (((type tty)) . (:foreground ,sol-termcol-cyan))))
   (reb-match-1
    ((default . (:foreground ,sol-blue
                 :background unspecified))
-    (((type nil)) . (:foreground ,sol-termcol-blue))))
+    (((type tty)) . (:foreground ,sol-termcol-blue))))
   (reb-match-2
    ((default . (:foreground ,sol-violet
                 :background unspecified))
-    (((type nil)) . (:foreground ,sol-termcol-violet))))
+    (((type tty)) . (:foreground ,sol-termcol-violet))))
   (reb-match-3
    ((default . (:foreground ,sol-magenta
                 :background unspecified))
-    (((type nil)) . (:foreground ,sol-termcol-magenta)))))
+    (((type tty)) . (:foreground ,sol-termcol-magenta)))))
 
 (use-package table
   :ensure nil
@@ -713,7 +713,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:inherit sol-strong-foreground))))
   (dired-directory
    ((default . (:bold t :inherit sol-foreground))
-    (((type nil)) . (:inherit sol-foreground))))
+    (((type tty)) . (:inherit sol-foreground))))
   (dired-broken-symlink
    ((default . (:background unspecified
                 :foreground ,sol-red
@@ -1034,7 +1034,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:foreground unspecified))))
   (eglot-semantic-declaration
    ((default . (:foreground ,sol-cyan))
-    (((type nil)). (:foreground ,sol-termcol-cyan))))
+    (((type tty)). (:foreground ,sol-termcol-cyan))))
   (eglot-semantic-documentation
    ((default . (:extend t
                 :inherit font-lock-doc-face))))
@@ -1046,7 +1046,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:inherit sol-foreground))))
   (eglot-semantic-variable
    ((default . (:foreground ,sol-cyan))
-    (((type nil)). (:foreground ,sol-termcol-cyan))))
+    (((type tty)). (:foreground ,sol-termcol-cyan))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
@@ -1975,42 +1975,42 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   (term-color-red
    ((default . (:foreground ,sol-red
                 :background ,sol-red))
-    (((type nil)) . (:foreground ,sol-red
+    (((type tty)) . (:foreground ,sol-red
                      :background ,sol-red))))
   (term-color-green
    ((default . (:foreground ,sol-green
                 :background ,sol-green))
-    (((type nil)) . (:foreground ,sol-termcol-green
+    (((type tty)) . (:foreground ,sol-termcol-green
                      :background ,sol-termcol-green))))
   (term-color-yellow
    ((default . (:foreground ,sol-yellow
                 :background ,sol-yellow))
-    (((type nil)) . (:foreground ,sol-termcol-yellow
+    (((type tty)) . (:foreground ,sol-termcol-yellow
                      :background ,sol-termcol-yellow))))
   (term-color-green
    ((default . (:foreground ,sol-green
                 :background ,sol-green))
-    (((type nil)) . (:foreground ,sol-termcol-green
+    (((type tty)) . (:foreground ,sol-termcol-green
                      :background ,sol-termcol-green))))
   (term-color-blue
    ((default . (:foreground ,sol-blue
                 :background ,sol-blue))
-    (((type nil)) . (:foreground ,sol-termcol-blue
+    (((type tty)) . (:foreground ,sol-termcol-blue
                      :background ,sol-termcol-blue))))
   (term-color-magenta
    ((default . (:foreground ,sol-magenta
                 :background ,sol-magenta))
-    (((type nil)) . (:foreground ,sol-termcol-magenta
+    (((type tty)) . (:foreground ,sol-termcol-magenta
                      :background ,sol-termcol-magenta))))
   (term-color-cyan
    ((default . (:foreground ,sol-cyan
                 :background ,sol-cyan))
-    (((type nil)) . (:foreground ,sol-termcol-cyan
+    (((type tty)) . (:foreground ,sol-termcol-cyan
                      :background ,sol-termcol-cyan))))
   (term-color-white
    ((default . (:foreground ,sol-base2
                 :background ,sol-base2))
-    (((type nil)) . (:foreground ,sol-termcol-base2
+    (((type tty)) . (:foreground ,sol-termcol-base2
                      :background ,sol-termcol-base2)))))
 
 ;; Solarized's 16 ANSI slots feed everything that renders terminal color

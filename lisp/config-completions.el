@@ -144,7 +144,7 @@
   (consult-line-number-wrapped
    ((default . (:inherit line-number))))
   (consult-file
-   ((((type nil)) . (:underline nil))))
+   ((((type tty)) . (:underline nil))))
   :config
   (add-to-list 'consult-async-split-styles-alist
                '(slashperl :initial "/" :function consult--split-perl))
@@ -472,7 +472,7 @@
   :after consult
   :demand t
   :custom-face
-  (marginalia-documentation ((((type nil)) . (:underline nil))))
+  (marginalia-documentation ((((type tty)) . (:underline nil))))
   :config (marginalia-mode))
 
 (use-package corfu

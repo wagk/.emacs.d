@@ -91,7 +91,7 @@
   :custom-face
   (gptel-rewrite-highlight-face
    ((default . (:foreground ,sol-yellow))
-    (((type nil)) . (:foreground ,sol-termcol-yellow)))))
+    (((type tty)) . (:foreground ,sol-termcol-yellow)))))
 
 (use-package gptel-quick
   :after (evil gptel)
