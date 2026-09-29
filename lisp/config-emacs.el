@@ -52,7 +52,15 @@
   (multiple-terminals-merge-keyboards t)
   (process-connection-type (if (eq system-type 'darwin)
                              nil t))
-  (read-process-output-max (* 4 1024 1024))
+  ;; (read-process-output-max (* 4 1024 1024)) ;; silently fails if above pipe-max-size
+  ;; Larger than pipe-max-size makes F_SETPIPE_SZ fail, leaving 64 KB pipes.
+  (read-process-output-max
+   (or (ignore-errors
+         (with-temp-buffer
+           (insert-file-contents "/proc/sys/fs/pipe-max-size")
+           (let ((n (string-to-number (buffer-string))))
+             (and (> n 0) n))))
+       (* 1024 1024)))
   (case-fold-search t)
   (create-lockfiles nil)
   (confirm-kill-emacs nil)
@@ -1147,15 +1155,15 @@ Returns a string, or nil if there is no path associated with the buffer."
               :updateTest (:enable t)
               :run (:enable t)))))))
 
-(use-package eglot-booster
-  :after eglot
-  :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
-  ;; cargo install emacs-lsp-booster
-  :if (executable-find "emacs-lsp-booster")
-  :custom
-  (eglot-booster-io-only nil)
-  :config
-  (eglot-booster-mode))
+;; (use-package eglot-booster
+;;   :after eglot
+;;   :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
+;;   ;; cargo install emacs-lsp-booster
+;;   :if (executable-find "emacs-lsp-booster")
+;;   :custom
+;;   (eglot-booster-io-only t)
+;;   :config
+;;   (eglot-booster-mode))
 
 (use-package eglot-codelens
   :ensure (:host github :repo "Gavinok/eglot-codelens" :branch "master")
