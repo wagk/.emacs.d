@@ -415,7 +415,11 @@ selections, so nothing gets stripped."
   (read-buffer-completion-ignore-case t)
   :custom-face
   (completions-annotations ((default . (:inherit sol-light-foreground))))
-  (completions-common-part ((default . (:foreground ,sol-cyan)))))
+  (completions-common-part ((default . (:foreground ,sol-cyan))))
+  (minibuffer-nonselected ((default . (:foreground unspecified
+                                       :background ,sol-orange
+                                       :inherit sol-foreground-i))
+                           (((type tty)) . (:background ,sol-termcol-orange)))))
 
 (use-package time
   :ensure nil
