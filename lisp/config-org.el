@@ -292,6 +292,43 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   ;; interactive buffer. Requires the buffer (and db process) to
   ;; already exist.
   (with-eval-after-load 'sql
+    ;; (OUTBUF BLOCK-MARKER COMMAND DB START) of the in-flight query, local
+    ;; to the SQLi buffer. File is dynamically bound, so no closures.
+    (defvar-local --org-sql-pending nil)
+
+    (defun --org-sql-pending-discard ()
+      (pcase-let ((`(,outbuf ,block . ,_) --org-sql-pending))
+        (set-marker block nil)
+        (kill-buffer outbuf))
+      (setq --org-sql-pending nil)
+      (remove-hook 'comint-redirect-hook #'--org-sql-redirect-done t))
+
+    ;; Runs in the SQLi buffer via `comint-redirect-hook'.
+    (defun --org-sql-redirect-done ()
+      (pcase-let ((`(,outbuf ,block ,command ,db ,start) --org-sql-pending))
+        (unwind-protect
+            ;; mismatch: our redirect was cancelled, this is someone else's
+            (when (and (eq comint-redirect-output-buffer outbuf)
+                       (marker-buffer block))
+              (let ((result
+                     (concat (--> (with-current-buffer outbuf (buffer-string))
+                                  (replace-regexp-in-string "\r+$" "" it)
+                                  (string-remove-prefix (concat command "\n") it)
+                                  (string-trim-right it))
+                             "\n"
+                             "\n-- " db
+                             "\n-- " (format-time-string "%F %T %z")
+                             ;; wall clock from send to prompt
+                             (format " (took %.3fs)"
+                                     (float-time (time-subtract nil start))))))
+                (with-current-buffer (marker-buffer block)
+                  (save-excursion
+                    (goto-char block)
+                    (org-babel-insert-result result '("replace"))))
+                (message "Query in %s done" (current-buffer))))
+          (--org-sql-pending-discard))))
+
+    ;; TODO (pangt): use async.el or whatever async mechanism babel exposes
     (cl-defun --org-sql-send-src-block ()
       (interactive)
       (require 'sql)
@@ -301,29 +338,45 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
         (cl-return-from --org-sql-send-src-block))
       (when (and (eq (car (org-element-at-point)) 'src-block)
                  (string= "sql" (org-element-property :language (org-element-at-point))))
-        ;; TODO: _no_ idea why I need to stick it here and not right
-        ;; before I insert the result.
-        (org-babel-remove-result-one-or-many nil)
-        (when-let* ((sql-buffer (get-buffer sql-buffer))
-                    ;; join into a single string to prevent funny repl prompt printing
-                    (command (--> (org-element-property :value (org-element-at-point))
-                                  ;; sql /* block comments */, though this regex is broken
-                                  ;; (replace-regexp-in-string "/\\*[[:s-char:][:non-s-char:]]*?\\*/" "" it)
-                                  ;; regular sql comments, line and trailing
-                                  (replace-regexp-in-string "--.*" "" it)
-                                  (replace-regexp-in-string "[[:space:]]+" " " it)
-                                  (string-trim-right it)
-                                  (if (string-suffix-p ";" it) it (concat it ";"))))
-                    (result (with-temp-buffer
-                              (message "Querying %s with \"%s\"" sql-buffer command)
-                              (sql-redirect sql-buffer command (current-buffer))
-                              (concat (string-trim-right (buffer-string))
-                                      "\n"
-                                      "\n-- " (with-current-buffer sql-buffer
-                                                (replace-regexp-in-string ;; strip password
-                                                 "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database))
-                                      "\n-- " (format-time-string "%F %T %z")))))
-          (org-babel-insert-result result))))
+        (let ((sqlbuf (get-buffer sql-buffer)))
+          (when (advice-function-member-p #'comint-redirect-filter
+                                          (process-filter (get-buffer-process sqlbuf)))
+            (user-error "Query already running in %s" sqlbuf))
+          (let (;; join into a single string to prevent funny repl prompt printing
+                (command (--> (org-element-property :value (org-element-at-point))
+                              ;; sql /* block comments */, though this regex is broken
+                              ;; (replace-regexp-in-string "/\\*[[:s-char:][:non-s-char:]]*?\\*/" "" it)
+                              ;; regular sql comments, line and trailing
+                              (replace-regexp-in-string "--.*" "" it)
+                              (replace-regexp-in-string "[[:space:]]+" " " it)
+                              (string-trim-right it)
+                              (if (string-suffix-p ";" it) it (concat it ";"))))
+                (block (copy-marker (org-element-property :begin (org-element-at-point))))
+                (start (current-time)))
+            ;; progress indicator, replaced by the real result. Without
+            ;; "replace" `org-babel-insert-result' prepends instead.
+            (org-babel-insert-result
+             (format "querying %s... (started %s)"
+                     sqlbuf (format-time-string "%F %T %z" start))
+             '("replace"))
+            (with-current-buffer sqlbuf
+              ;; left over from a cancelled redirect
+              (when --org-sql-pending
+                (--org-sql-pending-discard))
+              (let ((outbuf (generate-new-buffer " *org-sql-redirect*")))
+                (setq --org-sql-pending
+                      (list outbuf block command
+                            (replace-regexp-in-string ;; strip password
+                             "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database)
+                            start))
+                (add-hook 'comint-redirect-hook #'--org-sql-redirect-done nil t)
+                (message "Querying %s with \"%s\"" sqlbuf command)
+                ;; `sql-redirect' blocks until done; the comint primitive
+                ;; doesn't. Exclude continuation prompts as `sql-redirect' does.
+                (let ((comint-prompt-regexp
+                       (sql-get-product-feature sql-product :prompt-regexp)))
+                  (comint-redirect-send-command-to-process command outbuf sqlbuf nil t))))))
+        t))
 
     (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
 
