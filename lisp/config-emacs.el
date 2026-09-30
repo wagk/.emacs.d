@@ -448,8 +448,7 @@ selections, so nothing gets stripped."
   (font-lock-builtin-face
    ((default . (:foreground unspecified))))
   (font-lock-keyword-face
-   ((default . (:foreground unspecified))
-    (((type tty))  . (:inherit sol-light-foreground))))
+   ((default . (:inherit sol-foreground))))
   (font-lock-constant-face
    ((default . (:foreground unspecified))))
   (font-lock-function-name-face
