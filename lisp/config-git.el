@@ -779,15 +779,47 @@ stale\" marker, run `jj workspace update-stale' once in
   (evil-ex-define-cmd "j" "jj"))
 
 (with-eval-after-load 'evil
-  (defun --jj-new (&optional message)
-    (interactive (list (when evil-called-from-ex-p evil-ex-argument)))
-    (let ((command (string-join `("jj" "new" "-r" "@"
-                                  ,@(when message `("-m" ,(format "\"%s\"" (string-trim message)))))
-                                " ")))
-      ;; (message "%s" command)))
-      (shell-command command)))
- (evil-set-command-property #'--jj-new :ex-arg t)
- (evil-ex-define-cmd "jn" #'--jj-new))
+  (require 'transient)
+  (require 'ansi-color)
+
+  (transient-define-suffix --jj-new-execute (args)
+    (interactive (list (transient-args '--jj-new)))
+    ;; `--parents=' is not a jj flag; jj takes parents positionally.
+    (let ((parents (transient-arg-value "--parents=" args))
+          (args (seq-remove (apply-partially #'string-prefix-p "--parents=")
+                            args)))
+      (shell-command
+       (mapconcat #'shell-quote-argument
+                  `("jj" "new" ,@args ,@(when parents (list parents)))
+                  " "))))
+
+  (defun --jj-new-log ()
+    (with-temp-buffer
+      (process-file "jj" nil t nil "log" "-r" "::" "--reversed" "-n" "5"
+                    "--color=always" "--no-pager")
+      ;; `face', not `font-lock-face': the menu buffer has no font-lock.
+      (let ((ansi-color-apply-face-function
+             (lambda (beg end face)
+               (when face (put-text-property beg end 'face face)))))
+        (ansi-color-apply-on-region (point-min) (point-max)))
+      (string-trim-right (buffer-string))))
+
+  (transient-define-prefix --jj-new ()
+    ;; Separate group: multi-line text inside a column breaks the layout.
+    [(:info (lambda () (transient-scope)) :format "%d")]
+    ["jj new"
+     ["Arguments"
+      ("-m" "Message" "--message=")
+      ("-p" "Parents" "--parents=")
+      ("-A" "Insert after" "--insert-after=")
+      ("-B" "Insert before" "--insert-before=")
+      ("-n" "Do not edit new change" "--no-edit")]
+     ["Actions"
+      ("n" "New" --jj-new-execute)]]
+    (interactive)
+    ;; Scope caches the log; :info is otherwise re-run on every redisplay.
+    (transient-setup '--jj-new nil nil :scope (--jj-new-log)))
+  (evil-ex-define-cmd "jn" #'--jj-new))
 
 
 (defun --delete-git-lock-file ()
