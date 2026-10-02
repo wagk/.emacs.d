@@ -11,6 +11,8 @@
 ;; `compile-history' is declared in compile.el, loaded at runtime when
 ;; the user invokes a compile command.
 (defvar compile-history)
+;; Bound dynamically by `evil-ex-call-command' while an ex command runs.
+(defvar evil-ex-bang)
 
 ;; All declared functions are referenced inside `with-eval-after-load'
 ;; blocks for their respective packages or inside personal helpers loaded
@@ -316,12 +318,17 @@
     (--evil-define-splits "ps"
                           #'(lambda () (interactive)
                               (cond
-                               ((derived-mode-p 'eat-mode)
+                               ((and (derived-mode-p 'eat-mode)
+                                     (not evil-ex-bang))
                                 (delete-window))
                                (t
-                                (if (project-current) (eat-project) (eat))
+                                ;; `!' forces a fresh session.
+                                (if (project-current)
+                                    (eat-project evil-ex-bang)
+                                  (eat nil evil-ex-bang))
                                 (evil-insert-state)
-                                (goto-char (point-max))))))
+                                (goto-char (point-max)))))
+                          :bang t)
     (--evil-define-splits "ss" "ps")
     (--evil-define-splits "sh" "ps"))
 

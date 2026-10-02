@@ -25,7 +25,7 @@
 
 (evil-ex-define-cmd "vie[w]" #'(lambda () (interactive) (read-only-mode 'toggle)))
 
-(cl-defun --evil-define-splits (command func-or-string)
+(cl-defun --evil-define-splits (command func-or-string &key bang)
   "Given a function that finds the appropriate buffer sets :{v,s,t,w} ex-cmd
 variants.
 
@@ -33,7 +33,12 @@ Note that this is _not_ like `evil-ex-define-cmd' in the sense that it accepts a
 string as an alias. (Might be useful to consider as a feature in the future, but
 not something supported right now)
 
-\(COMMAND BUFFER-FN)"
+When BANG is non-nil the commands accept a trailing `!', which
+FUNC-OR-STRING can read from `evil-ex-bang'. Without it evil parses
+`!' as an argument instead. String aliases inherit BANG from their
+target.
+
+\(COMMAND BUFFER-FN &key BANG)"
   (require 'evil)
   (if (stringp func-or-string)
       (progn (evil-ex-define-cmd command func-or-string)
@@ -59,7 +64,12 @@ not something supported right now)
                           (--evil-do-in-tab ',func-or-string)))
     (evil-ex-define-cmd (concat "W" command)
                         `(lambda () (interactive)
-                          (--evil-do-in-frame ',func-or-string)))))
+                          (--evil-do-in-frame ',func-or-string)))
+    (when bang
+      (let ((name (replace-regexp-in-string (rx (any "[]")) "" command)))
+        (dolist (prefix '("" "S" "V" "T" "W"))
+          (evil-set-command-property (evil-ex-binding (concat prefix name))
+                                     :ex-bang t))))))
 
 (--evil-define-splits "ld" #'(lambda () (interactive)
                                (dired user-emacs-directory)))
