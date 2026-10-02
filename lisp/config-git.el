@@ -774,9 +774,21 @@ stale\" marker, run `jj workspace update-stale' once in
            (process-environment (cons "PAGER=cat" process-environment)))
       (add-to-history 'shell-command-history command)
       (async-shell-command command buffer-name)))
-  (evil-set-command-properties #'--evil-async-jj-command :ex-arg t)
+  (evil-set-command-property #'--evil-async-jj-command :ex-arg t)
   (evil-ex-define-cmd "jj" #'--evil-async-jj-command)
   (evil-ex-define-cmd "j" "jj"))
+
+(with-eval-after-load 'evil
+  (defun --jj-new (&optional message)
+    (interactive (list (when evil-called-from-ex-p evil-ex-argument)))
+    (let ((command (string-join `("jj" "new" "-r" "@"
+                                  ,@(when message `("-m" ,(format "\"%s\"" (string-trim message)))))
+                                " ")))
+      ;; (message "%s" command)))
+      (shell-command command)))
+ (evil-set-command-property #'--jj-new :ex-arg t)
+ (evil-ex-define-cmd "jn" #'--jj-new))
+
 
 (defun --delete-git-lock-file ()
   (interactive)
