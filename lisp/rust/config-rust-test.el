@@ -466,7 +466,8 @@ second one given before the separator."
 (defun config-rust-test--run (scope)
   "Compile the command built for SCOPE, from the crate directory.
 Pushes onto `compile-history' so `:pcc' and `:pcb' keep working."
-  (let ((default-directory (or (plist-get scope :directory)
+  (let ((default-directory (or (project-root (project-current))
+                               (plist-get scope :directory)
                                (config-rust-test--crate-directory)))
         (command (funcall config-rust-test-command-function scope)))
     (add-to-history 'compile-history command)
