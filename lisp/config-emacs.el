@@ -1056,8 +1056,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-semantic-decorator
    ((default . (:inherit sol-foreground))))
   (eglot-semantic-variable
-   ((default . (:foreground ,sol-cyan))
-    (((type tty)). (:foreground ,sol-termcol-cyan))))
+   ((default . (:foreground unspecified))))
   :hook
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
