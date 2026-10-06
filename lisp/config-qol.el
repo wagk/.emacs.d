@@ -813,6 +813,7 @@
   (flamegraph-profiler-report flamegraph-find-profile))
 
 (use-package hyperbole
+  :disabled t
   :ensure (:host github :repo "rswgnu/hyperbole" :branch "master")
   :config
   (hyperbole-mode))
