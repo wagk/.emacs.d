@@ -242,11 +242,13 @@ With `!', start a fresh session."
       (let ((buf (if (project-current)
                      (eat-project evil-ex-bang)
                    (eat nil evil-ex-bang))))
-        (evil-insert-state)
-        (goto-char (point-max))
-        (when (length> evil-ex-argument 0)
-          ;; `eat' restores the caller's buffer before returning.
-          (with-current-buffer buf
+        ;; `eat' restores the caller's buffer before returning.
+        (with-current-buffer buf
+          (evil-insert-state)
+          ;; Eat only drags point along with output when it sits on
+          ;; the cursor.
+          (goto-char (eat-term-display-cursor eat-terminal))
+          (when (length> evil-ex-argument 0)
             (eat-term-send-string eat-terminal
                                   (concat evil-ex-argument "\r"))))))))
 
