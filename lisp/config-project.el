@@ -235,9 +235,9 @@
 With `!', start a fresh session."
     (interactive)
     (cond
-     ((and (derived-mode-p 'eat-mode)
-           (not evil-ex-bang))
-      (delete-window))
+     ;; ((and (derived-mode-p 'eat-mode)
+     ;;       (not evil-ex-bang))
+     ;;  (delete-window))
      (t
       (let ((buf (if (project-current)
                      (eat-project evil-ex-bang)
