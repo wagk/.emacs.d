@@ -230,6 +230,26 @@
         (f-touch readme-path))
       (find-file readme-path)))
 
+  (defun --project-eat ()
+    "Open the project's eat terminal, sending it the ex argument if any.
+With `!', start a fresh session."
+    (interactive)
+    (cond
+     ((and (derived-mode-p 'eat-mode)
+           (not evil-ex-bang))
+      (delete-window))
+     (t
+      (let ((buf (if (project-current)
+                     (eat-project evil-ex-bang)
+                   (eat nil evil-ex-bang))))
+        (evil-insert-state)
+        (goto-char (point-max))
+        (when (length> evil-ex-argument 0)
+          ;; `eat' restores the caller's buffer before returning.
+          (with-current-buffer buf
+            (eat-term-send-string eat-terminal
+                                  (concat evil-ex-argument "\r"))))))))
+
   (with-eval-after-load 'evil
     (evil-set-command-property #'project-find-file :jump t)
     (evil-set-command-property #'project-dired :jump t)
@@ -315,20 +335,7 @@
     ;;                               (vterm))
     ;;                             (evil-insert-state)
     ;;                             (goto-char (point-max))))))
-    (--evil-define-splits "ps"
-                          #'(lambda () (interactive)
-                              (cond
-                               ((and (derived-mode-p 'eat-mode)
-                                     (not evil-ex-bang))
-                                (delete-window))
-                               (t
-                                ;; `!' forces a fresh session.
-                                (if (project-current)
-                                    (eat-project evil-ex-bang)
-                                  (eat nil evil-ex-bang))
-                                (evil-insert-state)
-                                (goto-char (point-max)))))
-                          :bang t)
+    (--evil-define-splits "ps" #'--project-eat :bang t)
     (--evil-define-splits "ss" "ps")
     (--evil-define-splits "sh" "ps"))
 
