@@ -211,6 +211,13 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   ;; Back to our regularly scheduled programming
   (evil-select-search-module 'evil-search-module 'evil-search)
 
+  (define-advice evil-ex-completed-binding (:filter-args (args) --complete-without-bang)
+    "Complete without the `!' so `completion-ignore-case' also covers bang commands."
+    (let ((command (car args)))
+      (if (evil--ex-bang-p command)
+          (cons (substring command 0 -1) (cdr args))
+        args)))
+
   (evil-ex-define-cmd "bc[lose]" #'(lambda () (interactive)
                                      (kill-buffer (current-buffer))))
   (evil-define-command my-evil-vsplit-buffer (&optional buffer)
