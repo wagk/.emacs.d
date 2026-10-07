@@ -63,6 +63,7 @@
   (org-src-mode-map
    "C-c C-'" 'org-src-edit-exit)
   :custom
+  (org-tags-column -120)
   (org-imenu-depth 4)
   (org-edit-src-content-indentation 0 "Don't indent code blocks")
   (org-list-description-max-indent
@@ -129,6 +130,7 @@
   :custom-face
   (org-meta-line
    ((default . (:extend t
+                :italic t
                 :inherit (sol-light-foreground
                           sol-superlight-background)))))
   (org-headline-done
@@ -137,6 +139,7 @@
    ((default . (:bold t))))
   (org-block
    ((default . (:inherit sol-superlight-background
+                :italic t
                 :extend t))))
   (org-block-begin-line
    ((default . (:inherit org-meta-line))))
@@ -144,9 +147,11 @@
    ((default . (:inherit org-meta-line))))
   (org-drawer
    ((default . (:foreground unspecified
+                :italic t
                 :inherit (sol-light-foreground)))))
   (org-special-keyword
    ((default . (:foreground unspecified
+                :italic t
                 :inherit sol-foreground))))
   (org-verbatim
    ((default . (:underline nil
@@ -156,11 +161,23 @@
   (org-code
    ((default . (:underline unspecified
                 :extend unspecified
-                :inherit org-block))))
+                :inherit (sol-strong-foreground sol-superlight-background)))))
   (org-todo
    ((default . (:foreground ,sol-blue))))
   (org-done
    ((default . (:foreground ,sol-green))))
+  (org-scheduled
+   ((default . (:foreground ,sol-green))
+    (((type tty)) . (:foreground ,sol-termcol-green))))
+  (org-scheduled-today
+   ((default . (:foreground ,sol-green))
+    (((type tty)) . (:foreground ,sol-termcol-green))))
+  (org-scheduled-previously
+   ((default . (:foreground ,sol-yellow))
+    (((type tty)) . (:foreground ,sol-termcol-yellow))))
+  (org-upcoming-deadline
+   ((default . (:foreground ,sol-orange))
+    (((type tty)) . (:foreground ,sol-termcol-orange))))
   (org-table
    ((default . (:foreground unspecified
                 :inherit (sol-foreground sol-superlight-background)))))
@@ -501,8 +518,13 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                               (search . " %i %-12:c")))
   (org-agenda-breadcrumbs-separator "/")
   :custom-face
+  (org-agenda-structure
+   ((default . (:foreground unspecified
+                :inherit sol-foreground))))
+
   (org-agenda-done ((default (:foreground ,sol-green :strike-through t))))
-  (org-agenda-date-today ((t (:inherit org-agenda-date :overline t :bold t :inverse t))))
+  (org-agenda-date-today ((t (:inherit sol-superstrong-foreground))))
+  (org-agenda-date-weekend ((default . (:inherit sol-light-foreground))))
   :hook
   (org-agenda-after-show-hook . org-narrow-to-subtree)
   :init
@@ -574,6 +596,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   ;;  :habit t)))
   ;; (:name "Unscheduled Work"
   ;;  :not (:scheduled t))))
+  :custom-face
+  (org-super-agenda-header
+   ((default . (:foreground unspecified
+                :inherit sol-superstrong-foreground))))
   :config
   ;; don't let org-super-agenda override evil bindings
   ;; https://github.com/codygman/doom-emacs-literate-config/commit/bcd6ee115db58d12a05ff4aa9ba60f96d87b81ba

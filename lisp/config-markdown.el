@@ -232,6 +232,7 @@
   :init
   (add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-ts-mode))
   :config
+  (defvar markdown-mode-hook)
   (setq markdown-ts-mode-hook markdown-mode-hook)
   (font-lock-add-keywords
    'markdown-ts-mode `((,--markdown-tag-keyword-regex 0 '--markdown-tag-face)
