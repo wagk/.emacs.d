@@ -339,13 +339,11 @@
              link-hint-open-link-at-point
              link-hint-copy-link
              link-hint-copy-link-at-point)
-  ;; :custom
-  ;; (link-hint-action-fallback-commands
-  ;;  (list :open
-  ;;    (lambda ()
-  ;;      (cond
-  ;;       ((eq last-command 'link-hint-open-link-at-point) (link-hint-open-link))
-  ;;       ((eq last-command 'link-hint-copy-link-at-point) (link-hint-copy-link))))))
+  :custom
+  ;; With no link at point, pick one with avy instead.
+  (link-hint-action-fallback-commands
+   (list :open #'link-hint-open-link
+         :copy #'link-hint-copy-link))
   :init
   (with-eval-after-load 'evil
     (evil-ex-define-cmd "yx" #'link-hint-copy-link-at-point)
@@ -358,20 +356,7 @@
   (:keymaps 'help-mode-map
    :states '(motion normal)
    "f" 'link-hint-open-link
-   "y f" 'link-hint-copy-link)
-  :config
-  (cl-defun --link-hint-open-link-fallback (&rest _)
-    (condition-case nil
-        (apply #'link-hint-open-link-at-point)
-      (error (link-hint-open-link))))
-  (advice-add 'link-hint-open-link-at-point :around
-              #'--link-hint-open-link-fallback)
-  (cl-defun --link-hint-copy-link-fallback (&rest _)
-    (condition-case nil
-        (apply #'link-hint-copy-link-at-point)
-      (error (link-hint-copy-link))))
-  (advice-add 'link-hint-copy-link-at-point :around
-              #'--link-hint-copy-link-fallback))
+   "y f" 'link-hint-copy-link))
 
 (use-package highlight-indent-guides
   :disabled t
