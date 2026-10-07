@@ -328,6 +328,9 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                 (message "Query in %s done" (current-buffer))))
           (--org-sql-pending-discard))))
 
+    (defun --org-sql-redirecting-p (proc)
+      (advice-function-member-p #'comint-redirect-filter (process-filter proc)))
+
     ;; TODO (pangt): use async.el or whatever async mechanism babel exposes
     (cl-defun --org-sql-send-src-block ()
       (interactive)
@@ -338,10 +341,24 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
         (cl-return-from --org-sql-send-src-block))
       (when (and (eq (car (org-element-at-point)) 'src-block)
                  (string= "sql" (org-element-property :language (org-element-at-point))))
-        (let ((sqlbuf (get-buffer sql-buffer)))
-          (when (advice-function-member-p #'comint-redirect-filter
-                                          (process-filter (get-buffer-process sqlbuf)))
-            (user-error "Query already running in %s" sqlbuf))
+        (let* ((sqlbuf (get-buffer sql-buffer))
+               (proc (get-buffer-process sqlbuf)))
+          (when (--org-sql-redirecting-p proc)
+            (unless (y-or-n-p (format "Query running in %s; interrupt? " sqlbuf))
+              (user-error "Query already running in %s" sqlbuf))
+            ;; it may have finished while prompting; C-c at an idle prompt
+            ;; would print a prompt that ends our redirect early
+            (when (--org-sql-redirecting-p proc)
+              ;; C-c through the pty, as if typed. `interrupt-process' can
+              ;; kill psql under TRAMP, which also signals the local wrapper.
+              (process-send-string proc "\C-c")
+              ;; the cancelled redirect must end first, else ours would
+              ;; capture its error output
+              (with-timeout (5 (user-error "Query in %s did not stop" sqlbuf))
+                (while (and (process-live-p proc) (--org-sql-redirecting-p proc))
+                  (accept-process-output proc 0.1)))
+              (unless (process-live-p proc)
+                (user-error "SQLi process in %s died" sqlbuf))))
           (let (;; join into a single string to prevent funny repl prompt printing
                 (command (--> (org-element-property :value (org-element-at-point))
                               ;; sql /* block comments */, though this regex is broken
