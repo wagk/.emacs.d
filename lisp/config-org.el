@@ -151,6 +151,8 @@
   (org-verbatim
    ((default . (:underline nil
                 :inherit sol-strong-foreground))))
+  (org-date
+   ((default . (:inherit sol-strong-foreground))))
   (org-code
    ((default . (:underline unspecified
                 :extend unspecified
@@ -237,9 +239,12 @@
   (with-eval-after-load 'elec-pair
     (add-hook 'org-mode-hook
               #'(lambda ()
-                  (let ((org-pairs '((?= . ?=)
-                                     (?* . ?*)
-                                     (?$ . ?$))))
+                  (let ((org-pairs '((?= . ?=) ;; verbatim
+                                     (?* . ?*) ;; bold
+                                     (?+ . ?+) ;; strikethrough
+                                     (?/ . ?/) ;; italics (but maybe not the best idea)
+                                     (?~ . ?~) ;; code
+                                     (?$ . ?$)))) ;; what is this
                     (setq-local electric-pair-pairs
                                 (append electric-pair-pairs org-pairs))
                     (setq-local electric-pair-text-pairs

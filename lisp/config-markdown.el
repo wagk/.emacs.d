@@ -791,91 +791,91 @@ Returns nil if it belongs to no vault."
     (--evil-define-splits "ng" #'(lambda () (interactive)
                                    (dired config-markdown-active-vault)))))
 
-(with-eval-after-load 'org-capture
-  (with-eval-after-load 'doct
-    (require 'config-org-capture)
-    (require 'markdown-datetree)
-    (cl-defun --datetree-heading ()
-      "Goes to the capture destination and figures out which datetree headers it
-should prepopulate."
-      (with-current-buffer (org-capture-get :buffer)
-        (save-restriction
-          (widen)
-          (markdown-datetree-template-heading))))
-    (cl-defun --datetree-capture-template ()
-      (concat "%(--datetree-heading)\n"
-              (--capture-template-interesting
-               :timestamp-format config-markdown-time-capture-format-string
-               :collect-tags nil)))
-    (setq org-capture-templates
-          (doct-add-to
-           org-capture-templates
-           `(("Header - File"
-              :keys "fh"
-              :type plain
-              :empty-lines-before 1
-              :contexts
-              ((:when config-markdown-directories))
-              ;; :function config-markdown--find-file-and-point
-              :function
-              ,#'(lambda () (interactive)
-                   (config-markdown--find-file-and-point
-                    (config-markdown-find-file config-markdown-active-vault)))
-              :after-finalize
-              ,#'--HACK-discard-last-stored-marker
-              :template "%?")
-             ("Datetree - Current File"
-              :keys "ddff"
-              :type plain
-              :empty-lines-before 1
-              :contexts
-              ((:when config-markdown-directories)
-               (:in-mode "gfm-mode")
-               (:in-mode "markdown-mode"))
-              :function
-              ,#'(lambda ()
-                   (markdown-datetree-find-instant)
-                   (outline-next-preface))
-              :after-finalize
-              ,#'--HACK-discard-last-stored-marker
-              :template
-              ,#'--datetree-capture-template)
-             ("Datetree - Select File"
-              :keys "ddf"
-              :type plain
-              :empty-lines-before 1
-              :contexts
-              ((:when config-markdown-directories))
-              :function
-              ,#'(lambda ()
-                   (interactive)
-                   (config-markdown-find-file config-markdown-active-vault)
-                   (markdown-datetree-find-instant)
-                   (outline-next-preface))
-              :after-finalize
-              ,#'--HACK-discard-last-stored-marker
-              :template
-              ,#'--datetree-capture-template)
-             ("Datetree - Diary"
-              :keys "ddd"
-              :type plain
-              :empty-lines-before 1
-              :contexts
-              ((:when config-markdown-directories))
-              :function
-              ,#'(lambda ()
-                   (interactive)
-                   (cl-assert config-markdown-directories
-                              t "markdown notes directory not set!")
-                   (find-file (config-markdown--find-files-named
-                               "Diary"
-                               config-markdown-active-vault))
-                   (markdown-datetree-find-instant)
-                   (outline-next-preface))
-              :after-finalize
-              ,#'--HACK-discard-last-stored-marker
-              :template
-              ,#'--datetree-capture-template))))))
+;; (with-eval-after-load 'org-capture
+;;   (with-eval-after-load 'doct
+;;     (require 'config-org-capture)
+;;     (require 'markdown-datetree)
+;;     (cl-defun --datetree-heading ()
+;;       "Goes to the capture destination and figures out which datetree headers it
+;; should prepopulate."
+;;       (with-current-buffer (org-capture-get :buffer)
+;;         (save-restriction
+;;           (widen)
+;;           (markdown-datetree-template-heading))))
+;;     (cl-defun --datetree-capture-template ()
+;;       (concat "%(--datetree-heading)\n"
+;;               (--capture-template-interesting
+;;                :timestamp-format config-markdown-time-capture-format-string
+;;                :collect-tags nil)))
+;;     (setq org-capture-templates
+;;           (doct-add-to
+;;            org-capture-templates
+;;            `(("Header - File"
+;;               :keys "fh"
+;;               :type plain
+;;               :empty-lines-before 1
+;;               :contexts
+;;               ((:when config-markdown-directories))
+;;               ;; :function config-markdown--find-file-and-point
+;;               :function
+;;               ,#'(lambda () (interactive)
+;;                    (config-markdown--find-file-and-point
+;;                     (config-markdown-find-file config-markdown-active-vault)))
+;;               :after-finalize
+;;               ,#'--HACK-discard-last-stored-marker
+;;               :template "%?")
+;;              ("Datetree - Current File"
+;;               :keys "ddff"
+;;               :type plain
+;;               :empty-lines-before 1
+;;               :contexts
+;;               ((:when config-markdown-directories)
+;;                (:in-mode "gfm-mode")
+;;                (:in-mode "markdown-mode"))
+;;               :function
+;;               ,#'(lambda ()
+;;                    (markdown-datetree-find-instant)
+;;                    (outline-next-preface))
+;;               :after-finalize
+;;               ,#'--HACK-discard-last-stored-marker
+;;               :template
+;;               ,#'--datetree-capture-template)
+;;              ("Datetree - Select File"
+;;               :keys "ddf"
+;;               :type plain
+;;               :empty-lines-before 1
+;;               :contexts
+;;               ((:when config-markdown-directories))
+;;               :function
+;;               ,#'(lambda ()
+;;                    (interactive)
+;;                    (config-markdown-find-file config-markdown-active-vault)
+;;                    (markdown-datetree-find-instant)
+;;                    (outline-next-preface))
+;;               :after-finalize
+;;               ,#'--HACK-discard-last-stored-marker
+;;               :template
+;;               ,#'--datetree-capture-template)
+;;              ("Datetree - Diary"
+;;               :keys "ddd"
+;;               :type plain
+;;               :empty-lines-before 1
+;;               :contexts
+;;               ((:when config-markdown-directories))
+;;               :function
+;;               ,#'(lambda ()
+;;                    (interactive)
+;;                    (cl-assert config-markdown-directories
+;;                               t "markdown notes directory not set!")
+;;                    (find-file (config-markdown--find-files-named
+;;                                "Diary"
+;;                                config-markdown-active-vault))
+;;                    (markdown-datetree-find-instant)
+;;                    (outline-next-preface))
+;;               :after-finalize
+;;               ,#'--HACK-discard-last-stored-marker
+;;               :template
+;;               ,#'--datetree-capture-template))))))
 ;; (with-eval-after-load 'evil
 ;;   (evil-ex-define-cmd "nv" #'config-markdown-select-directory)
 ;;   (evil-ex-define-cmd "nd" #'(lambda () (interactive)

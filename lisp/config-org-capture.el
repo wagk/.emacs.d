@@ -13,7 +13,7 @@
 
 (use-package org-capture
   :ensure nil ;; because org-capture is from org
-  :after (org)
+  :after (org config-evil-helpers)
   :defer 20
   :commands (org-capture
              org-capture-templates)
@@ -52,9 +52,7 @@
                         (org-contextualize-keys org-capture-templates-contexts)))
         (funcall #'org-capture nil (car (split-string (--completing-read "Capture template: " it
                                                                          :require-match t)))))))
-
-  ;; (evil-ex-define-cmd "cc" '--org-capture-completing-read)
-
+  (evil-ex-define-cmd "aa" '--org-capture-completing-read)
   :config
   (cl-defun --select-org-agenda-file ()
     (require 'org-agenda)
@@ -86,6 +84,7 @@
 ;; https://github.com/progfolio/doct
 (use-package doct
   :after org-capture
+  :commands (doct doct-add-to)
   :ensure (:host github :repo "progfolio/doct"))
 
 (cl-defun --dedent-text (text)
@@ -146,23 +145,23 @@ helpfully does some parsing(?) if this marker is set as it should be. Remove
 this assumption."
   (setq org-capture-last-stored-marker (make-marker)))
 
-(with-eval-after-load 'org-capture
-  (with-eval-after-load 'doct
-    (setq org-capture-templates
-          (doct-add-to
-           org-capture-templates
-           `(("Scratch"
-              :keys "scratch"
-              :type plain
-              :function
-              ,#'(lambda () (scratch-buffer) (goto-char (point-max)))
-              :empty-lines-before 1
-              :unnarrowed nil
-              :no-save t
-              :template
-              ,#'--capture-template-interesting
-              :after-finalize
-              ,#'--HACK-discard-last-stored-marker))))))
+;; (with-eval-after-load 'org-capture
+;;   (with-eval-after-load 'doct
+;;     (setq org-capture-templates
+;;           (doct-add-to
+;;            org-capture-templates
+;;            `(("Scratch"
+;;               :keys "scratch"
+;;               :type plain
+;;               :function
+;;               ,#'(lambda () (scratch-buffer) (goto-char (point-max)))
+;;               :empty-lines-before 1
+;;               :unnarrowed nil
+;;               :no-save t
+;;               :template
+;;               ,#'--capture-template-interesting
+;;               :after-finalize
+;;               ,#'--HACK-discard-last-stored-marker))))))
 
 ;; (with-eval-after-load 'evil
 ;;   (evil-ex-define-cmd "ss" #'(lambda () (interactive)
