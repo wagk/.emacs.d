@@ -23,7 +23,7 @@
    [remap evil-save-modified-and-close] 'org-capture-finalize
    [remap evil-quit]                    'org-capture-kill)
   :hook ((org-capture-mode-hook . evil-insert-state)
-         (org-capture-after-finalize-hook . org-align-tags))
+         (org-capture-prepare-finalize-hook . --org-capture-align-tags))
   :custom
   (org-capture-bookmark nil)
   :init
@@ -54,6 +54,11 @@
                                                                          :require-match t)))))))
   (evil-ex-define-cmd "aa" '--org-capture-completing-read)
   :config
+  (cl-defun --org-capture-align-tags ()
+    "Align tags in the captured entry.
+The capture buffer is still narrowed to the entry at this point."
+    (when (derived-mode-p 'org-mode)
+      (org-align-tags t)))
   (cl-defun --select-org-agenda-file ()
     (require 'org-agenda)
     (let ((targets
