@@ -44,14 +44,17 @@
                           (pop prefixes))
                         (if (> (length x) 2)
                             (let ((desc (mapconcat #'cadr (reverse (cons x prefixes)) " | ")))
-                              (list (format "%-5s %s" x-keys desc)))
+                              (list (cons (format "%-5s %s" x-keys desc) x-keys)))
                           (push x prefixes)
                           nil)))
                     (-> org-capture-templates
                         (org-capture-upgrade-templates)
                         (org-contextualize-keys org-capture-templates-contexts)))
-        (funcall #'org-capture nil (car (split-string (--completing-read "Capture template: " it
-                                                                         :require-match t)))))))
+        ;; Map the choice back to its keys; keys may contain spaces.
+        (funcall #'org-capture nil (cdr (assoc (--completing-read "Capture template: "
+                                                                  (mapcar #'car it)
+                                                                  :require-match t)
+                                               it))))))
   (evil-ex-define-cmd "aa" '--org-capture-completing-read)
   :config
   (cl-defun --org-capture-align-tags ()
