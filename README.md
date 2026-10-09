@@ -71,8 +71,11 @@ CFLAGS="-g3 -O3 -march=native" ./configure \
 If you are installing in a place without root access consider
 providing a `--prefix`.
 
-See [this link][compiling-emacs] for more information.
+If `mold` is available _append_ to `LDFLAGS` the flag
+`"fuse-ld=mold"`, if it isn't already.
 
+See [this link][compiling-emacs] for more information.
+A
 [compiling-emacs]: https://www.jamescherti.com/compiling-emacs/
 We would normally also use `--with-tree-sitter` if it's `libtree-sitter-dev` is
 present.
