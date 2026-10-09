@@ -91,7 +91,8 @@
   (org-default-notes-file "~/.todo")
   (org-M-RET-may-split-line nil)
   (org-return-follows-link t)
-  (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@)" "|" "DONE(d!/@)" "SKIP(s@/@)")))
+  ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@)" "|" "DONE(d!/@)" "SKIP(s@/@)")))
+  (org-todo-keywords '((sequence "TODO(t)" "DONE(d!)")))
   (org-enforce-todo-checkbox-dependencies
    nil "Sometimes we are able to skip dependencies as things happen")
   (org-enforce-todo-dependencies
@@ -161,7 +162,7 @@
   (org-code
    ((default . (:underline unspecified
                 :extend unspecified
-                :inherit (sol-strong-foreground sol-superlight-background)))))
+                :inherit (sol-foreground sol-superlight-background)))))
   (org-todo
    ((default . (:foreground ,sol-blue))))
   (org-done
@@ -259,7 +260,7 @@
                   (let ((org-pairs '((?= . ?=) ;; verbatim
                                      (?* . ?*) ;; bold
                                      (?+ . ?+) ;; strikethrough
-                                     (?/ . ?/) ;; italics (but maybe not the best idea)
+                                     ;; (?/ . ?/) ;; italics (but maybe not the best idea)
                                      (?~ . ?~) ;; code
                                      (?$ . ?$)))) ;; what is this
                     (setq-local electric-pair-pairs
@@ -512,10 +513,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (org-agenda-window-setup 'current-window)
   (org-agenda-skip-unavailable-files t)
   (org-agenda-time-leading-zero t)
-  (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t%s %?b")
-                              (todo . " %i %-12:c%?-12b")
-                              (tags . " %i %-12:c")
+  (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s")
+                              (todo   . " %i %-12:c%l")
+                              (tags   . " %i %-12:c%l")
                               (search . " %i %-12:c")))
+  ;; (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t%s %?b")
+  ;;                             (todo . " %i %-12:c%?-12b")
+  ;;                             (tags . " %i %-12:c")
+  ;;                             (search . " %i %-12:c")))
   (org-agenda-breadcrumbs-separator "/")
   :custom-face
   (org-agenda-structure
@@ -530,7 +535,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :init
   (with-eval-after-load 'config-evil-helpers
     (--evil-define-splits "agenda" #'(lambda ()
-                                       (interactive (org-agenda nil "A")))))
+                                       (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "at" #'org-tags-view))
 
   (cl-defun --run-with-local-idle-timer (secs repeat function &rest args)
     "Like `run-with-idle-timer', but always runs in the `current-buffer'.
