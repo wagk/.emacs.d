@@ -72,7 +72,7 @@ If you are installing in a place without root access consider
 providing a `--prefix`.
 
 If `mold` is available _append_ to `LDFLAGS` the flag
-`"fuse-ld=mold"`, if it isn't already.
+`"-fuse-ld=mold"`, if it isn't already.
 
 See [this link][compiling-emacs] for more information.
 A
