@@ -147,6 +147,7 @@ org-mode
 
 ;; specific src blocks
 (elisp "#+begin_src emacs-lisp" n> q n> "#+end_src")
+(rust "#+begin_src rust" n> q n> "#+end_src")
 (bash "#+begin_src bash" n> q n> "#+end_src")
 (json "#+begin_src json" n> q n> "#+end_src")
 (sql "#+begin_src sql" n> q n> "#+end_src")
@@ -155,7 +156,6 @@ org-mode
 ;; not _actually_ an org quote block, but feels more natural to me
 (quote "#+begin_example " > n q n> "#+end_example")
 (ex "#+begin_example " > n q n> "#+end_example")
-
 
 sh-mode bash-ts-mode
 
