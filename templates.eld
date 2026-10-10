@@ -148,6 +148,7 @@ org-mode
 ;; specific src blocks
 (elisp "#+begin_src emacs-lisp" n> q n> "#+end_src")
 (bash "#+begin_src bash" n> q n> "#+end_src")
+(json "#+begin_src json" n> q n> "#+end_src")
 (sql "#+begin_src sql" n> q n> "#+end_src")
 (sqlx "#+begin_src sql" n> q n> "#+end_src")
 
