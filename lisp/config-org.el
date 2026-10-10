@@ -134,6 +134,8 @@
                 :italic t
                 :inherit (sol-light-foreground
                           sol-superlight-background)))))
+  (org-date-selected
+   ((default . (:foreground ,sol-red))))
   (org-headline-done
    ((default . (:strike-through t))))
   (org-checkbox

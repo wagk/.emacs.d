@@ -954,6 +954,7 @@ Returns nil if it belongs to no vault."
 ;;    #'(lambda () (consult-notes))))
 
 (use-package obsidian
+  :disabled t
   :after evil
   :custom
   (obsidian-include-hidden-files nil)
