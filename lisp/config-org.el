@@ -92,7 +92,7 @@
   (org-M-RET-may-split-line nil)
   (org-return-follows-link t)
   ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@)" "|" "DONE(d!/@)" "SKIP(s@/@)")))
-  (org-todo-keywords '((sequence "TODO(t)" "DONE(d!)")))
+  (org-todo-keywords '((sequence "TODO(t)" "WAIT(w)" "|" "DONE(d)" "SKIP(s)")))
   (org-enforce-todo-checkbox-dependencies
    nil "Sometimes we are able to skip dependencies as things happen")
   (org-enforce-todo-dependencies
@@ -158,7 +158,7 @@
                 :inherit sol-foreground))))
   (org-verbatim
    ((default . (:underline nil
-                :inherit sol-strong-foreground))))
+                :inherit (sol-foreground sol-superlight-background)))))
   (org-date
    ((default . (:inherit sol-strong-foreground))))
   (org-code
@@ -487,12 +487,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :ensure nil
   :after (org config-theme)
   :commands (org-todo-list
+             org-tags-view
              org-agenda-list
              org-agenda-file-to-front
              org-agenda)
   :general
   (:keymaps 'org-agenda-keymap
    :states '(normal motion)
+   "c"   'org-agenda-capture
    "g r" 'org-agenda-redo
    "g t" nil
    "g T" nil
@@ -592,7 +594,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "g T" nil)
   :custom
   (org-super-agenda-groups
-   '((:auto-todo t)))
+   '((:auto-todo t :order 50)))
   ;; '((:name "Blockers"
   ;;    :todo "WAIT")
   ;;   (:name "To Do"
