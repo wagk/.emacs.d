@@ -71,6 +71,9 @@ DIRECTORY defaults to `default-directory'."
           (let ((exit-code (call-process "jj" nil t nil
                                          "--no-pager" "show"
                                          "--color=never"
+                                         ;; Overrides `ui.diff-formatter', whose
+                                         ;; output `diff-mode' cannot parse.
+                                         "--git"
                                          "-T" config-jj-show--template
                                          "-r" revision)))
             (unless (zerop exit-code)

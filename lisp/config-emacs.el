@@ -1759,7 +1759,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (shell-mode-hook . ansi-color-for-comint-mode-on)
   :config
   (with-eval-after-load 'org
-   (org-babel-do-load-languages 'org-babel-load-languages '((shell . t)))))
+   (org-babel-do-load-languages 'org-babel-load-languages
+                                (add-to-list 'org-babel-load-languages '(shell . t)))))
 
 (use-package eshell
   :ensure nil

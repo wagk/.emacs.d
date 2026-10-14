@@ -63,6 +63,7 @@
   (org-src-mode-map
    "C-c C-'" 'org-src-edit-exit)
   :custom
+  (org-confirm-babel-evaluate nil)
   (org-tags-column -120)
   (org-imenu-depth 4)
   (org-edit-src-content-indentation 0 "Don't indent code blocks")
@@ -88,11 +89,11 @@
    'split-window-below
    "I tend to have documentation/other things on adjacent windows")
   (org-src-fontify-natively t)
-  (org-default-notes-file "~/.todo")
+  (org-default-notes-file "~/.TODO")
   (org-M-RET-may-split-line nil)
   (org-return-follows-link t)
   ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@)" "|" "DONE(d!/@)" "SKIP(s@/@)")))
-  (org-todo-keywords '((sequence "TODO(t)" "WAIT(w)" "|" "DONE(d)" "SKIP(s)")))
+  ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w)" "|" "DONE(d)" "SKIP(s)")))
   (org-enforce-todo-checkbox-dependencies
    nil "Sometimes we are able to skip dependencies as things happen")
   (org-enforce-todo-dependencies
@@ -216,34 +217,6 @@
     (advice-add 'org-ctrl-c-ctrl-c :after
                 #'(lambda (&rest _)
                     (run-hook-with-args-until-success 'org-ctrl-c-ctrl-c-final-hook))))
-  ;; expanded `(evil-define-operator my-org-evil-fill ...)' — at compile time
-  ;; the macro is unavailable, so the byte-compiler emitted the form as a
-  ;; function call. That call evaluated `my-org-evil-fill' as a variable
-  ;; from within evil's own load (via the `with-eval-after-load' hook
-  ;; below), producing `(void-variable my-org-evil-fill)' and aborting
-  ;; evil's :config block — which then cascaded into every `:general'
-  ;; use-package keyword being unrecognized.
-  (defun my-org-evil-fill (beg end)
-    "Fill text."
-    (interactive (let ((range (evil-operator-range)))
-                   (list (car range) (cadr range))))
-    (save-excursion
-      (condition-case nil
-          (if (org-at-item-p)
-              (fill-paragraph nil t)
-            (fill-region beg end))
-        (error nil))))
-  (with-eval-after-load 'evil
-    (advice-add 'org-add-note :after #'evil-insert-state)
-    (evil-set-command-properties #'my-org-evil-fill
-                                 :move-point nil
-                                 :type 'line
-                                 :keep-visual t
-                                 :suppress-operator t)
-    (general-define-key
-     :states 'normal
-     :keymaps 'org-mode-map
-     "gw" 'my-org-evil-fill))
   (with-eval-after-load 'smartparens
     (defun my-dont-close-in-latex-fragment (_open action _context)
       (when (eq action 'insert)
@@ -317,111 +290,115 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 ;; to the SQLi buffer. File is dynamically bound, so no closures.
 (defvar-local --org-sql-pending nil)
 
-;; extend C-c C-c to evaluate sql expressions through sql's
-;; interactive buffer. Requires the buffer (and db process) to
-;; already exist.
-(with-eval-after-load 'org
- (with-eval-after-load 'sql
-   (defun --org-sql-pending-discard ()
-     (pcase-let ((`(,outbuf ,block . ,_) --org-sql-pending))
-       (set-marker block nil)
-       (kill-buffer outbuf))
-     (setq --org-sql-pending nil)
-     (remove-hook 'comint-redirect-hook #'--org-sql-redirect-done t))
+;; ;; extend C-c C-c to evaluate sql expressions through sql's
+;; ;; interactive buffer. Requires the buffer (and db process) to
+;; ;; already exist.
+;; (with-eval-after-load 'org
+;;  (with-eval-after-load 'sql
+;;    (defun --org-sql-pending-discard ()
+;;      (pcase-let ((`(,outbuf ,block . ,_) --org-sql-pending))
+;;        (set-marker block nil)
+;;        (kill-buffer outbuf))
+;;      (setq --org-sql-pending nil)
+;;      (remove-hook 'comint-redirect-hook #'--org-sql-redirect-done t))
 
-   ;; Runs in the SQLi buffer via `comint-redirect-hook'.
-   (defun --org-sql-redirect-done ()
-     (pcase-let ((`(,outbuf ,block ,command ,db ,start) --org-sql-pending))
-       (unwind-protect
-           ;; mismatch: our redirect was cancelled, this is someone else's
-           (when (and (eq comint-redirect-output-buffer outbuf)
-                      (marker-buffer block))
-             (let ((result
-                    (concat (--> (with-current-buffer outbuf (buffer-string))
-                                 (replace-regexp-in-string "\r+$" "" it)
-                                 (string-remove-prefix (concat command "\n") it)
-                                 (string-trim-right it))
-                            "\n"
-                            "\n-- " db
-                            "\n-- " (format-time-string "%F %T %z")
-                            ;; wall clock from send to prompt
-                            (format " (took %.3fs)"
-                                    (float-time (time-subtract nil start))))))
-               (with-current-buffer (marker-buffer block)
-                 (save-excursion
-                   (goto-char block)
-                   (org-babel-insert-result result '("replace"))))
-               (message "Query in %s done" (current-buffer))))
-         (--org-sql-pending-discard))))
+;;    ;; Runs in the SQLi buffer via `comint-redirect-hook'.
+;;    (defun --org-sql-redirect-done ()
+;;      (pcase-let ((`(,outbuf ,block ,command ,db ,start) --org-sql-pending))
+;;        (unwind-protect
+;;            ;; mismatch: our redirect was cancelled, this is someone else's
+;;            (when (and (eq comint-redirect-output-buffer outbuf)
+;;                       (marker-buffer block))
+;;              (let ((result
+;;                     (concat (--> (with-current-buffer outbuf (buffer-string))
+;;                                  (replace-regexp-in-string "\r+$" "" it)
+;;                                  (string-remove-prefix (concat command "\n") it)
+;;                                  (string-trim-right it))
+;;                             "\n"
+;;                             "\n-- " db
+;;                             "\n-- " (format-time-string "%F %T %z")
+;;                             ;; wall clock from send to prompt
+;;                             (format " (took %.3fs)"
+;;                                     (float-time (time-subtract nil start))))))
+;;                (with-current-buffer (marker-buffer block)
+;;                  (save-excursion
+;;                    (goto-char block)
+;;                    (org-babel-insert-result result '("replace"))))
+;;                (message "Query in %s done" (current-buffer))))
+;;          (--org-sql-pending-discard))))
 
-   (defun --org-sql-redirecting-p (proc)
-     (advice-function-member-p #'comint-redirect-filter (process-filter proc)))
+;;    (defun --org-sql-redirecting-p (proc)
+;;      (advice-function-member-p #'comint-redirect-filter (process-filter proc)))
 
-   ;; TODO (pangt): use async.el or whatever async mechanism babel exposes
-   (cl-defun --org-sql-send-src-block ()
-     (interactive)
-     (require 'sql)
-     (require 'dash)
-     (unless (sql-buffer-live-p sql-buffer)
-       (message "No SQLi process active")
-       (cl-return-from --org-sql-send-src-block))
-     (when (and (eq (car (org-element-at-point)) 'src-block)
-                (string= "sql" (org-element-property :language (org-element-at-point))))
-       (let* ((sqlbuf (get-buffer sql-buffer))
-              (proc (get-buffer-process sqlbuf)))
-         (when (--org-sql-redirecting-p proc)
-           (unless (y-or-n-p (format "Query running in %s; interrupt? " sqlbuf))
-             (user-error "Query already running in %s" sqlbuf))
-           ;; it may have finished while prompting; C-c at an idle prompt
-           ;; would print a prompt that ends our redirect early
-           (when (--org-sql-redirecting-p proc)
-             ;; C-c through the pty, as if typed. `interrupt-process' can
-             ;; kill psql under TRAMP, which also signals the local wrapper.
-             (process-send-string proc "\C-c")
-             ;; the cancelled redirect must end first, else ours would
-             ;; capture its error output
-             (with-timeout (5 (user-error "Query in %s did not stop" sqlbuf))
-               (while (and (process-live-p proc) (--org-sql-redirecting-p proc))
-                 (accept-process-output proc 0.1)))
-             (unless (process-live-p proc)
-               (user-error "SQLi process in %s died" sqlbuf))))
-         (let (;; join into a single string to prevent funny repl prompt printing
-               (command (--> (org-element-property :value (org-element-at-point))
-                             ;; sql /* block comments */, though this regex is broken
-                             ;; (replace-regexp-in-string "/\\*[[:s-char:][:non-s-char:]]*?\\*/" "" it)
-                             ;; regular sql comments, line and trailing
-                             (replace-regexp-in-string "--.*" "" it)
-                             (replace-regexp-in-string "[[:space:]]+" " " it)
-                             (string-trim-right it)
-                             (if (string-suffix-p ";" it) it (concat it ";"))))
-               (block (copy-marker (org-element-property :begin (org-element-at-point))))
-               (start (current-time)))
-           ;; progress indicator, replaced by the real result. Without
-           ;; "replace" `org-babel-insert-result' prepends instead.
-           (org-babel-insert-result
-            (format "querying %s... (started %s)"
-                    sqlbuf (format-time-string "%F %T %z" start))
-            '("replace"))
-           (with-current-buffer sqlbuf
-             ;; left over from a cancelled redirect
-             (when --org-sql-pending
-               (--org-sql-pending-discard))
-             (let ((outbuf (generate-new-buffer " *org-sql-redirect*")))
-               (setq --org-sql-pending
-                     (list outbuf block command
-                           (replace-regexp-in-string ;; strip password
-                            "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database)
-                           start))
-               (add-hook 'comint-redirect-hook #'--org-sql-redirect-done nil t)
-               (message "Querying %s with \"%s\"" sqlbuf command)
-               ;; `sql-redirect' blocks until done; the comint primitive
-               ;; doesn't. Exclude continuation prompts as `sql-redirect' does.
-               (let ((comint-prompt-regexp
-                      (sql-get-product-feature sql-product :prompt-regexp)))
-                 (comint-redirect-send-command-to-process command outbuf sqlbuf nil t))))))
-       t))
+;;    ;; TODO (pangt): use async.el or whatever async mechanism babel exposes
+;;    (cl-defun --org-sql-send-src-block ()
+;;      (interactive)
+;;      (require 'sql)
+;;      (require 'dash)
+;;      ;; blocks with :engine go through ob-sql (and ob-async) instead
+;;      (when (assq :engine (nth 2 (org-babel-get-src-block-info 'no-eval)))
+;;        (cl-return-from --org-sql-send-src-block))
+;;      (unless (sql-buffer-live-p sql-buffer)
+;;        (message "No SQLi process active")
+;;        (cl-return-from --org-sql-send-src-block))
+;;      (when (and (eq (car (org-element-at-point)) 'src-block)
+;;                 (string= "sql" (org-element-property :language (org-element-at-point))))
+;;        (let* ((sqlbuf (get-buffer sql-buffer))
+;;               (proc (get-buffer-process sqlbuf)))
+;;          (when (--org-sql-redirecting-p proc)
+;;            (unless (y-or-n-p (format "Query running in %s; interrupt? " sqlbuf))
+;;              (user-error "Query already running in %s" sqlbuf))
+;;            ;; it may have finished while prompting; C-c at an idle prompt
+;;            ;; would print a prompt that ends our redirect early
+;;            (when (--org-sql-redirecting-p proc)
+;;              ;; C-c through the pty, as if typed. `interrupt-process' can
+;;              ;; kill psql under TRAMP, which also signals the local wrapper.
+;;              (process-send-string proc "\C-c")
+;;              ;; the cancelled redirect must end first, else ours would
+;;              ;; capture its error output
+;;              (with-timeout (5 (user-error "Query in %s did not stop" sqlbuf))
+;;                (while (and (process-live-p proc) (--org-sql-redirecting-p proc))
+;;                  (accept-process-output proc 0.1)))
+;;              (unless (process-live-p proc)
+;;                (user-error "SQLi process in %s died" sqlbuf))))
+;;          (let (;; join into a single string to prevent funny repl prompt printing
+;;                (command (--> (org-element-property :value (org-element-at-point))
+;;                              ;; sql /* block comments */, though this regex is broken
+;;                              ;; (replace-regexp-in-string "/\\*[[:s-char:][:non-s-char:]]*?\\*/" "" it)
+;;                              ;; regular sql comments, line and trailing
+;;                              (replace-regexp-in-string "--.*" "" it)
+;;                              (replace-regexp-in-string "[[:space:]]+" " " it)
+;;                              (string-trim-right it)
+;;                              (if (string-suffix-p ";" it) it (concat it ";"))))
+;;                (block (copy-marker (org-element-property :begin (org-element-at-point))))
+;;                (start (current-time)))
+;;            ;; progress indicator, replaced by the real result. Without
+;;            ;; "replace" `org-babel-insert-result' prepends instead.
+;;            (org-babel-insert-result
+;;             (format "querying %s... (started %s)"
+;;                     sqlbuf (format-time-string "%F %T %z" start))
+;;             '("replace"))
+;;            (with-current-buffer sqlbuf
+;;              ;; left over from a cancelled redirect
+;;              (when --org-sql-pending
+;;                (--org-sql-pending-discard))
+;;              (let ((outbuf (generate-new-buffer " *org-sql-redirect*")))
+;;                (setq --org-sql-pending
+;;                      (list outbuf block command
+;;                            (replace-regexp-in-string ;; strip password
+;;                             "\\(://[^:]+\\):[^@]+\\(@\\)" "\\1@" sql-database)
+;;                            start))
+;;                (add-hook 'comint-redirect-hook #'--org-sql-redirect-done nil t)
+;;                (message "Querying %s with \"%s\"" sqlbuf command)
+;;                ;; `sql-redirect' blocks until done; the comint primitive
+;;                ;; doesn't. Exclude continuation prompts as `sql-redirect' does.
+;;                (let ((comint-prompt-regexp
+;;                       (sql-get-product-feature sql-product :prompt-regexp)))
+;;                  (comint-redirect-send-command-to-process command outbuf sqlbuf nil t))))))
+;;        t))
 
-   (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
+;;    (add-hook 'org-ctrl-c-ctrl-c-hook #'--org-sql-send-src-block)))
+
 (with-eval-after-load 'no-littering
   (with-eval-after-load 'org-persist
     (customize-set-value 'org-persist-directory
@@ -636,7 +613,74 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    [remap evil-quit] 'org-edit-src-abort))
 
 (use-package ob-async
-  :after org)
+  :after org
+  :config
+  ;; Hand sql blocks a tag equal to their #+RESULTS placeholder, so
+  ;; `--org-sql-cancel' can find the backend from the buffer alone.
+  (defun --ob-async-tag-sql (f orig-fun &optional arg info params)
+    (if (not (equal "sql" (car (or info (org-babel-get-src-block-info 'no-eval)))))
+        (funcall f orig-fun arg info params)
+      (let ((tag (ob-async--generate-uuid)))
+        (cl-letf (((symbol-function 'ob-async--generate-uuid) (lambda () tag)))
+          (funcall f orig-fun arg info (cons (cons :ob-async-tag tag) params))))))
+  (advice-add 'ob-async-org-babel-execute-src-block :around #'--ob-async-tag-sql)
+  ;; Runs in the child, whose error buffer nobody sees: make a failed
+  ;; sql block's stderr its result. Quoted so it survives print/read.
+  (add-hook 'ob-async-pre-execute-src-block-hook
+            '(lambda ()
+               (defvar --ob-async-error nil)
+               (advice-add 'org-babel-eval-error-notify :override
+                           (lambda (code stderr)
+                             ;; exit 0 with stderr is just psql NOTICEs
+                             (unless (eql code 0)
+                               (setq --ob-async-error
+                                     (format "exit %s\n%s" code stderr)))))
+               (advice-add 'org-babel-execute:sql :around
+                           (lambda (f body params)
+                             (let* ((tag (cdr (assq :ob-async-tag params)))
+                                    (result
+                                     (funcall
+                                      f
+                                      (if (and tag (member (cdr (assq :engine params))
+                                                           '("postgresql" "postgres")))
+                                          ;; QUIET hides the SET tag from the output
+                                          (format "\\set QUIET on\nset application_name = '%s';\n%s"
+                                                  tag body)
+                                        body)
+                                      params)))
+                               (or --ob-async-error result)))))))
+
+(use-package ob-sql
+  :ensure nil
+  :after org
+  :config
+  (org-babel-do-load-languages
+   'org-babel-load-languages
+   (add-to-list 'org-babel-load-languages '(sql . t)))
+
+  ;; Killing the ob-async child leaves the query running server-side,
+  ;; so cancel it through a second connection instead.
+  (defun --org-sql-cancel ()
+    "Cancel the running async postgresql query of the src block at point."
+    (interactive)
+    (let* ((info (org-babel-get-src-block-info))
+           (params (nth 2 info))
+           (dir (cdr (assq :dir params)))
+           (default-directory (if dir
+                                  (file-name-as-directory (expand-file-name dir))
+                                default-directory))
+           (tag (save-excursion
+                  (goto-char (or (org-babel-where-is-src-block-result nil info)
+                                 (user-error "No query running for this block")))
+                  (forward-line)
+                  (org-babel-read-result))))
+      (unless (and (stringp tag) (string-match-p "\\`[0-9a-f]\\{32\\}\\'" tag))
+        (user-error "No query running for this block"))
+      (message "Cancelled: %S"
+               (org-babel-execute:sql
+                (format "select pid, pg_cancel_backend(pid) from pg_stat_activity where application_name = '%s'"
+                        tag)
+                params)))))
 
 (use-package ob-http
   :after org
