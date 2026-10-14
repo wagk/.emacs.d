@@ -500,6 +500,9 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "g T" nil
    "g l" 'org-agenda-log-mode
    "g x" 'org-open-at-point-global
+   "g <TAB>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-goto))
+   "g <SPC>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-show))
+   "g <RET>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-switch-to))
    ;; Seems to be an unhandled case by evil-org
    "RET" 'org-agenda-switch-to
    [remap evil-write] 'org-save-all-org-buffers
