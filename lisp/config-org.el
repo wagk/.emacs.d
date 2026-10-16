@@ -497,8 +497,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (org-agenda-window-setup 'current-window)
   (org-agenda-skip-unavailable-files t)
   (org-agenda-time-leading-zero t)
-  (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s")
-                              (todo   . " %i %-12:c%l")
+  (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t% s%(--org-agenda-breadcrumbs-sans-datetree)")
+                              (todo   . " %i %-12:c%(--org-agenda-breadcrumbs-sans-datetree)")
                               (tags   . " %i %-12:c%l")
                               (search . " %i %-12:c")))
   ;; (org-agenda-prefix-format '((agenda . " %i %-12:c%?-12t%s %?b")
@@ -536,6 +536,24 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                     (apply (function ,function) args))))))
      (fset fns fn)
      fn))
+
+  ;; Matches the headings `org-datetree-find-create-entry' generates.
+  (defconst --org-datetree-heading-rx
+    (rx bos (= 4 digit)
+        (? (or (seq "-W" (= 2 digit))
+               (seq "-" (= 2 digit) (? "-" (= 2 digit)) " " (+ alpha))))
+        eos))
+
+  (defun --org-agenda-breadcrumbs-sans-datetree ()
+    "Like %b in `org-agenda-prefix-format', minus datetree ancestors."
+    ;; %(...) ignores the `?' and separator modifiers, so append our own.
+    (if-let* (((derived-mode-p 'org-mode))
+              (path (cl-remove-if (lambda (h) (string-match-p --org-datetree-heading-rx h))
+                                  (org-get-outline-path))))
+        (concat (org-format-outline-path path (1- (frame-width)) nil
+                                         org-agenda-breadcrumbs-separator)
+                org-agenda-breadcrumbs-separator)
+      ""))
   :config
   (customize-set-value 'org-agenda-start-day "-1d"
                        "For some reason this isn't being recognized
