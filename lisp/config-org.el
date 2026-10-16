@@ -544,13 +544,20 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                (seq "-" (= 2 digit) (? "-" (= 2 digit)) " " (+ alpha))))
         eos))
 
+  (defvar --org-agenda-breadcrumb-max-width 20
+    "Each breadcrumb longer than this gets truncated with an ellipsis.")
+
   (defun --org-agenda-breadcrumbs-sans-datetree ()
     "Like %b in `org-agenda-prefix-format', minus datetree ancestors."
     ;; %(...) ignores the `?' and separator modifiers, so append our own.
     (if-let* (((derived-mode-p 'org-mode))
-              (path (cl-remove-if (lambda (h) (string-match-p --org-datetree-heading-rx h))
-                                  (org-get-outline-path))))
-        (concat (org-format-outline-path path (1- (frame-width)) nil
+              (truncate-string-ellipsis "...")
+              (path (mapcar (lambda (h)
+                              (truncate-string-to-width
+                               h --org-agenda-breadcrumb-max-width nil nil t))
+                            (cl-remove-if (lambda (h) (string-match-p --org-datetree-heading-rx h))
+                                          (org-get-outline-path)))))
+        (concat (org-format-outline-path path most-positive-fixnum nil
                                          org-agenda-breadcrumbs-separator)
                 org-agenda-breadcrumbs-separator)
       ""))
