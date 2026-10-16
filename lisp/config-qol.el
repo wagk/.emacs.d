@@ -824,6 +824,7 @@
   (hyperbole-mode))
 
 (use-package hywiki
+  :disabled t
   :after hyperbole
   :ensure nil
   :config
