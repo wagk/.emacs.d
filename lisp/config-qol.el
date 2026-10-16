@@ -123,11 +123,31 @@
     (unless (file-remote-p default-directory)
       (dired-filter-mode)))
   :custom
-  (dired-subtree-use-backgrounds nil)
+  (dired-subtree-use-backgrounds t)
+  (dired-subtree-line-prefix "    ")
   :general
   (dired-mode-map
    :states 'normal
-    "<TAB>" #'dired-subtree-toggle))
+    "<TAB>" #'dired-subtree-toggle)
+  :custom-face
+  (dired-subtree-depth-1-face
+   ((default . (:foreground unspecified
+                :inherit sol-superlight-background))))
+  (dired-subtree-depth-2-face
+   ((default . (:foreground unspecified
+                :inherit sol-background))))
+  (dired-subtree-depth-3-face
+   ((default . (:foreground unspecified
+                :inherit sol-superlight-background))))
+  (dired-subtree-depth-4-face
+   ((default . (:foreground unspecified
+                :inherit sol-background))))
+  (dired-subtree-depth-5-face
+   ((default . (:foreground unspecified
+                :inherit sol-superlight-background))))
+  (dired-subtree-depth-6-face
+   ((default . (:foreground unspecified
+                :inherit sol-background)))))
 
 (use-package trashed
   :commands (trashed)
