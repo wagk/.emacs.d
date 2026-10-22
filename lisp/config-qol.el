@@ -830,4 +830,9 @@
   :config
   (hywiki-mode))
 
+(use-package apheleia
+  :ensure (:host github :repo "radian-software/apheleia" :branch "main")
+  :config
+  (apheleia-global-mode))
+
 (provide 'config-qol)
