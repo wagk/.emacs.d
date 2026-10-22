@@ -51,7 +51,7 @@
   :custom
   (multiple-terminals-merge-keyboards t)
   (process-connection-type (if (eq system-type 'darwin)
-                             nil t))
+                               nil t))
   ;; (read-process-output-max (* 4 1024 1024)) ;; silently fails if above pipe-max-size
   ;; Larger than pipe-max-size makes F_SETPIPE_SZ fail, leaving 64 KB pipes.
   (read-process-output-max
@@ -178,8 +178,8 @@ The DWIM behaviour of this command is as follows:
           `(("." .  ,(expand-file-name
                       (file-name-concat user-emacs-directory "backups")))))))
 
-  ;; (when (< emacs-major-version 27)
-  ;;   (setq w32-pipe-read-delay 0)))
+;; (when (< emacs-major-version 27)
+;;   (setq w32-pipe-read-delay 0)))
 
 ;; Note that while the buffer will look rot13 encrypted, the final saved) file
 ;; will not itself be encrypted.)
@@ -429,7 +429,7 @@ selections, so nothing gets stripped."
   :config
   ;; remove the `load' entry, which displays system load.
   (setq display-time-string-forms (delq 'load display-time-string-forms)))
-  ;; (display-time-mode))
+;; (display-time-mode))
 
 (use-package peg
   :ensure (:host github :repo "emacs-straight/peg" :branch "master"))
@@ -501,7 +501,7 @@ selections, so nothing gets stripped."
   :hook (elpaca-after-init-hook . savehist-mode)
   :config
   (dolist (v '(kill-ring search-ring regexp-search-ring
-               compile-history compile-command))
+                         compile-history compile-command))
     (add-to-list 'savehist-additional-variables v)))
 
 (use-package hideshow
@@ -521,8 +521,8 @@ selections, so nothing gets stripped."
   (display-fill-column-indicator-character nil)
   :config
   (global-display-fill-column-indicator-mode))
-  ;; (when (display-graphic-p)
-  ;;   (global-display-fill-column-indicator-mode)))
+;; (when (display-graphic-p)
+;;   (global-display-fill-column-indicator-mode)))
 
 (cl-defun --kill-buffer-path (&optional rel)
   (interactive (list evil-ex-bang))
@@ -756,8 +756,8 @@ Returns a string, or nil if there is no path associated with the buffer."
     (general-define-key
      :keymaps 'dired-mode-map
      :states 'normal
-      "<SPC>" nil ;; was shadowing leader key bindings
-      "SPC" nil)) ;; was shadowing leader key bindings
+     "<SPC>" nil ;; was shadowing leader key bindings
+     "SPC" nil)) ;; was shadowing leader key bindings
   ;; run this after evil-collections
   (add-hook 'elpaca-after-init-hook #'--dired-disable-space)
   (with-eval-after-load 'blackout
@@ -924,14 +924,14 @@ Returns a string, or nil if there is no path associated with the buffer."
                               :box nil
                               :italic t
                               :underline t))))
-                              ;; :inherit sol-superlight-background))
+  ;; :inherit sol-superlight-background))
   (flymake-error-echo ((default . (:inherit flymake-error))))
   (flymake-error-echo-at-eol ((default . (:height 0.8
                                           :italic t
                                           :underline t
                                           :inverse-video nil
                                           :inherit (sol-foreground)))))
-                                                    ;;sol-superlight-background)))))
+  ;;sol-superlight-background)))))
   (flymake-note ((default . (:underline t
                              :italic t
                              :inherit sol-light-foreground))))
@@ -942,7 +942,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                                          :inherit flymake-note))))
   (flymake-warning ((default . (:underline t
                                 :bold nil))))
-                                ;; :inherit sol-superlight-background))))
+  ;; :inherit sol-superlight-background))))
   (flymake-warning-echo ((t . (:inherit flymake-warning))))
   (flymake-warning-echo-at-eol ((t . (:height 0.8
                                       :italic t
@@ -1073,10 +1073,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   :general
   (eglot-mode-map
    :states 'normal
-    "K" #'evil-lookup ;; unbind `eldoc-doc-buffer'
-    "g r" nil  ;; unbind `xref-find-references'
-    "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
-    "g D" nil) ;; unbind `xref-find-definitions-other-window'
+   "K" #'evil-lookup ;; unbind `eldoc-doc-buffer'
+   "g r" nil  ;; unbind `xref-find-references'
+   "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
+   "g D" nil) ;; unbind `xref-find-definitions-other-window'
   (eglot-mode-map
    :states 'normal
    :prefix my-default-evil-leader-key
@@ -1111,7 +1111,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (defun --eglot-toggle-autoformat-for-buffer ()
     (interactive)
     (if (not (eglot-managed-p))
-      (message "Buffer not managed by eglot")
+        (message "Buffer not managed by eglot")
       (if (cl-find #'eglot-format-buffer
                    (buffer-local-value 'before-save-hook (current-buffer)))
           (progn
@@ -1230,32 +1230,32 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (bookmark-face
    ((default . (:inherit sol-subtle)))))
-  ;; :config
-  ;; (cl-defun config-define-bookmark (name path &optional overwrite annotation)
-  ;;   "Programmatically creates and stores bookmarks into the bookmark file. We do
-  ;;  this here because as of 2019-04-01T16:13:14+0800 we have no idea if there is an
-  ;;  existing interface to do this. If one is found this will be marked obsolete and
-  ;;  we'll move to that instead.
+;; :config
+;; (cl-defun config-define-bookmark (name path &optional overwrite annotation)
+;;   "Programmatically creates and stores bookmarks into the bookmark file. We do
+;;  this here because as of 2019-04-01T16:13:14+0800 we have no idea if there is an
+;;  existing interface to do this. If one is found this will be marked obsolete and
+;;  we'll move to that instead.
 
-  ;;  The bookmark list format is found at `bookmark-alist'.
+;;  The bookmark list format is found at `bookmark-alist'.
 
-  ;;  NAME - Name of the bookmark. PATH - filepath of the bookmark. OVERWRITE - if
-  ;;  true, overwrite an existing bookmark of the same name if one currently exists.
-  ;;  ANNOTATION - Optional annotation of the bookmark.
+;;  NAME - Name of the bookmark. PATH - filepath of the bookmark. OVERWRITE - if
+;;  true, overwrite an existing bookmark of the same name if one currently exists.
+;;  ANNOTATION - Optional annotation of the bookmark.
 
-  ;;  If PATH does not point to anywhere valid, this function is a no-op and no
-  ;;  bookmark will be created."
-  ;;   (require 'bookmark)
-  ;;   (when (file-exists-p path)
-  ;;     (let* ((annot (if annotation annotation ""))
-  ;;            (alist `((filename . ,path)
-  ;;                     (front-context-string . "")
-  ;;                     (rear-context-string . "")
-  ;;                     (position . 0)
-  ;;                     (annotation . ,annot))))
-  ;;       (bookmark-store name alist overwrite))))
-  ;; (config-define-bookmark "init" user-init-file)
-  ;; (config-define-bookmark "local" user-local-file))
+;;  If PATH does not point to anywhere valid, this function is a no-op and no
+;;  bookmark will be created."
+;;   (require 'bookmark)
+;;   (when (file-exists-p path)
+;;     (let* ((annot (if annotation annotation ""))
+;;            (alist `((filename . ,path)
+;;                     (front-context-string . "")
+;;                     (rear-context-string . "")
+;;                     (position . 0)
+;;                     (annotation . ,annot))))
+;;       (bookmark-store name alist overwrite))))
+;; (config-define-bookmark "init" user-init-file)
+;; (config-define-bookmark "local" user-local-file))
 
 (use-package remember
   :ensure nil
@@ -1274,8 +1274,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   :init
   (evil-ex-define-cmd "rem" #'remember)
   (--evil-define-splits "reb" #'remember-notes))
-  ;; (evil-ex-define-cmd "cc" #'remember)
-  ;; (--evil-define-splits "cf" #'remember-notes))
+;; (evil-ex-define-cmd "cc" #'remember)
+;; (--evil-define-splits "cf" #'remember-notes))
 
 (use-package diff
   :ensure nil
@@ -1392,7 +1392,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (ediff-fine-diff-B
    ((default . (:background unspecified
                 :inherit ediff-current-diff-B
-                 :bold t))))
+                :bold t))))
   (ediff-even-diff-B
    ((default . (:background unspecified
                 :foreground ,sol-green))))
@@ -1400,7 +1400,7 @@ Returns a string, or nil if there is no path associated with the buffer."
    ((default . (:background unspecified
                 :foreground ,sol-green))))
 
-   ;; C
+  ;; C
   (ediff-current-diff-C
    ((default . (:background unspecified
                 :foreground ,sol-yellow
@@ -1526,27 +1526,27 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;; (customize-set-value 'tab-bar-tab-name-function #'--tab-bar-tab-name-fn)
 
   (define-advice delete-frame (:around (oldfun &rest _old_args)
-                                       --tab-bar-delete-tab-or-emacs)
+                               --tab-bar-delete-tab-or-emacs)
     (interactive)
     (let* ((tabs (cl-find-if (lambda (elem) (eq 'tabs (car elem)))
-                          (frame-parameters)))
+                             (frame-parameters)))
            (num-tabs (length (cdr tabs))))
       (if (eq num-tabs 1)
           (call-interactively oldfun)
         (tab-bar-close-tab)))))
 
-  ;; (with-eval-after-load 'transient
-  ;;   (transient-define-prefix --tab-bar ()
-  ;;     [["Search"
-  ;;       ("t" "Select tab by name" tab-bar-select-tab-by-name)]
-  ;;      ["Move"
-  ;;       (">>" "Move right" tab-bar-move-tab :transient t)
-  ;;       ("<<" "Move left" tab-bar-move-tab-backward :transient t)]
-  ;;      ["Manipulate"
-  ;;       ("r" "Rename" tab-bar-rename-tab)
-  ;;       ("c" "Close" tab-bar-close-tab)
-  ;;       ("g" "Group" tab-bar-change-tab-group)]])
-  ;;   (evil-ex-define-cmd "tt" '--tab-bar)))
+;; (with-eval-after-load 'transient
+;;   (transient-define-prefix --tab-bar ()
+;;     [["Search"
+;;       ("t" "Select tab by name" tab-bar-select-tab-by-name)]
+;;      ["Move"
+;;       (">>" "Move right" tab-bar-move-tab :transient t)
+;;       ("<<" "Move left" tab-bar-move-tab-backward :transient t)]
+;;      ["Manipulate"
+;;       ("r" "Rename" tab-bar-rename-tab)
+;;       ("c" "Close" tab-bar-close-tab)
+;;       ("g" "Group" tab-bar-change-tab-group)]])
+;;   (evil-ex-define-cmd "tt" '--tab-bar)))
 
 (use-package grep
   :ensure nil
@@ -1676,50 +1676,50 @@ Returns a string, or nil if there is no path associated with the buffer."
   (setq-default abbrev-mode t)
   (customize-set-variable 'abbrev-file-name (locate-user-emacs-file "abbrevs.el"))
   (with-eval-after-load 'evil
-   ;; expanded `(interactive "<v>")' — no extra :ex-arg property needed.
-   (defun my-inverse-add-global-abbrev (beg end _type)
-     "Generates an abbrev for the given visual selection."
-     (interactive
-      (if (evil-visual-state-p)
-          (let ((range (evil-visual-range)))
-            (list (car range) (cadr range) (evil-type range)))
-        (list nil nil nil)))
-     (require 'abbrev)
-     ;; nil if there is no visual region; the number of words in the
-     ;; region otherwise
-     ;; (add-global-abbrev
-     ;;  (if (and beg end)
-     ;;      (-> (buffer-substring-no-properties beg end)
-     ;;          (split-string)
-     ;;          (length))
-     ;;    1))))
-     ;; (evil-define-command ex-abbreviation (arg)
-     ;;   "Attempts to replicate the :abbreviate function in vim.
-     ;; :ab - Shows you the abbreviation tables
-     ;; :ab A B [C D E] - Expands \"A\" to \"B C D E\". At least 2 arguments
-     ;; must be given, otherwise it's a no-op."
-     ;;   (interactive "<a>")
-     ;;   ;; TODO: figure out what happens if we want the expansion to have
-     ;;   ;; variable space length. We currently don't care, because odds are
-     ;;   ;; we want our expansion to look like good english anyway.
-     ;;   (if (not arg)
-     ;;       (edit-abbrevs)
-     ;;     (let* ((arguments (split-string arg))
-     ;;            (size (safe-length arguments)))
-     ;;       (cond
-     ;;        ((= size 1) nil) ;; no op, as far as I can tell
-     ;;        (t (let ((expansion (mapconcat 'identity (cdr arguments) " ")))
-     ;;             (define-global-abbrev (car arguments) expansion)))))))
-     ;; (evil-ex-define-cmd "ab[breviate]" 'ex-abbreviation))
-     ;; (if (and beg end)
-     ;;     (let ((current-prefix-arg 0))
-     ;;       (call-interactively 'add-global-abbrev))
-     ;;   (call-interactively 'inverse-add-global-abbrev))
-     (let* ((name (if (region-active-p)
-                      (buffer-substring-no-properties beg end)
-                    (thing-at-point 'word)))
-            (exp (read-string (format "abbrev for \"%s\": " name))))
-       (define-abbrev global-abbrev-table (downcase name) exp)))))
+    ;; expanded `(interactive "<v>")' — no extra :ex-arg property needed.
+    (defun my-inverse-add-global-abbrev (beg end _type)
+      "Generates an abbrev for the given visual selection."
+      (interactive
+       (if (evil-visual-state-p)
+           (let ((range (evil-visual-range)))
+             (list (car range) (cadr range) (evil-type range)))
+         (list nil nil nil)))
+      (require 'abbrev)
+      ;; nil if there is no visual region; the number of words in the
+      ;; region otherwise
+      ;; (add-global-abbrev
+      ;;  (if (and beg end)
+      ;;      (-> (buffer-substring-no-properties beg end)
+      ;;          (split-string)
+      ;;          (length))
+      ;;    1))))
+      ;; (evil-define-command ex-abbreviation (arg)
+      ;;   "Attempts to replicate the :abbreviate function in vim.
+      ;; :ab - Shows you the abbreviation tables
+      ;; :ab A B [C D E] - Expands \"A\" to \"B C D E\". At least 2 arguments
+      ;; must be given, otherwise it's a no-op."
+      ;;   (interactive "<a>")
+      ;;   ;; TODO: figure out what happens if we want the expansion to have
+      ;;   ;; variable space length. We currently don't care, because odds are
+      ;;   ;; we want our expansion to look like good english anyway.
+      ;;   (if (not arg)
+      ;;       (edit-abbrevs)
+      ;;     (let* ((arguments (split-string arg))
+      ;;            (size (safe-length arguments)))
+      ;;       (cond
+      ;;        ((= size 1) nil) ;; no op, as far as I can tell
+      ;;        (t (let ((expansion (mapconcat 'identity (cdr arguments) " ")))
+      ;;             (define-global-abbrev (car arguments) expansion)))))))
+      ;; (evil-ex-define-cmd "ab[breviate]" 'ex-abbreviation))
+      ;; (if (and beg end)
+      ;;     (let ((current-prefix-arg 0))
+      ;;       (call-interactively 'add-global-abbrev))
+      ;;   (call-interactively 'inverse-add-global-abbrev))
+      (let* ((name (if (region-active-p)
+                       (buffer-substring-no-properties beg end)
+                     (thing-at-point 'word)))
+             (exp (read-string (format "abbrev for \"%s\": " name))))
+        (define-abbrev global-abbrev-table (downcase name) exp)))))
 
 (use-package comint
   :ensure nil
@@ -1744,7 +1744,7 @@ Returns a string, or nil if there is no path associated with the buffer."
     (general-define-key
      :keymaps 'shell-command-mode-map
      :states 'normal
-      "q" #'kill-current-buffer)
+     "q" #'kill-current-buffer)
     (add-to-list 'evil-normal-state-modes 'shell-command-mode))
   :init
   (defun my-buffer-specific-shell ()
@@ -1759,8 +1759,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (shell-mode-hook . ansi-color-for-comint-mode-on)
   :config
   (with-eval-after-load 'org
-   (org-babel-do-load-languages 'org-babel-load-languages
-                                (add-to-list 'org-babel-load-languages '(shell . t)))))
+    (org-babel-do-load-languages 'org-babel-load-languages
+                                 (add-to-list 'org-babel-load-languages '(shell . t)))))
 
 (use-package eshell
   :ensure nil
@@ -1849,24 +1849,24 @@ Returns a string, or nil if there is no path associated with the buffer."
   (evil-ex-define-cmd "gud" "gdb")
   :config
   (transient-define-prefix --gdb ()
-   ["`gdb-mi' command dispatcher.\n"
-    ["Debugger"
-     ("RET" "Start debugging" --invoke-gdb)
-     ("g r" "Refresh" gud-refresh)]
+    ["`gdb-mi' command dispatcher.\n"
+     ["Debugger"
+      ("RET" "Start debugging" --invoke-gdb)
+      ("g r" "Refresh" gud-refresh)]
 
-    ["Point-based commands"
-     ("b" "Set breakpoint" gud-break)
-     ("t" "Set temporary breakpoint" gud-tbreak)
-     ("d" "Remove breakpoint" gud-remove)
-     ("p" "Evaluate expression" gud-remove)
-     ("u" "Execute to this line" gud-until)]
+     ["Point-based commands"
+      ("b" "Set breakpoint" gud-break)
+      ("t" "Set temporary breakpoint" gud-tbreak)
+      ("d" "Remove breakpoint" gud-remove)
+      ("p" "Evaluate expression" gud-remove)
+      ("u" "Execute to this line" gud-until)]
 
-    ["Repl manipulation"
-     ("f u" "Up frame" gud-up :transient t)
-     ("f d" "Down frame" gud-down :transient t)
-     ("n" "Step skipping functions" gud-next :transient t)
-     ("s" "Step" gud-step :transient t)
-     ("c" "Continue" gud-cont)]])
+     ["Repl manipulation"
+      ("f u" "Up frame" gud-up :transient t)
+      ("f d" "Down frame" gud-down :transient t)
+      ("n" "Step skipping functions" gud-next :transient t)
+      ("s" "Step" gud-step :transient t)
+      ("c" "Continue" gud-cont)]])
 
   (cl-defun --gdb-point-to-linespec ()
     "Generate a linespec compatible with gdb's `break' <FILENAME>:<LINE>"
@@ -1952,9 +1952,9 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   (evil-ex-define-cmd "smerge" #'--smerge)
   :hook
   (after-save-hook . smerge-auto-leave))
-  ;; (smerge-mode-hook . (lambda ()
-  ;;                       (when (and (not smerge-mode) smerge-auto-leave)
-  ;;                         (message "Auto-leaving smerge-mode")))))
+;; (smerge-mode-hook . (lambda ()
+;;                       (when (and (not smerge-mode) smerge-auto-leave)
+;;                         (message "Auto-leaving smerge-mode")))))
 
 (use-package rst
   :ensure nil
@@ -2231,7 +2231,7 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
          (base64-encode-string it t)
          (concat "\e]52;c;" it "\a")
          (send-string-to-terminal it))))
- 
+
 (defun --osc52-copy-last-kill ()
   "Copy last killed text via OSC52."
   (when kill-ring (--copy-to-osc52 (car kill-ring))))

@@ -128,7 +128,7 @@
   :general
   (dired-mode-map
    :states 'normal
-    "<TAB>" #'dired-subtree-toggle)
+   "<TAB>" #'dired-subtree-toggle)
   :custom-face
   (dired-subtree-depth-1-face
    ((default . (:foreground unspecified
@@ -189,15 +189,15 @@
    :states 'normal
    "f" 'link-hint-open-link
    "y f" 'link-hint-copy-link))
-  ;; (helpful-mode-map
-  ;;  :states 'normal
-  ;;  "f" 'ace-link-help
-  ;;  "F" 'ace-link-help))
+;; (helpful-mode-map
+;;  :states 'normal
+;;  "f" 'ace-link-help
+;;  "F" 'ace-link-help))
 
 (use-package elisp-demos
   :after (helpful)
   :ensure (:host github :repo "xuchunyang/elisp-demos"
-             :files (:defaults "elisp-demos.org"))
+           :files (:defaults "elisp-demos.org"))
   :config
   (with-eval-after-load 'helpful
     (advice-add 'helpful-update :after #'elisp-demos-advice-helpful-update))
@@ -343,15 +343,15 @@
   :config
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
-      :doc "Scratch buffer operations."
-      :buffer "*scratch*"
-      :menu
-      ["Persistent Scratch"
-       [("w" "Write" persistent-scratch-save)
-        ("e" "Read" persistent-scratch-restore)
-        ("n" "New buffer" persistent-scratch-new-backup)]
-       [("f w" "Write to file" persistent-scratch-save-to-file)
-        ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
+                              :doc "Scratch buffer operations."
+                              :buffer "*scratch*"
+                              :menu
+                              ["Persistent Scratch"
+                               [("w" "Write" persistent-scratch-save)
+                                ("e" "Read" persistent-scratch-restore)
+                                ("n" "New buffer" persistent-scratch-new-backup)]
+                               [("f w" "Write to file" persistent-scratch-save-to-file)
+                                ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
 
 (use-package link-hint
   :after (avy evil)
@@ -371,8 +371,8 @@
     (evil-ex-define-cmd "fy"  'link-hint-copy-link))
   :general
   (:states 'normal
-    "g x" #'link-hint-open-link-at-point
-    "g X" #'link-hint-copy-link-at-point)
+   "g x" #'link-hint-open-link-at-point
+   "g X" #'link-hint-copy-link-at-point)
   (:keymaps 'help-mode-map
    :states '(motion normal)
    "f" 'link-hint-open-link
@@ -604,12 +604,12 @@
   (setq chatgpt-shell-welcome-function
         #'(lambda (config)
             "Adapted from `shell-maker-welcome-function'"
-           (format
-            "Welcome to %s shell\n\n  Type %s and press %s for details.\n\n"
-            (propertize (shell-maker-config-name config)
-                        'font-lock-face 'font-lock-comment-face)
-            (propertize "help" 'font-lock-face 'italic)
-            (shell-maker--propertize-key-binding "-shell-submit" config))))
+            (format
+             "Welcome to %s shell\n\n  Type %s and press %s for details.\n\n"
+             (propertize (shell-maker-config-name config)
+                         'font-lock-face 'font-lock-comment-face)
+             (propertize "help" 'font-lock-face 'italic)
+             (shell-maker--propertize-key-binding "-shell-submit" config))))
   :init
   (evil-define-command --evil-gpt-cmd (prompt)
     (interactive "<a>")
@@ -681,14 +681,14 @@
         (delete-window)
       (pop-to-buffer
        (or (let ((root (when-let* ((proj (project-current)))
-                        (project-root proj))))
-              (cl-find-if
-               (lambda (b) (and (string-search "\*eat" (buffer-name b))
-                                (with-current-buffer b
-                                  (and (derived-mode-p 'eat-mode)
-                                       (or (null root)
-                                           (string-prefix-p root default-directory))))))
-               (buffer-list)))
+                         (project-root proj))))
+             (cl-find-if
+              (lambda (b) (and (string-search "\*eat" (buffer-name b))
+                               (with-current-buffer b
+                                 (and (derived-mode-p 'eat-mode)
+                                      (or (null root)
+                                          (string-prefix-p root default-directory))))))
+              (buffer-list)))
            (save-window-excursion
              (if (project-current) (eat-project) (eat))
              (current-buffer))))
@@ -702,14 +702,14 @@
                                     (if (project-current)
                                         (eat-project t)
                                       (eat nil t)))))
-  ;; (--evil-define-splits "ps" "term")
-  ;; (--evil-define-splits "ss" "term"))
-  ;; (--evil-define-splits "bacon"
-  ;;                       #'(lambda () (interactive)
-  ;;                           (when-let* ((project (project-current))
-  ;;                                       (eat-buffer-name (format "*bacon<%s>*"
-  ;;                                                                (project-root project))))
-  ;;                             (eat "bacon")))))
+;; (--evil-define-splits "ps" "term")
+;; (--evil-define-splits "ss" "term"))
+;; (--evil-define-splits "bacon"
+;;                       #'(lambda () (interactive)
+;;                           (when-let* ((project (project-current))
+;;                                       (eat-buffer-name (format "*bacon<%s>*"
+;;                                                                (project-root project))))
+;;                             (eat "bacon")))))
 
 (use-package kubernetes
   :disabled t ;; seems like it got hacked; wait for it to fix itself
@@ -767,16 +767,16 @@
                 :inherit sol-light-foreground))))
   :init
   (evil-ex-define-cmd "bbox" #'buffer-box))
-  ;; :hook
-  ;; (eat-mode-hook . buffer-box-on)
-  ;; (helpful-mode-hook . buffer-box-on)
-  ;; (dired-mode-hook . buffer-box-on))
-  ;; (vterm-mode-hook . buffer-box-on)
-  ;; ;; (compilation-mode-hook . buffer-box-on)
-  ;; (sql-interactive-mode-hook . buffer-box-on)
-  ;; (gptel-mode-hook . buffer-box-on))
-  ;; ;; (with-editor-mode-hook . buffer-box-on))
-  ;; ;; (comint-mode-hook . buffer-box-on))
+;; :hook
+;; (eat-mode-hook . buffer-box-on)
+;; (helpful-mode-hook . buffer-box-on)
+;; (dired-mode-hook . buffer-box-on))
+;; (vterm-mode-hook . buffer-box-on)
+;; ;; (compilation-mode-hook . buffer-box-on)
+;; (sql-interactive-mode-hook . buffer-box-on)
+;; (gptel-mode-hook . buffer-box-on))
+;; ;; (with-editor-mode-hook . buffer-box-on))
+;; ;; (comint-mode-hook . buffer-box-on))
 
 (use-package idle-highlight-mode
   :ensure t
@@ -791,21 +791,21 @@
   :general
   (refine-mode-map
    :states 'normal
-    "q" #'(lambda () (interactive) (kill-current-buffer))
-    "g r" #'refine-update
+   "q" #'(lambda () (interactive) (kill-current-buffer))
+   "g r" #'refine-update
 
-    "e" #'refine-edit
-    "RET" #'refine-edit
+   "e" #'refine-edit
+   "RET" #'refine-edit
 
-    "d d" #'refine-delete
+   "d d" #'refine-delete
 
-    "a" #'refine-insert-after
-    "i" #'refine-insert
+   "a" #'refine-insert-after
+   "i" #'refine-insert
 
-    "j" #'refine-next
-    "k" #'refine-previous
-    "M-j" #'refine-next
-    "M-k" #'refine-previous))
+   "j" #'refine-next
+   "k" #'refine-previous
+   "M-j" #'refine-next
+   "M-k" #'refine-previous))
 
 (use-package buffer-terminator
   :ensure (:host github :repo "jamescherti/buffer-terminator.el" :branch "main")
