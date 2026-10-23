@@ -104,7 +104,7 @@
   (org-hide-emphasis-markers t "Try org-appear")
   (org-tags-sort-function 'string-collate-lessp)
   (org-log-done 'time)
-  (org-log-into-drawer nil)
+  (org-log-into-drawer t)
   (org-log-note-clock-out
    ;; t
    nil "I don't think I clock out at good times usually")
@@ -206,9 +206,9 @@
      "\236" 'org-insert-todo-heading-respect-content))
   :config
   (defun my-org-convert-list-to-checkbox ()
-      (when (and (org-at-item-p)
-                (not (org-at-item-checkbox-p)))
-        (org-toggle-checkbox '(4)))
+    (when (and (org-at-item-p)
+               (not (org-at-item-checkbox-p)))
+      (org-toggle-checkbox '(4)))
     ;; NOTE: for some reason, this hook is not being run
     (add-hook 'org-ctrl-c-ctrl-c-final-hook
               'my-org-convert-list-to-checkbox)
@@ -281,10 +281,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 
   (with-eval-after-load 'general
     (general-define-key
-      :keymaps 'org-mode-map
-      :states '(normal)
-      :prefix my-default-evil-leader-key
-      "o p" 'my-org-paste-clipboard-screenshot)))
+     :keymaps 'org-mode-map
+     :states '(normal)
+     :prefix my-default-evil-leader-key
+     "o p" 'my-org-paste-clipboard-screenshot)))
 
 ;; (OUTBUF BLOCK-MARKER COMMAND DB START) of the in-flight query, local
 ;; to the SQLi buffer. File is dynamically bound, so no closures.
@@ -421,22 +421,22 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (fset 'evil-redirect-digit-argument 'ignore)
   :custom
   (evil-org-retain-visual-state-on-shift
-    t "Let us chain < and > calls")
+   t "Let us chain < and > calls")
   (evil-org-use-additional-insert
-    t "Add things like M-j to insert")
+   t "Add things like M-j to insert")
   (evil-org-special-o/O
-    '(table-row) "Do not let o/O affect list items, throws me off")
+   '(table-row) "Do not let o/O affect list items, throws me off")
   (org-special-ctrl-a/e
-    t "Pretend leading stars on headlines don't exist when using A/I")
+   t "Pretend leading stars on headlines don't exist when using A/I")
   :general
   (evil-org-mode-map
-    :states 'normal
-    "g f" 'evil-org-open-links)
+   :states 'normal
+   "g f" 'evil-org-open-links)
   :config
   (when (boundp 'evil-digit-bound-motions)
     (add-to-list 'evil-digit-bound-motions 'evil-org-beginning-of-line))
   (evil-define-key 'motion 'evil-org-mode
-      (kbd "0") 'evil-org-beginning-of-line)
+    (kbd "0") 'evil-org-beginning-of-line)
   (evil-org-set-key-theme '(textobjects
                             ;; insert ;; replaces c-t and c-d
                             navigation
@@ -526,16 +526,16 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
     "Like `run-with-idle-timer', but always runs in the `current-buffer'.
    Cancels itself, if this buffer was killed.
    Stolen from https://emacs.stackexchange.com/a/13275"
-   (let* (;; Chicken and egg problem.
-          (fns (make-symbol "local-idle-timer"))
-          (timer (apply 'run-with-idle-timer secs repeat fns args))
-          (fn `(lambda (&rest args)
-                 (if (not (buffer-live-p ,(current-buffer)))
-                     (cancel-timer ,timer)
-                   (with-current-buffer ,(current-buffer)
-                    (apply (function ,function) args))))))
-     (fset fns fn)
-     fn))
+    (let* (;; Chicken and egg problem.
+           (fns (make-symbol "local-idle-timer"))
+           (timer (apply 'run-with-idle-timer secs repeat fns args))
+           (fn `(lambda (&rest args)
+                  (if (not (buffer-live-p ,(current-buffer)))
+                      (cancel-timer ,timer)
+                    (with-current-buffer ,(current-buffer)
+                      (apply (function ,function) args))))))
+      (fset fns fn)
+      fn))
 
   ;; Matches the headings `org-datetree-find-create-entry' generates.
   (defconst --org-datetree-heading-rx
@@ -792,7 +792,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :general
   (org-mode-map
    :states 'normal
-    "C-c C-r" verb-command-map)
+   "C-c C-r" verb-command-map)
   :commands (verb-mode))
 
 (provide 'config-org)
