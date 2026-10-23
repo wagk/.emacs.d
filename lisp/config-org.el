@@ -92,7 +92,7 @@
   (org-default-notes-file "~/.TODO")
   (org-M-RET-may-split-line nil)
   (org-return-follows-link t)
-  ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w@)" "|" "DONE(d!/@)" "SKIP(s@/@)")))
+  (org-todo-keywords '((sequence "TODO(t)" "OPEN(o)" "WAIT(w@)" "|" "DONE(d!/@)" "DONT(n@)" "DROP(p@)")))
   ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w)" "|" "DONE(d)" "SKIP(s)")))
   (org-enforce-todo-checkbox-dependencies
    nil "Sometimes we are able to skip dependencies as things happen")
@@ -518,9 +518,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (org-agenda-after-show-hook . org-narrow-to-subtree)
   :init
   (with-eval-after-load 'config-evil-helpers
-    (--evil-define-splits "agenda" #'(lambda ()
-                                       (interactive (org-agenda nil "A"))))
-    (--evil-define-splits "at" #'org-tags-view))
+    (--evil-define-splits "agenda" #'(lambda () (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "oo" #'(lambda () (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "og" #'(lambda () (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "to" #'org-tags-view))
 
   (cl-defun --run-with-local-idle-timer (secs repeat function &rest args)
     "Like `run-with-idle-timer', but always runs in the `current-buffer'.

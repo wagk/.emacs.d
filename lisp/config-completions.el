@@ -44,6 +44,14 @@
    :states '(insert normal)
    "C-u" 'vertico-scroll-up
    "C-d" 'vertico-scroll-down)
+  (vertico-grid-map
+   :states '(insert normal)
+   "M-j" 'vertico-grid-scroll-down
+   "C-j" 'vertico-grid-scroll-down
+   "M-k" 'vertico-grid-scroll-up
+   "C-k" 'vertico-grid-scroll-up
+   "M-l" 'vertico-grid-right
+   "M-h" 'vertico-grid-left)
   :config
   (vertico-reverse-mode)
   (vertico-mode))

@@ -56,6 +56,8 @@
                                                                   :require-match t)
                                                it))))))
   (evil-ex-define-cmd "aa" '--org-capture-completing-read)
+  (evil-ex-define-cmd "oc" '--org-capture-completing-read)
+  (evil-ex-define-cmd "capture" '--org-capture-completing-read)
   :config
   (cl-defun --org-capture-align-tags ()
     "Align tags in the captured entry.

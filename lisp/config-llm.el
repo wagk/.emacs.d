@@ -13,15 +13,15 @@
   :general
   (gptel-mode-map
    :keymaps 'gptel-mode-map
-    "C-c C-c" #'(lambda () (interactive)
-                  (goto-char (point-max))
-                  (gptel-send)))
+   "C-c C-c" #'(lambda () (interactive)
+                 (goto-char (point-max))
+                 (gptel-send)))
   (gptel-mode-map
    :states 'insert
    "RET" #'gptel-send)
   (gptel-mode-map
    :states 'normal
-    "q" #'quit-window)
+   "q" #'quit-window)
   :hook
   (gptel-mode-hook . visual-line-mode)
   ;; (gptel-mode-hook . (lambda ()
@@ -42,14 +42,14 @@
     (end-of-line))
   (add-to-list 'gptel-post-response-functions #'--update-gptel-position))
 
-  ;; :config
-  ;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
-  ;;   "Refer to `gptel' for argument list."
-  ;;   (require 's)
-  ;;   (pcase-let ((`(,name ,a ,b ,c) args))
-  ;;     (unless (s-contains-p (format "<")))
-  ;;     (setq name (format "*<%s>%s*" gptel-model name))
-  ;;     (list name a b c))))
+;; :config
+;; (define-advice gptel (:filter-args (args) --lint-dynamic-buffer-name)
+;;   "Refer to `gptel' for argument list."
+;;   (require 's)
+;;   (pcase-let ((`(,name ,a ,b ,c) args))
+;;     (unless (s-contains-p (format "<")))
+;;     (setq name (format "*<%s>%s*" gptel-model name))
+;;     (list name a b c))))
 
 (use-package gptel-autocomplete
   :ensure (:host github :repo "JDNdeveloper/gptel-autocomplete" :branch "main")
@@ -112,7 +112,7 @@
   (aidermacs-default-chat-mode 'ask)
   :init
   (evil-ex-define-cmd "ui" #'aidermacs-transient-menu))
-  ;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
+;; (evil-ex-define-cmd "aider" #'aidermacs-transient-menu))
 
 (use-package claude-code
   :after config-evil-helpers
@@ -342,8 +342,8 @@ already on a claude code buffer."
       "- Completions must be simple and straightforward.")
     "\n"))
   :init
-  (evil-ex-define-cmd "mi" #'minuet-auto-suggestion-mode)
-  :hook
-  (prog-mode-hook . minuet-auto-suggestion-mode))
+  (evil-ex-define-cmd "mi" #'minuet-auto-suggestion-mode))
+;; :hook
+;; (prog-mode-hook . minuet-auto-suggestion-mode))
 
 (provide 'config-llm)
