@@ -171,7 +171,8 @@ Lisp function does not specify a special indentation."
   (rust-format-show-buffer nil
                            "Stop polluting my workspace with orphaned
                            windows thanks")
-  (rust-format-on-save t)
+  ;; relying on lsp servers to handle this
+  (rust-format-on-save nil)
   (rust-format-goto-problem nil)
   :init
   (setq rust-mode-treesitter-derive
@@ -215,9 +216,9 @@ Lisp function does not specify a special indentation."
                                                              "//"
                                                              (* (or "/" "!"))
                                                              (* (syntax whitespace))
-                                                       (or (any "-*+")
-                                                           (seq (+ digit) (any ".)")))
-                                                       (+ (syntax whitespace))))
+                                                             (or (any "-*+")
+                                                                 (seq (+ digit) (any ".)")))
+                                                             (+ (syntax whitespace))))
                                                   prefix))
                                         (setq prefix
                                               (concat (match-string 1 prefix)
@@ -250,8 +251,8 @@ Lisp function does not specify a special indentation."
    cargo-mode-test-current-test)
   :init
   (evil-ex-define-cmd "ptt" #'cargo-mode-test-current-test))
-  ;; this surprisingly unreliable
-  ;; (evil-ex-define-cmd "pta" #'cargo-mode-test-current-buffer))
+;; this surprisingly unreliable
+;; (evil-ex-define-cmd "pta" #'cargo-mode-test-current-buffer))
 
 (use-package json-mode
   :ensure (:host github :repo "joshwnj/json-mode")
@@ -287,13 +288,13 @@ Lisp function does not specify a special indentation."
   (with-eval-after-load 'flycheck
     (add-hook 'yaml-mode-hook #'flycheck-mode)))
 
-  ;; (with-eval-after-load 'highlight-indent-guides
-  ;;   (add-hook 'yaml-mode-hook #'highlight-indent-guides-mode))
+;; (with-eval-after-load 'highlight-indent-guides
+;;   (add-hook 'yaml-mode-hook #'highlight-indent-guides-mode))
 
-  ;; (with-eval-after-load 'smartparens
-  ;;   (sp-local-pair 'yaml-mode "{" nil :post-handlers '((--double-newline-and-indent-braces "RET")))
-  ;;   (sp-local-pair 'yaml-mode "[" nil :post-handlers '((--double-newline-and-indent-braces "RET")))
-  ;;   (sp-local-pair 'yaml-mode "(" nil :post-handlers '((--double-newline-and-indent-braces "RET")))))
+;; (with-eval-after-load 'smartparens
+;;   (sp-local-pair 'yaml-mode "{" nil :post-handlers '((--double-newline-and-indent-braces "RET")))
+;;   (sp-local-pair 'yaml-mode "[" nil :post-handlers '((--double-newline-and-indent-braces "RET")))
+;;   (sp-local-pair 'yaml-mode "(" nil :post-handlers '((--double-newline-and-indent-braces "RET")))))
 
 ;; it has no indentations
 
@@ -336,8 +337,8 @@ Lisp function does not specify a special indentation."
    :keymaps 'c-mode-base-map
    "C-<return>" 'comment-indent-new-line)
   (:keymaps '(c-mode-map c++-mode-map)
-    "<tab>" #'--c-indent-then-complete
-    "TAB" "<tab>")
+   "<tab>" #'--c-indent-then-complete
+   "TAB" "<tab>")
   :init
   (cl-defun --c-indent-then-complete ()
     (interactive)
@@ -471,9 +472,9 @@ Lisp function does not specify a special indentation."
                      "  %?")))))))))))
   (with-eval-after-load 'evil
     (--evil-ex-define-cmds-splits-and-tabs
-            "ledger"
-            #'(lambda () (interactive)
-                (find-file --default-ledger-file))))
+     "ledger"
+     #'(lambda () (interactive)
+         (find-file --default-ledger-file))))
   :general
   (beancount-mode-map
    "M-RET" #'my-beancount-insert-date)
@@ -526,8 +527,8 @@ Lisp function does not specify a special indentation."
   :config
   (setq-default python-indent-offset 4)
   (with-eval-after-load 'org
-   (org-babel-do-load-languages 'org-babel-load-languages
-                                (add-to-list 'org-babel-load-languages '(python . t)))))
+    (org-babel-do-load-languages 'org-babel-load-languages
+                                 (add-to-list 'org-babel-load-languages '(python . t)))))
 
 (use-package python-ts-mode
   :if (and (not (eq system-type 'windows-nt))
@@ -587,9 +588,9 @@ Lisp function does not specify a special indentation."
    "C-c C-f C-f" 'gofmt))
 
 (with-eval-after-load 'org-src
- (cl-pushnew '("cmd" . bat) org-src-lang-modes :test #'equal)
- (cl-pushnew '("batch" . bat) org-src-lang-modes :test #'equal)
- (cl-pushnew '("toml" . conf-toml) org-src-lang-modes :test #'equal))
+  (cl-pushnew '("cmd" . bat) org-src-lang-modes :test #'equal)
+  (cl-pushnew '("batch" . bat) org-src-lang-modes :test #'equal)
+  (cl-pushnew '("toml" . conf-toml) org-src-lang-modes :test #'equal))
 
 (use-package plantuml-mode
   :disabled t

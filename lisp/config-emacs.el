@@ -1065,7 +1065,7 @@ Returns a string, or nil if there is no path associated with the buffer."
                                (when (eglot-managed-p)
                                  (when (featurep 'rust-mode)
                                    (setq-local rust-format-on-save nil))
-                                 (add-hook 'before-save-hook #'eglot-format-buffer nil t))))
+                                 (add-hook 'before-save-hook #'eglot-format-buffer -10 t))))
   :config
   (setf (plist-get eglot-events-buffer-config :size) 0)
   ;; https://gluer.org/blog/improving-eglot-performance/
