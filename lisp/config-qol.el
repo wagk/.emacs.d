@@ -833,6 +833,12 @@
 (use-package apheleia
   :ensure (:host github :repo "radian-software/apheleia" :branch "main")
   :config
+  (with-eval-after-load 'rust-ts-mode
+    ;; disable autoformatting in rust modes because a) using rustfmt
+    ;; is terrible, and b) we aren't smart enough to integrate using
+    ;; eglot-format-buffer, and b.2) we're using eglot.
+    (add-to-list 'apheleia-inhibit-functions
+                 #'(lambda () (derived-mode-p 'rust-mode 'rust-ts-mode))))
   (apheleia-global-mode))
 
 (provide 'config-qol)
