@@ -119,7 +119,8 @@
     (when (find-font iosevka-aile)
       (custom-set-faces `(fixed-pitch-serif ((default . (:font ,iosevka-aile))))))))
 
-(--find-and-set-fonts)
+;; (--find-and-set-fonts)
 
 ;; (add-hook 'after-init-hook #'--find-and-set-fonts)
 (add-hook 'server-after-make-frame-hook #'--find-and-set-fonts)
+(add-hook 'elpaca-after-init-hook #'--find-and-set-fonts)
