@@ -124,14 +124,14 @@
 
     (general-define-key
      :keymaps 'evil-window-map
-      "D v"     #'--project-dired-in-vsplit
-      "C-D C-v" #'--project-dired-in-vsplit
-      "D s"     #'--project-dired-in-split
-      "C-D C-s" #'--project-dired-in-split
-      "d v"     #'--project-find-dir-in-vsplit
-      "C-d C-v" #'--project-find-dir-in-vsplit
-      "d s"     #'--project-find-dir-in-split
-      "C-d C-s" #'--project-find-dir-in-split))
+     "D v"     #'--project-dired-in-vsplit
+     "C-D C-v" #'--project-dired-in-vsplit
+     "D s"     #'--project-dired-in-split
+     "C-D C-s" #'--project-dired-in-split
+     "d v"     #'--project-find-dir-in-vsplit
+     "C-d C-v" #'--project-find-dir-in-vsplit
+     "d s"     #'--project-find-dir-in-split
+     "C-d C-s" #'--project-find-dir-in-split))
 
   (with-eval-after-load 'evil
     (cl-defun --project-any-command-in-split ()
@@ -142,10 +142,10 @@
       (--evil-do-in-split #'project-any-command :vsplit))
     (general-define-key
      :keymaps 'evil-window-map
-      "V"   #'--project-any-command-in-vsplit
-      "C-V" #'--project-any-command-in-vsplit
-      "S"   #'--project-any-command-in-split
-      "C-S" #'--project-any-command-in-split))
+     "V"   #'--project-any-command-in-vsplit
+     "C-V" #'--project-any-command-in-vsplit
+     "S"   #'--project-any-command-in-split
+     "C-S" #'--project-any-command-in-split))
 
   (with-eval-after-load 'multi-term
     (general-define-key
@@ -156,23 +156,23 @@
                  (project-shell)
                (multi-term)))))
 
-;; (cl-defun --compile-command-completing-read ()
-;;   (interactive)
-;;   (require 'dash)
-;;   (require 'project)
-;;   (require 'savehist)
-;;   (let* ((name (project-name (project-current)))
-;;          (history-name (intern (concat "compile-history-" name))))
-;;     ;; If variable doesn't exist yet, create it and mark it for persistence.
-;;     (unless (boundp history-name)
-;;       (set history-name (list)))
-;;     (add-to-list 'savehist-additional-variables history-name)
-;;     (let ((command (--completing-read "Compile command: "
-;;                                       (eval history-name)))
-;;           (default-directory (or (project-root (project-current))
-;;                                  default-directory)))
-;;       (add-to-history history-name command)
-;;       (compile command))))
+  ;; (cl-defun --compile-command-completing-read ()
+  ;;   (interactive)
+  ;;   (require 'dash)
+  ;;   (require 'project)
+  ;;   (require 'savehist)
+  ;;   (let* ((name (project-name (project-current)))
+  ;;          (history-name (intern (concat "compile-history-" name))))
+  ;;     ;; If variable doesn't exist yet, create it and mark it for persistence.
+  ;;     (unless (boundp history-name)
+  ;;       (set history-name (list)))
+  ;;     (add-to-list 'savehist-additional-variables history-name)
+  ;;     (let ((command (--completing-read "Compile command: "
+  ;;                                       (eval history-name)))
+  ;;           (default-directory (or (project-root (project-current))
+  ;;                                  default-directory)))
+  ;;       (add-to-history history-name command)
+  ;;       (compile command))))
 
   (cl-defun --compile-command-completing-read ()
     (interactive)
@@ -191,16 +191,16 @@
     (interactive)
     (require 'refine)
     (refine 'compile-history))
-    ;; "Finds a compile command and removes it from `compile-history'"
-    ;; (interactive)
-    ;; (require 'dash)
-    ;; (require 'project)
-    ;; (let ((command (--completing-read "Delete compile command: "
-    ;;                                   compile-history
-    ;;                                   :require-match t
-    ;;                                   :default-value compile-command)))
-    ;;   (when (y-or-n-p (format "Delete command \"%s\"?" command))
-    ;;     (setq compile-history (remove command compile-history)))))
+  ;; "Finds a compile command and removes it from `compile-history'"
+  ;; (interactive)
+  ;; (require 'dash)
+  ;; (require 'project)
+  ;; (let ((command (--completing-read "Delete compile command: "
+  ;;                                   compile-history
+  ;;                                   :require-match t
+  ;;                                   :default-value compile-command)))
+  ;;   (when (y-or-n-p (format "Delete command \"%s\"?" command))
+  ;;     (setq compile-history (remove command compile-history)))))
 
   (general-define-key
    :keymaps 'project-prefix-map
@@ -219,12 +219,12 @@
                                         elem)))
                              (mapcar #'(lambda (file)
                                          (f-relative file
-                                          project-dir)))))
+                                                     project-dir)))))
            (readme (if (eq 1 (length readme-list))
-                      (car readme-list)
-                    (--completing-read "README: " readme-list
-                                       :require-match t
-                                       :default-value "README.md")))
+                       (car readme-list)
+                     (--completing-read "README: " readme-list
+                                        :require-match t
+                                        :default-value "README.md")))
            (readme-path (f-join project-dir readme)))
       (unless (f-exists-p readme-path)
         (f-touch readme-path))
@@ -281,7 +281,7 @@ With `!', start a fresh session."
                                         (funcall project-prompter)
                                       (project-prompt-project-dir)))))
     (when (eq system-type 'windows-nt)
-        (evil-ex-define-cmd "ps" #'project-shell))
+      (evil-ex-define-cmd "ps" #'project-shell))
     ;;   (--evil-define-splits "ps" #'--multi-vterm-project)
     ;;   (--evil-define-splits "ss" "ps"))
     (evil-ex-define-cmd "pc" #'--compile-command-completing-read)
@@ -335,6 +335,15 @@ With `!', start a fresh session."
     ;;                             (evil-insert-state)
     ;;                             (goto-char (point-max))))))
     (--evil-define-splits "ps" #'--project-eat :bang t)
+
+    (with-eval-after-load 'ghostel
+      (defun --maybe-ghostel-project ()
+        (interactive)
+        (if (project-current)
+            (ghostel-project)
+          (ghostel)))
+      (--evil-define-splits "ps" #'--maybe-ghostel-project))
+
     (--evil-define-splits "ss" "ps")
     (--evil-define-splits "sh" "ps"))
 
@@ -376,7 +385,7 @@ With `!', start a fresh session."
      ((length= matches 1) (car matches))
      (t (let ((orderless-matching-styles '(orderless-literal)))
           (--completing-read "Jira ID: " matches
-                           :require-match t))))))
+                             :require-match t))))))
 
 (use-package projectile
   :disabled t ;; superseded by `project.el' + `vc-jj' for jj-workspace awareness.
@@ -395,7 +404,7 @@ slowly over TRAMP."
 
   ;; makes things veeeeeeeeeeery slow
   (remove-hook 'dired-before-readin-hook
-      #'projectile-track-known-projects-find-file-hook)
+               #'projectile-track-known-projects-find-file-hook)
 
   (projectile-mode)
 
@@ -427,18 +436,18 @@ slowly over TRAMP."
   ;;                                       (projectile-run-eat)
   ;;                                     (eat))))))
   (--evil-define-splits "ps" #'(lambda () (interactive)
-                                  (require 'vterm)
-                                  (cond
-                                   ((derived-mode-p 'eat-mode)
-                                    (delete-window))
-                                   (t
-                                    (if (projectile-project-root)
-                                        ;; (projectile-run-eat)
-                                        (projectile-run-vterm)
-                                      ;; (eat)
-                                      (vterm))
-                                    (evil-insert-state)
-                                    (goto-char (point-max))))))
+                                 (require 'vterm)
+                                 (cond
+                                  ((derived-mode-p 'eat-mode)
+                                   (delete-window))
+                                  (t
+                                   (if (projectile-project-root)
+                                       ;; (projectile-run-eat)
+                                       (projectile-run-vterm)
+                                     ;; (eat)
+                                     (vterm))
+                                   (evil-insert-state)
+                                   (goto-char (point-max))))))
   (--evil-define-splits "ss" "ps")
 
   (with-eval-after-load 'compile

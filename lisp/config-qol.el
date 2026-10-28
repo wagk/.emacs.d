@@ -837,4 +837,56 @@
                  #'(lambda () (derived-mode-p 'rust-mode 'rust-ts-mode))))
   (apheleia-global-mode))
 
+;; ghostel
+
+(use-package ghostel
+  :ensure (:host github :repo "dakra/ghostel" :branch "main"
+           :files (:defaults "etc" "src" "vendor" "build.zig" "build.zig.zon"
+                   "symbols.map" "extensions/*/*.el"))
+  :custom
+  (ghotel-enable-osc52 t)
+  :config
+  ;; also of interest: ghostel-exec
+  (with-eval-after-load 'claude-code
+    (setq claude-code-terminal-backend 'ghostel)))
+
+(use-package ghostel-eshell
+  :ensure nil
+  :after ghostel
+  :hook (eshell-load-hook . ghostel-eshell-visual-command-mode))
+
+(use-package ghostel-compile
+  :ensure nil
+  :after ghostel
+  :config
+  (ghostel-compile-global-mode))
+
+(use-package ghostel-shell-command
+  :ensure nil
+  :after ghostel
+  :config
+  (ghostel-shell-command-global-mode))
+
+(use-package ghostel-comint
+  :ensure nil
+  :after ghostel
+  :config
+  (ghostel-comint-global-mode))
+
+(use-package ghostel-org
+  :ensure nil
+  :after (ghostel org))
+
+(use-package evil-ghostel
+  :ensure nil
+  :after (ghostel evil)
+  :hook
+  (ghostel-mode-hook . evil-ghostel-mode))
+
+(use-package consult-ghostel
+  :ensure nil
+  :after (ghostel consult)
+  :config
+  (consult-ghostel-mode))
+
 (provide 'config-qol)
