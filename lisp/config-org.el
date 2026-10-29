@@ -683,4 +683,11 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "C-c C-r" verb-command-map)
   :commands (verb-mode))
 
+(use-package literate-calc-mode
+  :ensure (:host github :repo "sulami/literate-calc-mode.el" :branch "master")
+  :hook
+  (org-mode-hook . literate-calc-minor-mode)
+  (markdown-mode-hook . literate-calc-minor-mode)
+  (markdown-ts-mode-hook . literate-calc-minor-mode))
+
 (provide 'config-org)
