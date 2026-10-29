@@ -174,7 +174,7 @@
   :init
   ;; turn it into a list so we can define local configs
   (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
-   ;; Setup completion at point
+  ;; Setup completion at point
   (cl-defun --tempel-setup-capf ()
     ;; Add the Tempel Capf to `completion-at-point-functions'.
     ;; `tempel-expand' only triggers on exact matches. Alternatively use
@@ -319,8 +319,8 @@
    "gg" 'evil-goto-first-line)
   (rg-mode-map
    :states 'normal
-    "M-j" "C-j"
-    "M-k" "C-k")
+   "M-j" "C-j"
+   "M-k" "C-k")
   (grep-mode-map
    :states '(motion normal)
    "n" 'evil-ex-search-next
@@ -335,12 +335,12 @@
                                      (command-execute #'grep)
                                    (consult-ripgrep))))
   (--evil-define-splits "rl"
-                      ;; we can't do regions because ex-commands
-                      ;; always widen to the line
-                      #'(lambda () (interactive)
-                          (require 'thingatpt)
-                          (consult-ripgrep nil
-                                           (thing-at-point 'symbol))))
+                        ;; we can't do regions because ex-commands
+                        ;; always widen to the line
+                        #'(lambda () (interactive)
+                            (require 'thingatpt)
+                            (consult-ripgrep nil
+                                             (thing-at-point 'symbol))))
   ;; (evil-ex-define-cmd "rf" #'(lambda () (interactive)
   ;;                              (require 'rg)
   ;;                              (--rg-search-file)))
@@ -361,25 +361,25 @@
   ;; same name within the directory
   ;; https://github.com/dajva/rg.el/issues/91
   (rg-define-search --rg-search-file
-    :files (funcall #'(lambda () (file-name-nondirectory (buffer-file-name))))
-    :dir current
-    :query ask
-    :menu ("Search" "f" "File"))
+                    :files (funcall #'(lambda () (file-name-nondirectory (buffer-file-name))))
+                    :dir current
+                    :query ask
+                    :menu ("Search" "f" "File"))
   (rg-define-search --rg-search-dir
-    :files "everything"
-    :dir current
-    :query ask
-    ;; :query (funcall #'--thing-at-point-or-region-or-user-input)
-    :menu ("Search" "d" "Directory"))
+                    :files "everything"
+                    :dir current
+                    :query ask
+                    ;; :query (funcall #'--thing-at-point-or-region-or-user-input)
+                    :menu ("Search" "d" "Directory"))
   (with-eval-after-load 'hl-todo
     (rg-define-search search-hl-todo-keywords
-      "Uses the everything filter for project searches"
-      :query (-> (mapcar 'car hl-todo-keyword-faces)
-                 (string-join "|"))
-      :format regexp
-      :files "everything" ;; make this "all" maybe?
-      :dir project
-      :menu ("Custom" "hl" "`hl-todo' Keywords"))
+                      "Uses the everything filter for project searches"
+                      :query (-> (mapcar 'car hl-todo-keyword-faces)
+                                 (string-join "|"))
+                      :format regexp
+                      :files "everything" ;; make this "all" maybe?
+                      :dir project
+                      :menu ("Custom" "hl" "`hl-todo' Keywords"))
     (evil-ex-define-cmd "hl-todo" 'search-hl-todo-keywords)))
 
 (use-package treesit
@@ -563,5 +563,19 @@
 
 (use-package code-cells
   :ensure (:host github :repo "astoff/code-cells.el" :branch "master"))
+
+(use-package kirigami
+  :ensure (:host github :repo "jamescherti/kirigami.el" :branch "main")
+  :after evil
+  :general
+  (:states 'normal
+   "zo" #'kirigami-open-fold
+   "zO" #'kirigami-open-fold-rec
+   "zc" #'kirigami-close-fold
+   "za" #'kirigami-toggle-fold
+   "zr" #'kirigami-open-folds
+   "zm" #'kirigami-close-folds)
+  :config
+  (kirigami-global-mode))
 
 (provide 'config-text)
