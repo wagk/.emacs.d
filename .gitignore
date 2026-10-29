@@ -3,6 +3,7 @@
 *.log
 *~
 .#*
+/tree-sitter
 local.el
 early-local.el
 .emacs.desktop
