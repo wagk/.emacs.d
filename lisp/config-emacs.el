@@ -982,9 +982,12 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package jsonrpc
   :ensure (:host github :repo "emacs-straight/jsonrpc" :branch "master"))
 
+(use-package refactor
+  :ensure (:host github :repo "emacs-straight/refactor" :branch "main"))
+
 (use-package eglot
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
-  :after (project jsonrpc config-theme evil)
+  :after (refactor project jsonrpc config-theme evil)
   :custom
   (eglot-sync-connect 0)
   (eglot-prefer-plaintext t)
