@@ -844,9 +844,16 @@
            :files (:defaults "etc" "src" "vendor" "build.zig" "build.zig.zon"
                    "symbols.map" "extensions/*/*.el"))
   :custom
-  (ghotel-enable-osc52 t)
+  (ghostel-enable-osc52 t)
   :config
-  ;; also of interest: ghostel-exec
+  (defun --ghostel-exec (name program &rest args)
+    "Show buffer NAME, starting PROGRAM with ARGS unless already running."
+    (let ((buf (get-buffer-create name)))
+      ;; Display first so `ghostel-exec' sizes the pty to the window.
+      (switch-to-buffer buf)
+      (unless (process-live-p (buffer-local-value 'ghostel--process buf))
+        (ghostel-exec buf program args))
+      buf))
   (with-eval-after-load 'claude-code
     (setq claude-code-terminal-backend 'ghostel)))
 
