@@ -845,6 +845,7 @@
                    "symbols.map" "extensions/*/*.el"))
   :custom
   (ghostel-enable-osc52 t)
+  (ghostel-status-mode-line-labels 'words)
   :config
   (defun --ghostel-exec (name program &rest args)
     "Show buffer NAME, starting PROGRAM with ARGS unless already running."
