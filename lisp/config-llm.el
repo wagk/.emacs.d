@@ -51,6 +51,13 @@
 ;;     (setq name (format "*<%s>%s*" gptel-model name))
 ;;     (list name a b c))))
 
+(use-package ob-gptel
+  :ensure (:host github :repo "jwiegley/ob-gptel" :branch "main")
+  :after (org gptel)
+  :hook
+  (org-mode-hook . (lambda ()
+                     (add-hook 'completion-at-point-functions 'ob-gptel-capf nil t))))
+
 (use-package gptel-autocomplete
   :ensure (:host github :repo "JDNdeveloper/gptel-autocomplete" :branch "main")
   :after gptel
