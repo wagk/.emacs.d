@@ -340,9 +340,9 @@ With `!', start a fresh session."
       (defun --maybe-ghostel-project ()
         (interactive)
         (if (project-current)
-            (ghostel-project)
-          (ghostel)))
-      (--evil-define-splits "ps" #'--maybe-ghostel-project))
+            (ghostel-project evil-ex-bang)
+          (ghostel evil-ex-bang)))
+      (--evil-define-splits "ps" #'--maybe-ghostel-project :bang t))
 
     (--evil-define-splits "ss" "ps")
     (--evil-define-splits "sh" "ps"))
