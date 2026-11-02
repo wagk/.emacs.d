@@ -159,6 +159,15 @@
    ((default . (:foreground ,sol-cyan))
     (((type tty)) . (:foreground ,sol-termcol-cyan)))))
 
+;; Same as transient: `outline' requires xref, so activate Elpaca's
+;; copy first or eglot's `require-with-check' rejects the built-in one.
+(use-package xref
+  :ensure (:host github :repo "emacs-straight/xref" :branch "master")
+  :config
+  (when (executable-find "rg")
+    (setq xref-search-program 'ripgrep))
+  (setq xref-show-definitions-function #'xref-show-definitions-completing-read))
+
 (elpaca-wait)
 
 ;; https://github.com/magnars/dash.el
