@@ -985,9 +985,18 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package refactor
   :ensure (:host github :repo "emacs-straight/refactor" :branch "main"))
 
+(use-package xref
+  :ensure (:host github :repo "emacs-straight/xref" :branch "master")
+  :demand t
+  :init
+  ;; `outline' pulls in the built-in xref before elpaca's build is on
+  ;; `load-path'; reload so eglot's `require-with-check' accepts it.
+  (when (featurep 'xref)
+    (load "xref" nil t)))
+
 (use-package eglot
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
-  :after (refactor project jsonrpc config-theme evil)
+  :after (refactor project jsonrpc xref config-theme evil)
   :custom
   (eglot-sync-connect 0)
   (eglot-prefer-plaintext t)
@@ -2143,7 +2152,7 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
           :background ,sol-yellow)))))
 
 (use-package xref
-  :ensure nil
+  :ensure (:host github :repo "emacs-straight/xref" :branch "master")
   :config
   (when (executable-find "rg")
     (setq xref-search-program 'ripgrep))
