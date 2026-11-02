@@ -118,7 +118,7 @@
   :after config-evil-helpers
   :ensure (:host github :repo "stevemolitor/claude-code.el" :branch "main")
   :custom
-  (claude-code-terminal-backend 'eat)
+  (claude-code-terminal-backend 'ghostel)
   ;; (claude-code-terminal-backend 'vterm) ;; claude buffers can get verrrrry big
   (claude-code-toggle-auto-select nil)
   (claude-code-optimize-window-resize nil)
@@ -192,12 +192,31 @@ If PROMPT is omitted, read it from the minibuffer."
     (interactive)
     (--claude-code-send-command "Explain what this is doing please."))
 
+  (defun --claude-code-fix-error-at-point ()
+    "Ask Claude whether the code at point is broken, including any
+flymake/flycheck diagnostics on the region or current line."
+    (interactive)
+    (let* ((beg (if (use-region-p) (region-beginning) (line-beginning-position)))
+           (end (if (use-region-p) (region-end) (line-end-position)))
+           (errors
+            (append
+             (when (bound-and-true-p flymake-mode)
+               (mapcar (lambda (d) (string-trim (flymake-diagnostic-text d)))
+                       (flymake-diagnostics beg end)))
+             (when (bound-and-true-p flycheck-mode)
+               (mapcar #'flycheck-error-message (flycheck-overlay-errors-in beg end)))))
+           (prompt "Is this broken? if so, what is needed to fix it?"))
+      (--claude-code-send-command
+       (if errors
+           (format "%s\nDiagnostics:\n%s" prompt (string-join errors "\n"))
+         prompt))))
+
   (evil-ex-define-cmd "c1"       #'claude-code-send-1)
   (evil-ex-define-cmd "c2"       #'claude-code-send-2)
   (evil-ex-define-cmd "c3"       #'claude-code-send-3)
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
   (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
-  (evil-ex-define-cmd "cq"       #'claude-code-fix-error-at-point)
+  (evil-ex-define-cmd "cq"       #'--claude-code-fix-error-at-point)
   (evil-ex-define-cmd "cex"      #'--claude-code-explain-thing-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
   (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
