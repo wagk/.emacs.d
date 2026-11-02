@@ -98,6 +98,18 @@ LIBGL_ALWAYS_SOFTWARE=1
 
 [wsl-glitch]: https://github.com/microsoft/wslg/issues/1148
 
+## MacOS
+
+```zsh
+./autogen.sh
+CFLAGS="-g3 -O3 -march=native" \
+CPPFLAGS="-I/opt/homebrew/include" LDFLAGS="-L/opt/homebrew/lib" \
+./configure --with-native-compilation --with-xpm=ifavailable --with-tree-sitter \
+  --with-file-notification=kqueue --with-libgmp --without-compress-install \
+  --enable-link-time-optimization --disable-gc-mark-trace --with-mps
+gmake -j$(sysctl -n hw.ncpu)
+```
+
 ## Emacs-Plus
 on macos (here the M1 specifically) [issue](https://github.com/d12frosted/homebrew-emacs-plus/issues/485#issuecomment-1230545946)
 ```

@@ -45,6 +45,25 @@
 (setq native-comp-async-env-modifier-form
       '(setq load-prefer-newer t))
 
+;; macOS + Homebrew GCC only: help native-comp find libemutls_w etc.
+;; when Emacs is launched outside a shell (Finder, Dock, Spotlight).
+(when (and (eq system-type 'darwin)
+           (fboundp 'native-comp-available-p)
+           (native-comp-available-p))
+  (when-let* ((prefix (seq-find #'file-directory-p
+                                '("/opt/homebrew" "/usr/local")))
+              (gcc (expand-file-name "lib/gcc/current" prefix))
+              ((file-directory-p gcc)))
+    (setenv "LIBRARY_PATH"
+            (mapconcat #'identity
+                       (delq nil
+                             (list gcc
+                                   (car (file-expand-wildcards
+                                         (concat gcc "/gcc/*/*")))
+                                   (expand-file-name "lib" prefix)
+                                   (getenv "LIBRARY_PATH")))
+                       ":"))))
+
 ;; assumes gcmh exists
 (setq gc-cons-threshold #x40000000)
 (add-hook 'after-init-hook #'(lambda ()
