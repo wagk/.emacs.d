@@ -835,6 +835,8 @@
     ;; eglot-format-buffer, and b.2) we're using eglot.
     (add-to-list 'apheleia-inhibit-functions
                  #'(lambda () (derived-mode-p 'rust-mode 'rust-ts-mode))))
+  ;; upstream only maps bash-ts-mode
+  (add-to-list 'apheleia-mode-alist '(sh-mode . shfmt))
   (apheleia-global-mode))
 
 ;; ghostel
