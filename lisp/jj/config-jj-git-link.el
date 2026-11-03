@@ -49,28 +49,31 @@ the former."
            when (cdr parts)
              collect (cons (car parts) (cadr parts))))
 
-(cl-defun config-jj-git-link--anchor (remote template)
-  "Render TEMPLATE against the nearest ancestor bookmark on REMOTE.
+(cl-defun config-jj-git-link--anchor (revset template)
+  "Render TEMPLATE against REVSET.
 An empty revset is not an error in jj, so an empty result is normalised
 to nil."
-  (let* ((revset (format "latest(::@ & remote_bookmarks(remote=%S))" remote))
-         (line (car (config-jj-git-link--exec
-                     "log" "--no-graph" "-r" revset "-T" template))))
+  (let ((line (car (config-jj-git-link--exec
+                    "log" "--no-graph" "-r" revset "-T" template))))
     (unless (string-empty-p (or line "")) line)))
 
 (cl-defun config-jj-git-link--bookmark (remote)
   "Return the nearest ancestor bookmark name pushed to REMOTE, or nil.
-The filter is required: an unfiltered `remote_bookmarks' emits the name
-once per tracking entry."
+Bookmarks already merged into trunk are skipped: stale feature branches
+linger on the remote and would otherwise win whenever `@' sits on an
+unbookmarked trunk commit.  The filter is required: an unfiltered
+`remote_bookmarks' emits the name once per tracking entry."
   (config-jj-git-link--anchor
-   remote
+   (format "latest(::@ & remote_bookmarks(remote=%S) ~ ::trunk())" remote)
    (format "remote_bookmarks.filter(|b| b.remote() == %S).map(|b| b.name()).join(\"\\n\")"
            remote)))
 
 (cl-defun config-jj-git-link--bookmark-commit (remote)
-  "Return the commit id of the nearest ancestor bookmark on REMOTE.
+  "Return the newest ancestor of `@' that exists on REMOTE.
 Falls back to `@-' — the git HEAD — when nothing has been pushed yet."
-  (or (config-jj-git-link--anchor remote "commit_id")
+  (or (config-jj-git-link--anchor
+       (format "latest(heads(::@ & ::remote_bookmarks(remote=%S)))" remote)
+       "commit_id")
       (car (config-jj-git-link--exec
             "log" "--no-graph" "-r" "@-" "-T" "commit_id"))))
 
@@ -119,7 +122,8 @@ Falls back to `@-' — the git HEAD — when nothing has been pushed yet."
 
 ;; The leaf, not `git-link--commit', so the git-timemachine and
 ;; magit-blob branches of the latter stay intact.  `@-' is skipped in
-;; favour of the bookmark because unpushed commits 404 on the forge.
+;; favour of the newest pushed ancestor because unpushed commits 404 on
+;; the forge.
 (define-advice git-link--last-commit
     (:around (orig-fn &rest args) jj)
   (if (config-jj-git-link--root)
