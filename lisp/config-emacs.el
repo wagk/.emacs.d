@@ -1232,7 +1232,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   (bookmark-save-flag 1 "Write to bookmark file immediately")
   :custom-face
   (bookmark-face
-   ((default . (:inherit sol-subtle)))))
+   ((default . (:inherit sol-subtle))))
+  :config
+  (define-advice bookmark-set (:before-while (&optional name _no_overwrite) --confirm)
+    (yes-or-no-p "Add bookmark?")))
 ;; :config
 ;; (cl-defun config-define-bookmark (name path &optional overwrite annotation)
 ;;   "Programmatically creates and stores bookmarks into the bookmark file. We do
