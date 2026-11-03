@@ -380,7 +380,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                                   (alltodo "")))))
   (org-agenda-start-with-log-mode nil "Use `g l' instead")
   (org-agenda-log-mode-items '(closed clock state))
-  (org-agenda-span 'month)
+  (org-agenda-span 'week)
   (org-agenda-window-setup 'current-window)
   (org-agenda-skip-unavailable-files t)
   (org-agenda-time-leading-zero t)
