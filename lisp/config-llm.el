@@ -197,7 +197,8 @@ If PROMPT is omitted, read it from the minibuffer."
 
   (defun --claude-code-explain-thing-at-point (&optional arg)
     (interactive)
-    (--claude-code-send-command "Explain what this is doing please."))
+    (let ((question (read-string "Optional additional prompt: " nil 'claude-code-command-history)))
+      (--claude-code-send-command (concat "Help me understand please. " question))))
 
   (defun --claude-code-fix-error-at-point ()
     "Ask Claude whether the code at point is broken, including any
@@ -212,7 +213,7 @@ flymake/flycheck diagnostics on the region or current line."
                        (flymake-diagnostics beg end)))
              (when (bound-and-true-p flycheck-mode)
                (mapcar #'flycheck-error-message (flycheck-overlay-errors-in beg end)))))
-           (prompt "Is this broken? if so, what is needed to fix it?"))
+           (prompt "I think this is broken; Is it? If so, what should the fix be?"))
       (--claude-code-send-command
        (if errors
            (format "%s\nDiagnostics:\n%s" prompt (string-join errors "\n"))
@@ -224,7 +225,7 @@ flymake/flycheck diagnostics on the region or current line."
   (evil-ex-define-cmd "ccc"      #'claude-code-send-command)
   (evil-ex-define-cmd "cc"       #'--claude-code-send-command)
   (evil-ex-define-cmd "cq"       #'--claude-code-fix-error-at-point)
-  (evil-ex-define-cmd "cex"      #'--claude-code-explain-thing-at-point)
+  (evil-ex-define-cmd "cx"       #'--claude-code-explain-thing-at-point)
   (evil-ex-define-cmd "claude"   #'claude-code-transient)
   (evil-ex-define-cmd "cl"       #'(lambda () (interactive) (claude-code--do-send-command "/clear")))
   (evil-ex-define-cmd "ccr"      #'(lambda () (interactive)
