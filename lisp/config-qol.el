@@ -900,4 +900,9 @@
   :config
   (consult-ghostel-mode))
 
+;; needs libmupdf-dev or similar
+(use-package emureader
+  :ensure (:host codeberg :repo "MonadicSheep/emureader"
+           :files (:defaults "Makefile" "render")))
+
 (provide 'config-qol)
