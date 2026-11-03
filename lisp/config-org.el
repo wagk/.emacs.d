@@ -376,8 +376,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                                             (org-agenda-quit)))
   :custom
   (org-agenda-custom-commands '(("A" "TODOs and Agenda items"
-                                 ((alltodo "")
-                                  (agenda "")))))
+                                 ((agenda "")
+                                  (alltodo "")))))
   (org-agenda-start-with-log-mode nil "Use `g l' instead")
   (org-agenda-log-mode-items '(closed clock state))
   (org-agenda-span 'month)
