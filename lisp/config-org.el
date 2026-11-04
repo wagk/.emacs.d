@@ -149,6 +149,13 @@
    ((default . (:inherit org-meta-line))))
   (org-block-end-line
    ((default . (:inherit org-meta-line))))
+  (org-column
+   ((default . (:background unspecified
+                :inherit sol-superlight-background))))
+  (org-column-title
+   ((default . (:background unspecified
+                :bold t
+                :inherit org-column))))
   (org-drawer
    ((default . (:foreground unspecified
                 :italic t
@@ -375,6 +382,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                                             (org-save-all-org-buffers)
                                             (org-agenda-quit)))
   :custom
+  (org-insert-heading-respect-content t)
   (org-agenda-custom-commands '(("A" "TODOs and Agenda items"
                                  ((agenda "")
                                   (alltodo "")))))
