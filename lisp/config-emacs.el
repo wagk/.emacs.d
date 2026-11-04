@@ -342,12 +342,17 @@ The DWIM behaviour of this command is as follows:
   :ensure nil
   :custom
   (completion-preview-exact-match-only nil)
-  ;; nil here (in fact, anything short, since I like using a lot of
-  ;; short template aliases) would interfere with tempel
-  (completion-preview-minimum-symbol-length 3)
+  (completion-preview-minimum-symbol-length 1)
   (completion-preview-ignore-case nil)
   (completion-preview-sort-function #'identity)
   :config
+  ;; The preview's TAB binding would otherwise shadow tempel expansion
+  ;; of short template aliases.
+  (cl-defun --completion-preview-tempel-match-p ()
+    (and (memq #'tempel-expand completion-at-point-functions)
+         (tempel-expand)))
+  (add-hook 'completion-preview-inhibit-functions
+            #'--completion-preview-tempel-match-p)
   (global-completion-preview-mode))
 
 (use-package wid-edit
