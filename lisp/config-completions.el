@@ -214,6 +214,12 @@
                      :predicate pred)))
 
   (--evil-define-splits "mb" #'consult-bookmark)
+  ;; `consult-bookmark' silently creates a bookmark on unmatched input.
+  (define-advice consult-bookmark (:before-while (name) --confirm-create)
+    (require 'bookmark)
+    (bookmark-maybe-load-default-file)
+    (or (bookmark-get-bookmark name 'noerror)
+        (yes-or-no-p (format "Add bookmark %S? " name))))
   (--evil-define-splits "fb" #'consult-buffer)
   ;; (--evil-define-splits "fb" #'(lambda () (interactive)
   ;;                                (if (project-current)
