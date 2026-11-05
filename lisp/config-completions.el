@@ -55,21 +55,21 @@
   :config
   (vertico-reverse-mode)
   (vertico-mode))
-  ;; :general
-  ;; (vertico-map
-  ;;  "M-j" 'vertico-next
-  ;;  "C-j" 'vertico-next
-  ;;  "M-k" 'vertico-previous
-  ;;  "C-k" 'vertico-previous)
-  ;; ;; this sounds weird but "scroll down" here means "go back", which
-  ;; ;; visually looks like scrolling _up_. Swap up and down to be more
-  ;; ;; intuitive
-  ;; (vertico-map
-  ;;  :states '(insert normal)
-  ;;  "C-u" 'vertico-scroll-down
-  ;;  "C-d" 'vertico-scroll-up)
-  ;; :config
-  ;; (vertico-mode))
+;; :general
+;; (vertico-map
+;;  "M-j" 'vertico-next
+;;  "C-j" 'vertico-next
+;;  "M-k" 'vertico-previous
+;;  "C-k" 'vertico-previous)
+;; ;; this sounds weird but "scroll down" here means "go back", which
+;; ;; visually looks like scrolling _up_. Swap up and down to be more
+;; ;; intuitive
+;; (vertico-map
+;;  :states '(insert normal)
+;;  "C-u" 'vertico-scroll-down
+;;  "C-d" 'vertico-scroll-up)
+;; :config
+;; (vertico-mode))
 
 (use-package orderless
   :after config-theme
@@ -374,30 +374,30 @@
                  collect (let* ((rel (file-relative-name path root))
                                 (str (propertize rel 'face 'consult-omni-default-face)))
                            (add-text-properties 0 1
-                            `(:source "Project Files" :title ,path :query ,query) str)
+                                                `(:source "Project Files" :title ,path :query ,query) str)
                            str)))))
 
   (consult-omni-define-source "Project Files"
-    :narrow-char ?f
-    :type 'sync
-    :category 'file
-    :request #'--consult-omni--project-files-request
-    :min-input 0
-    :state (lambda ()
-             (let ((preview (consult--file-preview)))
-               (lambda (action cand)
-                 (funcall preview action
-                          (and cand (get-text-property 0 :title cand))))))
-    :on-callback (lambda (cand)
-                   (when-let ((path (get-text-property 0 :title cand)))
-                     (find-file path)))
-    :preview-key consult-omni-preview-key
-    :search-hist 'consult-omni--search-history
-    :select-hist 'consult-omni--selection-history
-    :group #'consult-omni--group-function
-    :sort t
-    :enabled (lambda () (--consult-omni--project-root))
-    :annotate nil)
+                              :narrow-char ?f
+                              :type 'sync
+                              :category 'file
+                              :request #'--consult-omni--project-files-request
+                              :min-input 0
+                              :state (lambda ()
+                                       (let ((preview (consult--file-preview)))
+                                         (lambda (action cand)
+                                           (funcall preview action
+                                                    (and cand (get-text-property 0 :title cand))))))
+                              :on-callback (lambda (cand)
+                                             (when-let ((path (get-text-property 0 :title cand)))
+                                               (find-file path)))
+                              :preview-key consult-omni-preview-key
+                              :search-hist 'consult-omni--search-history
+                              :select-hist 'consult-omni--selection-history
+                              :group #'consult-omni--group-function
+                              :sort t
+                              :enabled (lambda () (--consult-omni--project-root))
+                              :annotate nil)
 
   ;; Source: Project Dirs (narrow ?d)
   (cl-defun --consult-omni--project-dirs-request (input &rest args &key callback &allow-other-keys)
@@ -411,30 +411,30 @@
                  collect (let* ((rel (file-relative-name path root))
                                 (str (propertize rel 'face 'consult-omni-default-face)))
                            (add-text-properties 0 1
-                            `(:source "Project Dirs" :title ,path :query ,query) str)
+                                                `(:source "Project Dirs" :title ,path :query ,query) str)
                            str)))))
 
   (consult-omni-define-source "Project Dirs"
-    :narrow-char ?d
-    :type 'sync
-    :category 'file
-    :request #'--consult-omni--project-dirs-request
-    :min-input 0
-    :state (lambda ()
-             (let ((preview (consult--file-preview)))
-               (lambda (action cand)
-                 (funcall preview action
-                          (and cand (get-text-property 0 :title cand))))))
-    :on-callback (lambda (cand)
-                   (when-let ((path (get-text-property 0 :title cand)))
-                     (dired path)))
-    :preview-key consult-omni-preview-key
-    :search-hist 'consult-omni--search-history
-    :select-hist 'consult-omni--selection-history
-    :group #'consult-omni--group-function
-    :sort t
-    :enabled (lambda () (--consult-omni--project-root))
-    :annotate nil)
+                              :narrow-char ?d
+                              :type 'sync
+                              :category 'file
+                              :request #'--consult-omni--project-dirs-request
+                              :min-input 0
+                              :state (lambda ()
+                                       (let ((preview (consult--file-preview)))
+                                         (lambda (action cand)
+                                           (funcall preview action
+                                                    (and cand (get-text-property 0 :title cand))))))
+                              :on-callback (lambda (cand)
+                                             (when-let ((path (get-text-property 0 :title cand)))
+                                               (dired path)))
+                              :preview-key consult-omni-preview-key
+                              :search-hist 'consult-omni--search-history
+                              :select-hist 'consult-omni--selection-history
+                              :group #'consult-omni--group-function
+                              :sort t
+                              :enabled (lambda () (--consult-omni--project-root))
+                              :annotate nil)
 
   ;; Source: Project Buffers (narrow ?b)
   (cl-defun --consult-omni--project-buffers-request (input &rest args &key callback &allow-other-keys)
@@ -446,42 +446,42 @@
                  for file = (buffer-file-name buf)
                  for name = (buffer-name buf)
                  when (and file (string-prefix-p root file)
-                            (--consult-omni--match-tokens-p query name))
+                           (--consult-omni--match-tokens-p query name))
                  collect (let ((str (propertize name 'face 'consult-omni-default-face)))
                            (add-text-properties 0 1
-                            `(:source "Project Buffers" :title ,name :query ,query) str)
+                                                `(:source "Project Buffers" :title ,name :query ,query) str)
                            str)))))
 
   (consult-omni-define-source "Project Buffers"
-    :narrow-char ?b
-    :type 'sync
-    :category 'buffer
-    :request #'--consult-omni--project-buffers-request
-    :min-input 0
-    :state (lambda ()
-             (let ((preview (consult--buffer-preview)))
-               (lambda (action cand)
-                 (funcall preview action
-                          (and cand (get-text-property 0 :title cand))))))
-    :on-callback (lambda (cand)
-                   (when-let* ((name (get-text-property 0 :title cand))
-                               (buf (get-buffer name)))
-                     (switch-to-buffer buf)))
-    :preview-key consult-omni-preview-key
-    :search-hist 'consult-omni--search-history
-    :select-hist 'consult-omni--selection-history
-    :group #'consult-omni--group-function
-    :sort t
-    :enabled (lambda () (--consult-omni--project-root))
-    :annotate nil)
+                              :narrow-char ?b
+                              :type 'sync
+                              :category 'buffer
+                              :request #'--consult-omni--project-buffers-request
+                              :min-input 0
+                              :state (lambda ()
+                                       (let ((preview (consult--buffer-preview)))
+                                         (lambda (action cand)
+                                           (funcall preview action
+                                                    (and cand (get-text-property 0 :title cand))))))
+                              :on-callback (lambda (cand)
+                                             (when-let* ((name (get-text-property 0 :title cand))
+                                                         (buf (get-buffer name)))
+                                               (switch-to-buffer buf)))
+                              :preview-key consult-omni-preview-key
+                              :search-hist 'consult-omni--search-history
+                              :select-hist 'consult-omni--selection-history
+                              :group #'consult-omni--group-function
+                              :sort t
+                              :enabled (lambda () (--consult-omni--project-root))
+                              :annotate nil)
 
   ;; Combined command
   (defun --consult-omni-project-find ()
     "Search project files, directories, and buffers."
     (interactive)
     (consult-omni-multi nil nil
-      ;; '("Project Buffers" "Project Files" "Project Dirs"))))
-      '("Project Dirs" "Project Files" "Project Buffers"))))
+                        ;; '("Project Buffers" "Project Files" "Project Dirs"))))
+                        '("Project Dirs" "Project Files" "Project Buffers"))))
 
 (use-package marginalia
   :after consult
