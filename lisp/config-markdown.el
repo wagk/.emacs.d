@@ -156,7 +156,14 @@
     (interactive)
     (if (markdown-table-at-point-p)
         (call-interactively #'markdown-table-forward-cell)
-      (indent-for-tab-command)))
+      ;; markdown-indent-line drops point at indentation unless this-command
+      ;; is markdown-cycle, which defeats `tab-always-indent' completion.
+      (let ((indent-line-function
+             (lambda ()
+               (save-excursion (markdown-indent-line))
+               (when (< (current-column) (current-indentation))
+                 (back-to-indentation)))))
+        (indent-for-tab-command))))
 
   (cl-defun --read-tags ()
     (--read-word-list :prompt "Tags"
