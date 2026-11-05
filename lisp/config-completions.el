@@ -286,6 +286,7 @@
 
   (--evil-define-splits "pcf"  'consult-compile-error)
   (evil-ex-define-cmd "fo" 'consult-focus-lines)
+  (evil-ex-define-cmd "fu" 'consult-outline)
 
   (advice-add 'repeat-complex-command :override #'consult-complex-command)
   (setq completion-in-region-function #'(lambda (&rest args)
