@@ -13,54 +13,6 @@
 ;; (customize-set-variable 'evil-want-minibuffer t)
 (customize-set-variable 'evil-collection-setup-minibuffer t)
 
-;; NOTE: reddit notes that there might still be some history
-;; corruption?
-(use-package undo-tree
-  :ensure (:host github :repo "emacs-straight/undo-tree" :branch "master")
-  :demand t
-  :blackout t
-  ;; Intentionally NOT `:fter evil' even though evil-related forms
-  ;; appear below: evil's own :after list contains undo-tree, so the
-  ;; reverse dependency would form a mutual `:after' cycle and delay
-  ;; both packages indefinitely.  The `:hook' entry below references
-  ;; an evil hook by symbol (lazy) and the `setq evil-undo-system'
-  ;; form is wrapped in `with-eval-after-load 'evil', so neither
-  ;; needs evil to be loaded when undo-tree's :config runs.
-  :after (general config-theme)
-  :commands (turn-on-undo-tree-mode)
-  :custom
-  (undo-tree-visualizer-diff t)
-  (undo-tree-visualizer-timestamps t)
-  ;; (undo-tree-auto-save-history nil) ;; the perf of this seems intensely bad
-  (undo-tree-history-directory-alist
-   `(("." . ,(expand-file-name (file-name-concat user-emacs-directory "undo-tree")))))
-  (undo-tree-enable-undo-in-region t)
-  :custom-face
-  (undo-tree-visualizer-default-face
-   ((default . (:foreground unspecified
-                :inherit sol-foreground))))
-  (undo-tree-visualizer-active-branch-face
-   ((default . (:foreground ,sol-green))))
-  (undo-tree-visualizer-current-face
-   ((default . (:inherit sol-superlight-background))))
-  (undo-tree-visualizer-register-face
-   ((default . (:foreground ,sol-yellow))))
-  (undo-tree-visualizer-unmodified-face
-   ((default . (:foreground ,sol-blue))))
-  :hook
-  (evil-local-mode-hook . turn-on-undo-tree-mode)
-  ;; :general
-  ;; (:states 'normal
-  ;;  "U"     'undo-tree-visualize) ;; evil-integration sets this to `:ul'
-  :config
-  (require 'track-changes nil :noerror) ;; if present, load track-changes
-  (global-undo-tree-mode)
-  (with-eval-after-load 'evil
-    (setq evil-undo-system 'undo-tree))
-  (with-eval-after-load 'no-littering
-    (setq undo-tree-history-directory-alist
-     `(("." . ,(file-name-concat no-littering-etc-directory "undo-tree"))))))
-
 ;; Needed for g; and g,
 (use-package goto-chg
   :ensure (:host github :repo "emacs-evil/goto-chg" :branch "master"))
@@ -110,7 +62,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
 
 (use-package evil
   :demand t
-  :after (general config-theme undo-tree goto-chg queue)
+  :after (general config-theme goto-chg queue)
   :ensure (:host github :repo "emacs-evil/evil")
   :commands (evil-set-initial-state
              evil-insert-state
@@ -149,7 +101,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   ;;  #'evil-complete-next-func
   ;;    "Refer to `evil-complete-next-func' for warnings on how this
   ;;    impacts evil configuration variables.")
-  (evil-undo-system 'undo-tree)
+  (evil-undo-system 'undo-redo)
   (evil-want-Y-yank-to-eol
     t
     "Y has the default behavior of functioning identically to yy.

@@ -515,8 +515,6 @@
     ;; alongside the wrapper below.
     (remove-hook 'vterm-mode-hook #'with-editor-export-editor)
     (add-hook 'vterm-mode-hook #'--vterm-maybe-export-editor))
-  (with-eval-after-load 'undo-tree
-    (add-to-list 'undo-tree-incompatible-major-modes 'vterm-mode))
   (--evil-define-splits "term" #'vterm))
 
 (use-package multi-vterm
