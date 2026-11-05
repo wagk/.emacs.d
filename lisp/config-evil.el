@@ -422,7 +422,13 @@ is found."
   :ensure (:host github :repo "edkolev/evil-lion")
   :after (evil)
   :config
-  (evil-lion-mode))
+  (evil-lion-mode)
+  (defun --unless-read-only (cmd)
+    (unless buffer-read-only cmd))
+  ;; Let read-only buffers' own `gl'/`gL' (e.g. `org-agenda-log-mode') through.
+  (evil-define-minor-mode-key '(normal visual) 'evil-lion-mode
+    "gl" '(menu-item "" evil-lion-left :filter --unless-read-only)
+    "gL" '(menu-item "" evil-lion-right :filter --unless-read-only)))
 
 ;; :reverse           reverse visually selected lines
 ;; :remove            remove current file and its buffer
