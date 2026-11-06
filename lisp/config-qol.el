@@ -868,6 +868,8 @@
   :ensure nil
   :after ghostel
   :config
+  (with-eval-after-load 'rg
+    (add-to-list 'ghostel-compile-global-mode-excluded-modes 'rg-mode))
   (ghostel-compile-global-mode))
 
 (use-package ghostel-shell-command
