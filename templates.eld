@@ -161,3 +161,4 @@ org-mode
 sh-mode bash-ts-mode
 
 (if "if " p " ; then" n> p n "fi")
+(f "function " p " {" n> "# TODO: " q n "}")
