@@ -248,7 +248,10 @@
                     (setq-local electric-pair-pairs
                                 (append electric-pair-pairs org-pairs))
                     (setq-local electric-pair-text-pairs
-                                electric-pair-pairs)))))
+                                electric-pair-pairs)
+                    ;; Default skip checks buffer-wide balance, so any
+                    ;; unmatched ( in prose makes ) insert instead of skip.
+                    (setq-local electric-pair-skip-self t)))))
   (defun my-org-reformat-buffer ()
     (interactive)
     (when (y-or-n-p "Really format current buffer? ")
