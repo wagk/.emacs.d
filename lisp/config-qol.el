@@ -343,15 +343,15 @@
   :config
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
-                              :doc "Scratch buffer operations."
-                              :buffer "*scratch*"
-                              :menu
-                              ["Persistent Scratch"
-                               [("w" "Write" persistent-scratch-save)
-                                ("e" "Read" persistent-scratch-restore)
-                                ("n" "New buffer" persistent-scratch-new-backup)]
-                               [("f w" "Write to file" persistent-scratch-save-to-file)
-                                ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
+      :doc "Scratch buffer operations."
+      :buffer "*scratch*"
+      :menu
+      ["Persistent Scratch"
+       [("w" "Write" persistent-scratch-save)
+        ("e" "Read" persistent-scratch-restore)
+        ("n" "New buffer" persistent-scratch-new-backup)]
+       [("f w" "Write to file" persistent-scratch-save-to-file)
+        ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
 
 (use-package link-hint
   :after (avy evil)
@@ -847,6 +847,7 @@
   (ghostel-enable-osc52 t)
   (ghostel-status-mode-line-labels 'words)
   (ghostel-tramp-shell-integration nil)
+  (ghostel-module-auto-install 'download)
   :config
   (defun --ghostel-exec (name program &rest args)
     "Show buffer NAME, starting PROGRAM with ARGS unless already running."
