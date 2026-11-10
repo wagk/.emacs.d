@@ -213,7 +213,7 @@ flymake/flycheck diagnostics on the region or current line."
                        (flymake-diagnostics beg end)))
              (when (bound-and-true-p flycheck-mode)
                (mapcar #'flycheck-error-message (flycheck-overlay-errors-in beg end)))))
-           (prompt "Is this broken? If so, what should the fix be?"))
+           (prompt "This looks broken."))
       (--claude-code-send-command
        (if errors
            (format "%s\nDiagnostics:\n%s" prompt (string-join errors "\n"))
