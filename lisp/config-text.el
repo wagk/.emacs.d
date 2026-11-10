@@ -578,4 +578,9 @@
   :config
   (kirigami-global-mode))
 
+(use-package jinx
+  :ensure (:host github :repo "minad/jinx")
+  :config
+  (global-jinx-mode))
+
 (provide 'config-text)
