@@ -580,8 +580,21 @@
   (kirigami-global-mode))
 
 (use-package jinx
+  :after config-theme
   :ensure (:host github :repo "minad/jinx")
+  :custom-face
+  (jinx-misspelled
+   ((default . (:underline t))))
   :config
-  (global-jinx-mode))
+  (global-jinx-mode)
+  (with-eval-after-load 'embark
+    (general-define-key
+     :keymaps 'embark-identifier-map
+     "$" #'jinx-correct-word)
+    ;; jinx prompts for the correction; don't prefill it with the word.
+    (add-to-list 'embark-target-injection-hooks
+                 '(jinx-correct-word embark--ignore-target))
+    (add-to-list 'embark-pre-action-hooks
+                 '(jinx-correct-word embark--beginning-of-target))))
 
 (provide 'config-text)
