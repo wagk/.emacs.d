@@ -296,8 +296,15 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      :prefix my-default-evil-leader-key
      "o p" 'my-org-paste-clipboard-screenshot)))
 
-(with-eval-after-load 'no-littering
-  (with-eval-after-load 'org-persist
+(use-package org-contrib
+  :after org
+  :ensure (:host github :repo "emacsmirror/org-contrib"))
+
+(use-package org-persist
+  :ensure nil
+  :after org
+  :config
+  (with-eval-after-load 'no-littering
     (customize-set-value 'org-persist-directory
                          (expand-file-name "org-persist/" no-littering-var-directory))))
 
@@ -535,6 +542,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    ;; doesn't seem to be working, the saving part at least
    [remap evil-save-modified-and-close] #'my-evil-org-src-save-exit
    [remap evil-quit] 'org-edit-src-abort))
+
+(use-package org-habit
+  :ensure nil
+  :after org)
 
 (use-package ob-async
   :after org
