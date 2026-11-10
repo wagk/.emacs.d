@@ -49,6 +49,7 @@
 (use-package aggressive-fill-paragraph
   :ensure (:host github :repo "davidshepherd7/aggressive-fill-paragraph-mode")
   :commands (aggressive-fill-paragraph-mode)
+  :hook (org-mode-hook . aggressive-fill-paragraph-mode)
   :general
   (:states 'normal
    :prefix my-default-evil-leader-key
