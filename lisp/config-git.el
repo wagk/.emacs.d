@@ -42,7 +42,7 @@
   (add-to-list 'with-editor-server-window-alist
                '("\\.jjdescription\\'" . switch-to-buffer)))
 
-  ;; (with-editor-post-finish-hook . delete-window))
+;; (with-editor-post-finish-hook . delete-window))
 
 ;; Managed as a transient/magit-section dependency by elpaca; re-declaring it
 ;; here causes a double-enqueue crash in daemon mode (elpaca bug: warn return
@@ -156,9 +156,9 @@ assume # starts a comment."
                     (string-match (rx (not (any whitespace))) it))))
         (message "Commit buffer not empty. Discarding preparations.")
       (let ((subject nil)
-             ;; (--> (--read-word-list :prompt "Tags")
-             ;;      (unless (string-empty-p it)
-             ;;        (format "[%s]" it))))
+            ;; (--> (--read-word-list :prompt "Tags")
+            ;;      (unless (string-empty-p it)
+            ;;        (format "[%s]" it))))
             (jira (let* ((branch (magit-get-current-branch)))
                     (if-let* ((point (string-match --jira-regex branch)))
                         (match-string 0 branch)))))
@@ -478,9 +478,9 @@ assume # starts a comment."
   (magit-todos-branch-list t)
   (magit-todos-group-by '(magit-todos-item-first-path-component
                           magit-todos-item-filename)))
-                          ;; magit-todos-item-keyword))
-  ;; :hook)
-  ;; (magit-status-mode-hook . magit-todos-mode))
+;; magit-todos-item-keyword))
+;; :hook)
+;; (magit-status-mode-hook . magit-todos-mode))
 
 (use-package magit-lfs
   :after magit)
@@ -502,30 +502,30 @@ assume # starts a comment."
     (general-define-key
      :states 'normal
      :keymaps 'magit-mode-map
-      "y x" #'git-link-commit
-      "y X" #'(lambda () (interactive)
-                (require 'git-link)
-                (let ((browse-url-browser-function #'browse-url-default-browser)
-                      (url (progn
-                               (git-link-commit (git-link--select-remote))
-                               (pop kill-ring))))
-                  (browse-url url)))))
+     "y x" #'git-link-commit
+     "y X" #'(lambda () (interactive)
+               (require 'git-link)
+               (let ((browse-url-browser-function #'browse-url-default-browser)
+                     (url (progn
+                            (git-link-commit (git-link--select-remote))
+                            (pop kill-ring))))
+                 (browse-url url)))))
   ;; TODO (pangt): something like :byg but for git specifically
   (evil-ex-define-cmd "repo" #'git-link-homepage))
-  ;; (evil-ex-define-cmd "repo" #'(lambda () (interactive)
-  ;;                                (require 'git-link)
-  ;;                                (let ((browse-url-browser-function #'browse-url-default-browser)
-  ;;                                      (url (progn
-  ;;                                               (git-link-homepage (git-link--select-remote))
-  ;;                                               (pop kill-ring))))
-  ;;                                  (browse-url url)))))
-  ;; (evil-ex-define-cmd "pulls" #'(lambda () (interactive)
-  ;;                                 (require 'git-link)
-  ;;                                 (let ((url (progn
-  ;;                                              (git-link-homepage (git-link--select-remote))
-  ;;                                              (pop kill-ring)))
-  ;;                                       (browse-url-browser-function #'browse-url-default-browser))
-  ;;                                  (browse-url (concat url "/pulls"))))))
+;; (evil-ex-define-cmd "repo" #'(lambda () (interactive)
+;;                                (require 'git-link)
+;;                                (let ((browse-url-browser-function #'browse-url-default-browser)
+;;                                      (url (progn
+;;                                               (git-link-homepage (git-link--select-remote))
+;;                                               (pop kill-ring))))
+;;                                  (browse-url url)))))
+;; (evil-ex-define-cmd "pulls" #'(lambda () (interactive)
+;;                                 (require 'git-link)
+;;                                 (let ((url (progn
+;;                                              (git-link-homepage (git-link--select-remote))
+;;                                              (pop kill-ring)))
+;;                                       (browse-url-browser-function #'browse-url-default-browser))
+;;                                  (browse-url (concat url "/pulls"))))))
 
 ;; (use-package magit-blame-color-by-age
 ;;   :ensure (:host github :repo "jdtsmith/magit-blame-color-by-age")
@@ -678,10 +678,10 @@ stale\" marker, run `jj workspace update-stale' once in
                 :background unspecified
                 :inherit sol-superlight-background)))))
 
-  ;; (evil-ex-define-cmd "bl[ame]" #'(lambda ()
-  ;;                                   (interactive)
-  ;;                                   (require 'magit)
-  ;;                                   (majutsu-annotate-addition))))
+;; (evil-ex-define-cmd "bl[ame]" #'(lambda ()
+;;                                   (interactive)
+;;                                   (require 'magit)
+;;                                   (majutsu-annotate-addition))))
 
 ;; (use-package jj-mode
 ;;   :after evil
@@ -725,11 +725,11 @@ stale\" marker, run `jj workspace update-stale' once in
     (general-define-key
      :keymaps 'local
      :states 'normal
-      [remap evil-save-and-close]          #'with-editor-finish
-      [remap evil-save-modified-and-close] #'with-editor-finish
-      [remap evil-quit]                    #'with-editor-cancel
-      "C-c C-c"                            #'with-editor-finish
-      "C-c C-k"                            #'with-editor-cancel)
+     [remap evil-save-and-close]          #'with-editor-finish
+     [remap evil-save-modified-and-close] #'with-editor-finish
+     [remap evil-quit]                    #'with-editor-cancel
+     "C-c C-c"                            #'with-editor-finish
+     "C-c C-k"                            #'with-editor-cancel)
 
     (with-eval-after-load 'display-fill-column-indicator
       (display-fill-column-indicator-mode))
@@ -849,7 +849,7 @@ workgin copy and update the JJ op log after files have been modified:
                        "jj" "--no-pager" "status" "--color=never")))))
 
 (when (executable-find "jj")
-;; Detect JJ repo and snapshot on every save
+  ;; Detect JJ repo and snapshot on every save
   (add-hook 'after-save-hook 'jj-undirty)
   (require 'config-jj-blame-mode)
   (require 'config-jj-todo)
