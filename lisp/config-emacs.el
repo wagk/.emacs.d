@@ -1965,10 +1965,8 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
       ("m" "Combine with Next" smerge-combine-with-next)]])
   (evil-ex-define-cmd "smerge" #'--smerge)
   :hook
-  (after-save-hook . smerge-auto-leave))
-;; (smerge-mode-hook . (lambda ()
-;;                       (when (and (not smerge-mode) smerge-auto-leave)
-;;                         (message "Auto-leaving smerge-mode")))))
+  (smerge-mode-hook . (lambda ()
+                        (add-hook 'after-save-hook #'smerge-auto-leave nil t))))
 
 (use-package rst
   :ensure nil
