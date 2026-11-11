@@ -1173,6 +1173,12 @@ Returns a string, or nil if there is no path associated with the buffer."
               :updateTest (:enable t)
               :run (:enable t)))))))
 
+(use-package eglot-tempel
+  :after (:and eglot tempel)
+  :ensure (:host github :repo "fejfighter/eglot-tempel")
+  :config
+  (eglot-tempel-mode))
+
 ;; (use-package eglot-booster
 ;;   :after eglot
 ;;   :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
