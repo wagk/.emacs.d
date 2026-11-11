@@ -585,6 +585,8 @@
   :custom-face
   (jinx-misspelled
    ((default . (:underline t))))
+  :general
+  ("M-$" 'jinx-correct)
   :config
   (global-jinx-mode)
   (with-eval-after-load 'embark
