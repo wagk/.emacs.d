@@ -202,6 +202,25 @@
   ;;   (when (y-or-n-p (format "Delete command \"%s\"?" command))
   ;;     (setq compile-history (remove command compile-history)))))
 
+  (defun --compile-command-remove (command)
+    "Remove COMMAND from `compile-history'."
+    (interactive (list (completing-read "Remove compile command: "
+                                        compile-history nil t)))
+    (setq compile-history (delete command compile-history)))
+
+  (with-eval-after-load 'embark
+    (defvar-keymap --embark-compile-history-map
+      :parent embark-general-map
+      "d" #'--compile-command-remove)
+    (add-to-list 'embark-keymap-alist
+                 '(compile-history . --embark-compile-history-map))
+    ;; Stay in the prompt and refresh candidates after removal.
+    (unless (consp embark-quit-after-action)
+      (setq embark-quit-after-action `((t . ,embark-quit-after-action))))
+    (setf (alist-get '--compile-command-remove embark-quit-after-action) nil)
+    (add-to-list 'embark-post-action-hooks
+                 '(--compile-command-remove embark--restart)))
+
   (general-define-key
    :keymaps 'project-prefix-map
    "c" #'--compile-command-completing-read)
