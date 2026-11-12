@@ -17,8 +17,6 @@
 
 ;; Forward-declared evil-define-command bodies (defined later via macro;
 ;; declare-function silences the byte-compiler's "not known to be defined".)
-(declare-function my-tab-bar-tab-edit "config-emacs")
-(declare-function --tab-bar-rename-tab "config-emacs")
 (declare-function my-inverse-add-global-abbrev "config-emacs")
 
 (eval-when-compile
@@ -35,8 +33,6 @@
 (declare-function kill-ring-deindent-buffer-substring-function@use-min-indent
                   "config-emacs")
 ;; Another `define-advice'-generated symbol.
-(declare-function delete-frame@--tab-bar-delete-tab-or-emacs "config-emacs")
-(declare-function --new-tab-group-fn      "config-emacs")
 (declare-function --dired-disable-space   "config-emacs")
 (declare-function blackout                "blackout")
 (declare-function consult-info            "consult-info")
@@ -1440,6 +1436,11 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package tab-bar
   :ensure nil
   :after (general evil config-theme)
+  :functions
+  (my-tab-bar-tab-edit
+   --tab-bar-rename-tab
+   delete-frame@--tab-bar-delete-tab-or-frame
+   --new-tab-group-fn)
   :custom
   (tab-bar-close-last-tab-choice 'delete-frame)
   (tab-bar-new-tab-choice t)
@@ -1539,15 +1540,13 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;;       (format "%s" buffer-name))))
   ;; (customize-set-value 'tab-bar-tab-name-function #'--tab-bar-tab-name-fn)
 
-  (define-advice delete-frame (:around (oldfun &rest _old_args)
-                               --tab-bar-delete-tab-or-emacs)
-    (interactive)
-    (let* ((tabs (cl-find-if (lambda (elem) (eq 'tabs (car elem)))
-                             (frame-parameters)))
-           (num-tabs (length (cdr tabs))))
-      (if (eq num-tabs 1)
-          (call-interactively oldfun)
-        (tab-bar-close-tab)))))
+  ;; Only implicit (nil FRAME) calls, e.g. `evil-quit'; callers naming a
+  ;; frame expect it deleted.
+  (define-advice delete-frame (:around (oldfun &optional frame force)
+                               --tab-bar-delete-tab-or-frame)
+    (if (and (null frame) (> (length (tab-bar-tabs)) 1))
+        (tab-bar-close-tab)
+      (funcall oldfun frame force))))
 
 ;; (with-eval-after-load 'transient
 ;;   (transient-define-prefix --tab-bar ()
