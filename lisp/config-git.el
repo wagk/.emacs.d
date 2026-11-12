@@ -600,7 +600,9 @@ assume # starts a comment."
                           sol-superlight-background)))))
   (diff-hl-insert
    ((default . (:foreground unspecified
-                :inherit diff-hl-change))))
+                :background unspecified
+                :inherit (sol-light-foreground
+                          sol-superlight-background)))))
   (diff-hl-delete
    ((default . (:foreground unspecified
                 :inherit diff-hl-change))))
