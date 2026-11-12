@@ -548,6 +548,24 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :ensure nil
   :after org)
 
+(use-package ob-core
+  :ensure nil
+  :after org
+  :custom
+  (org-babel-hash-show-time t)
+  :hook
+  (org-babel-after-execute-hook . --ob-stamp-result)
+  :init
+  (defun --ob-stamp-result ()
+    (require 'ob-core)
+    (let ((info (org-babel-get-src-block-info 'no-eval)))
+      (when (and info (not (equal "no" (cdr (assq :stamp (nth 2 info))))))
+        (when-let* ((res (org-babel-where-is-src-block-result)))
+          (save-excursion
+            (goto-char res)
+            (forward-line)
+            (insert (format-time-string "#+attr_timestamp: %F %T %Z\n"))))))))
+
 (use-package ob-async
   :after org
   :config
