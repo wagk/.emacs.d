@@ -371,34 +371,34 @@ The DWIM behaviour of this command is as follows:
 (use-package indent-aux
   :ensure nil
   :config
-  (kill-ring-deindent-mode)
-  (define-advice kill-ring-deindent-buffer-substring-function
-      (:override (beg end delete) use-min-indent)
-    "Use minimum line indentation instead of column at BEG.
-The original uses column at BEG, which is zero for visual
-selections, so nothing gets stripped."
-    (let ((a beg) (b end))
-      (setq beg (min a b)
-            end (max a b)))
-    (let ((min-indent
-           (save-excursion
-             (goto-char beg)
-             (let ((col most-positive-fixnum))
-               (while (< (point) end)
-                 (unless (looking-at-p "[[:blank:]]*$")
-                   (setq col (min col (current-indentation))))
-                 (forward-line))
-               (if (= col most-positive-fixnum) 0 col))))
-          (i-t-m indent-tabs-mode)
-          (text (if delete
-                    (delete-and-extract-region beg end)
-                  (buffer-substring beg end))))
-      (with-temp-buffer
-        (let ((inhibit-read-only t))
-          (setq indent-tabs-mode i-t-m)
-          (insert text)
-          (indent-rigidly (point-min) (point-max) (- min-indent))
-          (buffer-string))))))
+  (kill-ring-deindent-mode))
+;;   (define-advice kill-ring-deindent-buffer-substring-function
+;;       (:override (beg end delete) use-min-indent)
+;;     "Use minimum line indentation instead of column at BEG.
+;; The original uses column at BEG, which is zero for visual
+;; selections, so nothing gets stripped."
+;;     (let ((a beg) (b end))
+;;       (setq beg (min a b)
+;;             end (max a b)))
+;;     (let ((min-indent
+;;            (save-excursion
+;;              (goto-char beg)
+;;              (let ((col most-positive-fixnum))
+;;                (while (< (point) end)
+;;                  (unless (looking-at-p "[[:blank:]]*$")
+;;                    (setq col (min col (current-indentation))))
+;;                  (forward-line))
+;;                (if (= col most-positive-fixnum) 0 col))))
+;;           (i-t-m indent-tabs-mode)
+;;           (text (if delete
+;;                     (delete-and-extract-region beg end)
+;;                   (buffer-substring beg end))))
+;;       (with-temp-buffer
+;;         (let ((inhibit-read-only t))
+;;           (setq indent-tabs-mode i-t-m)
+;;           (insert text)
+;;           (indent-rigidly (point-min) (point-max) (- min-indent))
+;;           (buffer-string))))))
 
 (use-package dictionary
   :ensure nil
