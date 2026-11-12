@@ -98,6 +98,9 @@ rust-mode rust-ts-mode
 (i "impl " p " {" > n> q > n "}" >)
 (ii "impl " p " for " p " {" > n> q > n "}" >)
 
+(if "if " p " {" n> p n> "}" q)
+(ifl "if let " p " = " p " {" n> p n> "}" q)
+
 ;; functions
 (f "fn " (p "foo")  "(" p ") " p "{"
    n> (p "todo!()") q >
