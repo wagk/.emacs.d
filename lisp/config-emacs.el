@@ -1911,6 +1911,7 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
   :ensure nil
   :after (transient evil config-theme)
   :commands smerge-mode
+  :functions (--smerge --smerge-maybe-enable)
   :custom-face
   (smerge-markers
    ((default . (:foreground ,sol-cyan
@@ -1963,7 +1964,16 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
      ["???? What are these commands"
       ("m" "Combine with Next" smerge-combine-with-next)]])
   (evil-ex-define-cmd "smerge" #'--smerge)
+
+  ;; Only `vc-git' auto-enables smerge, and `vc-jj' takes precedence here.
+  (defun --smerge-maybe-enable ()
+    (save-excursion
+      (goto-char (point-min))
+      (when (re-search-forward "^<<<<<<< " nil t)
+        (smerge-mode 1))))
+
   :hook
+  (find-file-hook . --smerge-maybe-enable)
   (smerge-mode-hook . (lambda ()
                         (add-hook 'after-save-hook #'smerge-auto-leave nil t))))
 
