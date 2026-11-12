@@ -95,8 +95,8 @@ rust-mode rust-ts-mode
 (dbg "// DEBUG (pangt): " > n>
      "dbg!(" r ");" > q)
 
-(i "impl " p " {" > n> "// TODO: " q > n "}" >)
-(ii "impl " p " for " p " {" > n> "// TODO: " q > n "}" >)
+(i "impl " p " {" > n> q > n "}" >)
+(ii "impl " p " for " p " {" > n> q > n "}" >)
 
 ;; functions
 (f "fn " (p "foo")  "(" p ") " p "{"
