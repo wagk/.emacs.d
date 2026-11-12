@@ -584,7 +584,7 @@
   :custom
   (flash-autojump nil)
   (flash-backdrop nil)
-  (flash-multi-window t)
+  (flash-multi-window nil)
   ;; :config
   ;; ;; Defines "g s"
   ;; (flash-evil-setup t)
