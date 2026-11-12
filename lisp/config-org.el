@@ -375,12 +375,13 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :general
   (:keymaps 'org-agenda-keymap
    :states '(normal motion)
-   "c"   'org-agenda-capture
-   "g r" 'org-agenda-redo
+   "c"   #'org-agenda-capture
+   "g /" #'org-agenda-filter
+   "g r" #'org-agenda-redo
    "g t" nil
    "g T" nil
-   "g l" 'org-agenda-log-mode
-   "g x" 'org-open-at-point-global
+   "g l" #'org-agenda-log-mode
+   "g x" #'org-open-at-point-global
    "g <TAB>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-goto))
    "g <SPC>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-show))
    "g <RET>" #'(lambda () (interactive) (org-agenda-clock-goto) (org-agenda-switch-to))
@@ -705,6 +706,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "C-c C-r" verb-command-map)
   :commands (verb-mode))
 
+;; TODO (pangt): make this a transient and disable by default
 (use-package literate-calc-mode
   :ensure (:host github :repo "sulami/literate-calc-mode.el" :branch "master")
   :hook
