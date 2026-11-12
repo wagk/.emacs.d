@@ -4,8 +4,6 @@
   (require 'dash nil t))   ;; `->>' threading macro
 
 (declare-function project-root "project")
-(declare-function doct-add-to  "doct")
-(declare-function org-capture-upgrade-templates "org-capture")
 
 (require 'config-org)
 
@@ -17,6 +15,7 @@
   :defer 20
   :commands (org-capture
              org-capture-templates)
+  :functions org-capture-upgrade-templates
   :general
   (org-capture-mode-map
    [remap evil-save-and-close]          'org-capture-finalize

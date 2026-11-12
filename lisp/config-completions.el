@@ -10,24 +10,14 @@
 (declare-function evil-set-command-property     "evil-common")
 (declare-function evil-collection-consult-mark  "evil-collection-consult")
 (declare-function evil-collection-consult-setup "evil-collection-consult")
-(declare-function consult-imenu                 "consult-imenu")
-(declare-function consult-imenu-multi           "consult-imenu")
-(declare-function consult-info                  "consult-info")
-(declare-function consult-find-file-with-preview         "consult")
-(declare-function consult-project-find-file-with-preview "consult")
 (declare-function rg-menu                       "rg-menu")
-(declare-function cape-keyword                  "cape-keyword")
 (declare-function --evil-define-splits          "config-evil-helpers")
-;; Defined later in this file.
-(declare-function --consult-line-or-maybe-grep  "config-completions")
-(declare-function --orderless-consult-suffix    "config-completions")
-(declare-function --orderless-consult-dispatch  "config-completions")
-(declare-function vertico-reverse-mode          "vertico-reverse")
 
 ;; TODO: Figure out how to delete an entry from the completion
 ;; history
 (use-package vertico
   :demand t
+  :functions vertico-reverse-mode
   :custom
   (vertico-count 10)
   (vertico-preselect 'first)
@@ -73,6 +63,9 @@
 
 (use-package orderless
   :after config-theme
+  :functions
+  (--orderless-consult-suffix
+   --orderless-consult-dispatch)
   :custom
   (orderless-matching-styles '(orderless-literal
                                orderless-regexp
@@ -137,6 +130,13 @@
 (use-package consult
   :demand t
   :after (config-theme evil project config-evil-helpers config-evil)
+  :functions
+  (consult-imenu
+   consult-imenu-multi
+   consult-info
+   consult-find-file-with-preview
+   consult-project-find-file-with-preview
+   --consult-line-or-maybe-grep)
   :general
   (:states 'normal
    "g /" #'consult-line)
@@ -548,6 +548,7 @@
 
 (use-package cape
   :demand t
+  :functions cape-keyword
   :config
   (add-to-list 'completion-at-point-functions #'cape-abbrev)
   (add-to-list 'completion-at-point-functions #'cape-dabbrev)

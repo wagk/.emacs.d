@@ -37,18 +37,6 @@
 (declare-function evil-insert-state "evil-states")
 (declare-function --completing-read "config-completions")
 (declare-function --consult-todo "config-completions")
-;; Defined later in this file — but inside `with-eval-after-load' blocks,
-;; so the compiler cannot see them statically.
-(declare-function --project-buffer-name-function "config-project")
-(declare-function --project-dired-in-vsplit "config-project")
-(declare-function --project-dired-in-split "config-project")
-(declare-function --project-find-dir-in-vsplit "config-project")
-(declare-function --project-find-dir-in-split "config-project")
-(declare-function --project-any-command-in-vsplit "config-project")
-(declare-function --project-any-command-in-split "config-project")
-(declare-function --compile-command-completing-read "config-project")
-(declare-function --compile-command-delete "config-project")
-(declare-function --project-find-readme "config-project")
 
 ;; ;; unload local copy of `project'
 ;; ;; lisp stolen from https://github.com/progfolio/elpaca/issues/216
@@ -69,6 +57,17 @@
   ;;           :host github
   ;;           :repo "emacs-straight/project"
   ;;           :branch "master")
+  :functions
+  (--project-buffer-name-function
+   --project-dired-in-vsplit
+   --project-dired-in-split
+   --project-find-dir-in-vsplit
+   --project-find-dir-in-split
+   --project-any-command-in-vsplit
+   --project-any-command-in-split
+   --compile-command-completing-read
+   --compile-command-delete
+   --project-find-readme)
   :init
   (cl-defun --is-project-p () (project-current))
   (advice-add 'evil-make :before

@@ -8,7 +8,6 @@
                        (require 'evil)))) ;; evil-define-{command,operator}
 
 (declare-function my-org-evil-fill "config-org")
-(declare-function my-org-clocking "config-org")
 
 ;; Provided by third-party packages, loaded on demand inside
 ;; `with-eval-after-load' blocks below.
@@ -25,13 +24,7 @@
 (defvar sql-database)
 (declare-function sql-buffer-live-p "sql")
 (declare-function sql-redirect "sql")
-;; From org-clock / org-agenda, loaded on demand.
-(declare-function org-clocking-p "org-clock")
-(declare-function org-clock-out "org-clock")
-(declare-function org-clock-in "org-clock")
-(declare-function org-clock-mark-default-task "org-clock")
-(declare-function org-clock-load "org-clock")
-(declare-function org-clock-persistence-insinuate "org-clock")
+;; From org-agenda, loaded on demand.
 (declare-function org-agenda-clock-in "org-agenda")
 
 ;;; org-mode
@@ -651,6 +644,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 (use-package org-clock
   :ensure nil
   :after (org evil)
+  :functions
+  (my-org-clocking
+   org-clocking-p
+   org-clock-out
+   org-clock-in
+   org-clock-mark-default-task
+   org-clock-load
+   org-clock-persistence-insinuate)
   :custom
   (org-clock-clocked-in-display 'both)
   ;; (org-clock-persist 'history)

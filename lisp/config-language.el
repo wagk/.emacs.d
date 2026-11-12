@@ -9,8 +9,6 @@
 (declare-function highlight-indent-guides-mode "highlight-indent-guides")
 (declare-function lsp-deferred                 "lsp-mode")
 (declare-function f-exists-p                   "f")
-;; Defined later in this file (inside a `with-eval-after-load' block).
-(declare-function --jamroot-imenu-index-matcher "config-language")
 ;; Bound dynamically by `calculate-lisp-indent' before it calls
 ;; `lisp-indent-function'; declared here so the byte-compiler sees it.
 (defvar calculate-lisp-indent-last-sexp)
@@ -691,6 +689,7 @@ Lisp function does not specify a special indentation."
 
 (use-package jam-mode
   :ensure nil
+  :functions --jamroot-imenu-index-matcher
   :mode "Jamroot"
   :load-path "lisp/3p"
   :init
