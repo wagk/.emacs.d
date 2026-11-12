@@ -175,6 +175,14 @@
   :init
   ;; turn it into a list so we can define local configs
   (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
+  ;; `cursor' face on a 1px space renders as a full block on TTY.
+  (defface --tempel-mark
+    `((((type tty)) (:foreground ,sol-violet :inherit sol-superstrong-foreground))
+      (t :inherit cursor))
+    "Face for `tempel-mark'.")
+  (setq tempel-mark
+        (propertize "%" 'display '(when (display-graphic-p) . (space :width (1)))
+                    'face '--tempel-mark))
   ;; Setup completion at point
   (cl-defun --tempel-setup-capf ()
     ;; Add the Tempel Capf to `completion-at-point-functions'.
