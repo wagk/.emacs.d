@@ -988,7 +988,9 @@ Returns a string, or nil if there is no path associated with the buffer."
   :ensure (:host github :repo "emacs-straight/jsonrpc" :branch "master"))
 
 (use-package refactor
-  :ensure (:host github :repo "emacs-straight/refactor" :branch "main"))
+  :ensure (:host github :repo "emacs-straight/refactor" :branch "main")
+  :custom
+  (refactor-indicator "@"))
 
 (use-package eglot
   :ensure (:host github :repo "emacs-straight/eglot" :branch "master")
@@ -997,9 +999,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-sync-connect 0)
   (eglot-prefer-plaintext t)
   (eglot-extend-to-xref t)
-  (eglot-code-action-indications '(eldoc-hint margin mode-line))
-  (eglot-code-action-indicator "@")
-  (eglot-report-progress nil)
+  (eglot-report-progress t)
   (eglot-max-file-watches nil)
   :custom-face
   (eglot-highlight-symbol-face
