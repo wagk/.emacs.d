@@ -1001,14 +1001,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-mode-line
    ((default . (:bold nil
                 :inherit sol-light-foreground))))
-  (eglot-code-action-indicator
-   ((default . (:foreground unspecified
-                :bold t
-                :inherit sol-foreground))))
-  (eglot-code-action-indicator-face
-   ((default . (:foreground unspecified
-                :bold nil
-                :inherit sol-foreground))))
   (eglot-semantic-property
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
@@ -1076,12 +1068,12 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-mode-map
    :states 'normal
    :prefix my-default-evil-leader-key
-   "l l" #'eglot-code-actions
-   "l r" #'eglot-rename
-   "l o" #'eglot-code-action-organize-imports
-   "l w" #'eglot-code-action-rewrite
-   "l e" #'eglot-code-action-extract
-   "l i" #'eglot-code-action-inline)
+   "l l" #'refactor
+   "l r" #'refactor-rename
+   "l o" #'refactor-organize-imports
+   "l w" #'refactor-rewrite
+   "l e" #'refactor-extract
+   "l i" #'refactor-inline)
   :init
   (evil-ex-define-cmd "eg[lot]" #'eglot)
   ;; (evil-ex-define-cmd "lmm"
@@ -1091,14 +1083,14 @@ Returns a string, or nil if there is no path associated with the buffer."
   ;;                         (interactive)
   ;;                         (flymake-mode -1)
   ;;                         (flymake-mode 1)))
-  (evil-ex-define-cmd "ll" #'eglot-code-actions)
-  (evil-ex-define-cmd "lq" #'eglot-code-action-quickfix)
-  (evil-ex-define-cmd "lw" #'eglot-code-action-rewrite)
-  (evil-ex-define-cmd "le" #'eglot-code-action-extract)
-  (evil-ex-define-cmd "li" #'eglot-code-action-inline)
-  (evil-ex-define-cmd "lr" #'eglot-rename)
+  (evil-ex-define-cmd "ll" #'refactor)
+  (evil-ex-define-cmd "lq" #'refactor-quickfix)
+  (evil-ex-define-cmd "lw" #'refactor-rewrite)
+  (evil-ex-define-cmd "le" #'refactor-extract)
+  (evil-ex-define-cmd "li" #'refactor-inline)
+  (evil-ex-define-cmd "lr" #'refactor-rename)
   (evil-ex-define-cmd "lm" #'eglot-inlay-hints-mode)
-  (evil-ex-define-cmd "lo" #'eglot-code-action-organize-imports)
+  (evil-ex-define-cmd "lo" #'refactor-organize-imports)
   :config
   (define-advice eglot-rename (:after (&rest _) --save-renamed-files)
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
