@@ -418,6 +418,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :init
   (with-eval-after-load 'config-evil-helpers
     (--evil-define-splits "agenda" #'(lambda () (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "nn" #'(lambda () (interactive (org-agenda nil "A"))))
     (--evil-define-splits "oo" #'(lambda () (interactive (org-agenda nil "A"))))
     (--evil-define-splits "og" #'(lambda () (interactive (org-agenda nil "A"))))
     (--evil-define-splits "to" #'org-tags-view))
@@ -500,8 +501,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      '(year month week day)
      (calendar-current-date)))
   (--evil-define-splits "day" #'--open-todo)
-  (--evil-define-splits "nf" #'--open-todo))
+  (--evil-define-splits "nf" #'--open-todo)
 
+  (with-eval-after-load 'consult
+    (defun --find-in-todo ()
+      (interactive)
+      (with-current-buffer (find-file-noselect "~/TODO.org")
+        (consult-line)))
+    (--evil-define-splits "fn" #'--find-in-todo)))
 
 ;; https://github.com/alphapapa/org-super-agenda
 (use-package org-super-agenda
