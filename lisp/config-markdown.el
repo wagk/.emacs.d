@@ -65,8 +65,8 @@
     :group 'personal)
   (defconst --markdown-time-timestamp-regex
     (rx (= 2 (any digit)) ":" (= 2 (any digit))
-      (* ":" (= 2 (any digit))
-        (* " +" (= 4 (any digit))))))
+        (* ":" (= 2 (any digit))
+           (* " +" (= 4 (any digit))))))
   (defface --markdown-tag-face
     '((default . (:weight light :inherit sol-light-foreground)))
     "Face used to describe tags (like `#foo'). I like using tags."
@@ -147,9 +147,9 @@
   :general
   (markdown-mode-map
    :states '(normal insert)
-    "<tab>" #'--markdown-complete-or-indent-at-table
-    "TAB" "<tab>"
-    "C-l" #'markdown-toggle-gfm-checkbox)
+   "<tab>" #'--markdown-complete-or-indent-at-table
+   "TAB" "<tab>"
+   "C-l" #'markdown-toggle-gfm-checkbox)
   :init
 
   (cl-defun --markdown-complete-or-indent-at-table ()
@@ -224,11 +224,11 @@
    'gfm-mode `((,--markdown-tag-keyword-regex 0 '--markdown-tag-face)
                (,--markdown-date-timestamp-regex 0 '--markdown-date-timestamp-face)
                (,--markdown-time-timestamp-regex 0 '--markdown-time-timestamp-face))))
-  ;; :config
-  ;; (define-advice markdown-toggle-gfm-checkbox
-  ;;     (:after () insert-checkbox-if-none)
-  ;;   "Inserts a checkbox if there is none there"
-  ;;   (markdown-insert-gfm-checkbox)))
+;; :config
+;; (define-advice markdown-toggle-gfm-checkbox
+;;     (:after () insert-checkbox-if-none)
+;;   "Inserts a checkbox if there is none there"
+;;   (markdown-insert-gfm-checkbox)))
 
 (use-package markdown-ts-mode
   :if (and (not (eq system-type 'windows-nt))
@@ -560,10 +560,10 @@ end of the selected heading."
     ;; no headings in file
     (t (goto-char (point-max)))
     (:success
-      ;; ignore list items
-      (if (markdown-list-item-at-point-p)
-          (goto-char (point-max))
-        (config-markdown--find-heading-insertion-point :prepend)))))
+     ;; ignore list items
+     (if (markdown-list-item-at-point-p)
+         (goto-char (point-max))
+       (config-markdown--find-heading-insertion-point :prepend)))))
 
 (cl-defun config-markdown-file-vault (filepath)
   "Given a filepath, tries to find the vault it belongs to (inside
@@ -653,7 +653,7 @@ Returns nil if it belongs to no vault."
   (transient-define-prefix --my-markdown-do ()
     "Transient organizing all the interesting markdown PKB commands."
     ["Configuration"
-      (--set-active-vault)]
+     (--set-active-vault)]
     [:description "Personal Knowledge Base Commands\n"
      ["Find (in folder)"
       ("f f" "File"
@@ -667,7 +667,7 @@ Returns nil if it belongs to no vault."
       ("f a" "File diary"
        (lambda () (interactive)
          (cl-assert config-markdown-directories
-                 t "markdown notes directory not set!")
+                    t "markdown notes directory not set!")
          (find-file (config-markdown--find-files-named
                      "Diary"
                      config-markdown-active-vault))))]
@@ -714,13 +714,13 @@ Returns nil if it belongs to no vault."
          (require 'rg)
          ;; copied from macroexpanded `rg-define-search'
          (consult-ripgrep
-           (or config-markdown-active-vault
-                       (config-markdown-select-directory)))))]
-         ;; (rg-run (rg-read-pattern nil)
-         ;;         "everything"
-         ;;         (or config-markdown-active-vault
-         ;;             (config-markdown-select-directory))
-         ;;         :literal)))]
+          (or config-markdown-active-vault
+              (config-markdown-select-directory)))))]
+     ;; (rg-run (rg-read-pattern nil)
+     ;;         "everything"
+     ;;         (or config-markdown-active-vault
+     ;;             (config-markdown-select-directory))
+     ;;         :literal)))]
      ["TODOs"
       ("t t" "In this file"
        (lambda () (interactive)
@@ -775,29 +775,29 @@ Returns nil if it belongs to no vault."
                  "everything" (or config-markdown-active-vault
                                   (config-markdown-select-directory)))))]]))
 
-(with-eval-after-load 'config-evil-helpers
-  (--evil-define-splits "nn" #'(lambda () (interactive)
-                                 (require 'transient)
-                                 (call-interactively #'--my-markdown-do)))
-  (--evil-define-splits "nf" #'(lambda () (interactive)
-                                 (config-markdown-find-file
-                                  config-markdown-active-vault)))
-  (--evil-define-splits "nfi" #'(lambda () (interactive)
-                                  (config-markdown-find-file
-                                   config-markdown-active-vault)
-                                  (consult-imenu)))
-  (evil-ex-define-cmd "ni" #'config-markdown-insert-link-to-vault-file)
-  (with-eval-after-load 'magit
-    ;; (cl-defun --magit-dispatch-vault ()
-    ;;   ;; not working!
-    ;;   "Open `magit-dispatch' for current active vault."
-    ;;   (interactive)
-    ;;   (require 'magit)
-    ;;   (let ((default-directory config-markdown-active-vault))
-    ;;     (message "default directory is %s" default-directory)
-    ;;     (magit-dispatch)))
-    (--evil-define-splits "ng" #'(lambda () (interactive)
-                                   (dired config-markdown-active-vault)))))
+;; (with-eval-after-load 'config-evil-helpers
+;;   (--evil-define-splits "nn" #'(lambda () (interactive)
+;;                                  (require 'transient)
+;;                                  (call-interactively #'--my-markdown-do)))
+;;   (--evil-define-splits "nf" #'(lambda () (interactive)
+;;                                  (config-markdown-find-file
+;;                                   config-markdown-active-vault)))
+;;   (--evil-define-splits "nfi" #'(lambda () (interactive)
+;;                                   (config-markdown-find-file
+;;                                    config-markdown-active-vault)
+;;                                   (consult-imenu)))
+;;   (evil-ex-define-cmd "ni" #'config-markdown-insert-link-to-vault-file)
+;;   (with-eval-after-load 'magit
+;;     ;; (cl-defun --magit-dispatch-vault ()
+;;     ;;   ;; not working!
+;;     ;;   "Open `magit-dispatch' for current active vault."
+;;     ;;   (interactive)
+;;     ;;   (require 'magit)
+;;     ;;   (let ((default-directory config-markdown-active-vault))
+;;     ;;     (message "default directory is %s" default-directory)
+;;     ;;     (magit-dispatch)))
+;;     (--evil-define-splits "ng" #'(lambda () (interactive)
+;;                                    (dired config-markdown-active-vault)))))
 
 ;; (with-eval-after-load 'org-capture
 ;;   (with-eval-after-load 'doct
@@ -921,28 +921,28 @@ Returns nil if it belongs to no vault."
 ;;     :dir (config-markdown-select-directory))
 ;;   (evil-ex-define-cmd "nr" 'config-markdown-search-in-notes))
 
-(with-eval-after-load 'consult
-  (cl-defun --consult-ripgrep-active-vault ()
-    (interactive)
-    (consult-ripgrep config-markdown-active-vault))
-  (evil-ex-define-cmd "nr" #'--consult-ripgrep-active-vault))
+;; (with-eval-after-load 'consult
+;;   (cl-defun --consult-ripgrep-active-vault ()
+;;     (interactive)
+;;     (consult-ripgrep config-markdown-active-vault))
+;;   (evil-ex-define-cmd "nr" #'--consult-ripgrep-active-vault))
 
-;; Personal notes and the like
-(use-package consult-notes
-  :after (config-evil)
-  :custom
-  ;; (consult-notes-default-format 'org-mode)
-  (consult-notes-default-format 'markdown-mode)
-  ;; (consult-notes-file-dir-sources
-  ;;  `(("obsidian" ?o ,config-markdown-active-vault)))
-  ;; :commands
-  ;; (consult-notes
-  ;;  consult-notes-search-in-all-notes)
-  :init
-  (with-eval-after-load 'config-evil-helpers
-    (--evil-define-splits "nn" #'consult-notes)
-    (--evil-define-splits "nr" #'consult-notes-search-in-all-notes)
-    (--evil-define-splits "nf" "nr")))
+;; ;; Personal notes and the like
+;; (use-package consult-notes
+;;   :after (config-evil)
+;;   :custom
+;;   ;; (consult-notes-default-format 'org-mode)
+;;   (consult-notes-default-format 'markdown-mode)
+;;   ;; (consult-notes-file-dir-sources
+;;   ;;  `(("obsidian" ?o ,config-markdown-active-vault)))
+;;   ;; :commands
+;;   ;; (consult-notes
+;;   ;;  consult-notes-search-in-all-notes)
+;;   :init
+;;   (with-eval-after-load 'config-evil-helpers
+;;     (--evil-define-splits "nn" #'consult-notes)
+;;     (--evil-define-splits "nr" #'consult-notes-search-in-all-notes)
+;;     (--evil-define-splits "nf" "nr")))
 
 ;; (use-package consult-notes
 ;;   :disabled t
@@ -980,24 +980,24 @@ Returns nil if it belongs to no vault."
     (interactive)
     (cl-letf ((symbol-function 'find-file) (symbol-function 'find-file-noselect))
       (obsidian-jump))))
-  ;; (--evil-ex-define-cmds-splits-and-tabs
-  ;;  "nn"
-  ;;  #'obsidian-jump
-  ;;  #'(lambda () (obsidian-jump)))
-  ;; (evil-ex-define-cmd "ni" #'obsidian-insert-link))
-  ;; (with-eval-after-load 'org-capture
-  ;;   (setq org-capture-templates
-  ;;         (doct-add-to org-capture-templates
-  ;;                      '("Obsidian append"
-  ;;                        :keys "c"
-  ;;                        :type plain
-  ;;                        :function (lambda ()
-  ;;                                    (let ((buffer(->> (obsidian-list-all-files)
-  ;;                                                      (--completing-read "File: ")
-  ;;                                                      (find-file-noselect))))
-  ;;                                      (with-current-buffer buffer
-  ;;                                        (goto-char (point-max)))))
-  ;;                        :template "\n")))
+;; (--evil-ex-define-cmds-splits-and-tabs
+;;  "nn"
+;;  #'obsidian-jump
+;;  #'(lambda () (obsidian-jump)))
+;; (evil-ex-define-cmd "ni" #'obsidian-insert-link))
+;; (with-eval-after-load 'org-capture
+;;   (setq org-capture-templates
+;;         (doct-add-to org-capture-templates
+;;                      '("Obsidian append"
+;;                        :keys "c"
+;;                        :type plain
+;;                        :function (lambda ()
+;;                                    (let ((buffer(->> (obsidian-list-all-files)
+;;                                                      (--completing-read "File: ")
+;;                                                      (find-file-noselect))))
+;;                                      (with-current-buffer buffer
+;;                                        (goto-char (point-max)))))
+;;                        :template "\n")))
 
 (require 'markdown-datetree)
 
