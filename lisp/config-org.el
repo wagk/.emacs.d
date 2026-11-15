@@ -487,6 +487,21 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
            (require 'org-roam)
            (--org-roam-dailies-today))))
 
+(with-eval-after-load 'org-agenda
+  (add-to-list 'org-agenda-files "~/TODO.org"))
+
+(with-eval-after-load 'config-evil-helpers
+  (defun --open-todo ()
+    (interactive)
+    (require 'org-datetree)
+    (find-file "~/TODO.org")
+    (org-datetree-find-create-entry
+     '(year month week day)
+     (calendar-current-date)))
+  (--evil-define-splits "day" #'--open-todo)
+  (--evil-define-splits "nf" #'--open-todo))
+
+
 ;; https://github.com/alphapapa/org-super-agenda
 (use-package org-super-agenda
   :after org-agenda

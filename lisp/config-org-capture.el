@@ -56,6 +56,7 @@
                                                it))))))
   (evil-ex-define-cmd "aa" '--org-capture-completing-read)
   (evil-ex-define-cmd "oc" '--org-capture-completing-read)
+  (evil-ex-define-cmd "nc" '--org-capture-completing-read)
   (evil-ex-define-cmd "capture" '--org-capture-completing-read)
   :config
   (cl-defun --org-capture-align-tags ()
@@ -94,7 +95,15 @@ The capture buffer is still narrowed to the entry at this point."
 (use-package doct
   :after org-capture
   :commands (doct doct-add-to)
-  :ensure (:host github :repo "progfolio/doct"))
+  :ensure (:host github :repo "progfolio/doct")
+  :config
+  (setq org-capture-templates
+        (doct-add-to org-capture-templates
+                     '(("Todo"
+                        :keys "todo"
+                        :file "~/TODO.org"
+                        :datetree t
+                        :template "* TODO %?")))))
 
 (cl-defun --dedent-text (text)
   (with-temp-buffer
