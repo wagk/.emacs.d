@@ -73,6 +73,7 @@
    t "Let me use J in org-mode please.")
   ;; (org-startup-indented t)
   (org-startup-indented nil "Should get used to as little syntax sugar as possible")
+  (org-startup-folded 'content)
   (org-footnote-auto-label 'confirm)
   (org-footnote-section nil)
   (org-indent-mode-turns-on-hiding-stars t)
