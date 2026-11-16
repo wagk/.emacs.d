@@ -505,7 +505,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
     (find-file "~/TODO.org")
     (org-datetree-find-create-entry
      '(year month week day)
-     (calendar-current-date)))
+     (calendar-current-date)
+     (widen)))
   (--evil-define-splits "day" #'--open-todo)
   (--evil-define-splits "nf" #'--open-todo)
 
