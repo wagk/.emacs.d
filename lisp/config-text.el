@@ -588,13 +588,15 @@
   (kirigami-global-mode))
 
 (use-package jinx
-  :after config-theme
+  :after (config-theme evil)
   :ensure (:host github :repo "minad/jinx")
   :custom-face
   (jinx-misspelled
    ((default . (:underline t))))
   :general
   ("M-$" 'jinx-correct)
+  :init
+  (evil-ex-define-cmd "dict" #'jinx-correct)
   :config
   (global-jinx-mode)
   (with-eval-after-load 'embark
