@@ -370,6 +370,10 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (:keymaps 'org-agenda-keymap
    :states '(normal motion)
    "c"   #'org-agenda-capture
+   "s"   #'org-agenda-schedule
+   "S"   #'org-save-all-org-buffers
+   "d"   #'org-agenda-deadline
+   "D"   #'org-agenda-kill
    "f"   #'org-agenda-filter
    "g f" #'org-agenda-follow-mode
    "g r" #'org-agenda-redo
