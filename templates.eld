@@ -42,11 +42,13 @@ prog-mode yaml-mode yaml-ts-mode
 (ff (--tempel-maybe-comment) "FIXME (pangt): " q)
 (nn (--tempel-maybe-comment) "NOTE (pangt): " q)
 (tt (--tempel-maybe-comment) "TODO (pangt): " q)
+(rr (--tempel-maybe-comment) "REVIEW COMMENT (pangt): " q)
 
 (ddd (--tempel-maybe-comment) "DEBUG: " q)
 (fff (--tempel-maybe-comment) "FIXME: " q)
 (nnn (--tempel-maybe-comment) "NOTE: " q)
 (ttt (--tempel-maybe-comment) "TODO: " q)
+(rrr (--tempel-maybe-comment) "REVIEW COMMENT:" q)
 
 ;; I think I got too used to this
 (M "=> " q)
