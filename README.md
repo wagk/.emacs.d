@@ -84,8 +84,8 @@ A
 We would normally also use `--with-tree-sitter` if it's `libtree-sitter-dev` is
 present.
 
-```
-make
+``` shell
+make -j $(nproc) -l $(nproc --ignore=1)
 sudo make install
 ```
 
