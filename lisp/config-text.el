@@ -590,6 +590,7 @@
 (use-package jinx
   :after (config-theme evil)
   :ensure (:host github :repo "minad/jinx")
+  :demand t
   :custom-face
   (jinx-misspelled
    ((default . (:underline t))))
