@@ -569,7 +569,31 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
 
 (use-package org-habit
   :ensure nil
-  :after org)
+  :after org
+  :custom
+  ;; default 40 overwrites agenda headlines
+  (org-habit-graph-column 80)
+  (org-habit-show-habits-only-for-today t)
+  :custom-face
+  ;; Neutral intensity ramp from the palette; future days one step lighter.
+  ;; `sol-foreground-i' keeps graph glyphs legible on inverted backgrounds.
+  (org-habit-clear-face
+   ((default . (:inherit (sol-light-foreground sol-superlight-background)))))
+  (org-habit-clear-future-face
+   ((default . (:inherit (sol-light-foreground sol-superlight-background)))))
+  (org-habit-ready-face
+   ((default . (:underline t
+                :inherit (sol-strong-foreground sol-superlight-background)))))
+  (org-habit-ready-future-face
+   ((default . (:inherit sol-superlight-background))))
+  (org-habit-alert-face
+   ((default . (:inherit (sol-strong-foreground sol-superlight-background)))))
+  (org-habit-alert-future-face
+   ((default . (:inherit (sol-strong-foreground sol-superlight-background)))))
+  (org-habit-overdue-face
+   ((default . (:inherit (sol-strong-foreground sol-superlight-background)))))
+  (org-habit-overdue-future-face
+   ((default . (:inherit (sol-strong-foreground sol-superlight-background))))))
 
 (use-package ob-core
   :ensure nil
