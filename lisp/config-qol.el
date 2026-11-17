@@ -828,11 +828,12 @@
   :ensure (:host github :repo "radian-software/apheleia" :branch "main")
   :config
   (with-eval-after-load 'rust-ts-mode
-    ;; disable autoformatting in rust modes because a) using rustfmt
-    ;; is terrible, and b) we aren't smart enough to integrate using
-    ;; eglot-format-buffer, and b.2) we're using eglot.
+    ;; disable autoformatting in rust modes because using rustfmt
+    ;; directly is terrible; eglot buffers use the `--eglot' formatter
+    ;; instead (see config-emacs.el).
     (add-to-list 'apheleia-inhibit-functions
-                 #'(lambda () (derived-mode-p 'rust-mode 'rust-ts-mode))))
+                 #'(lambda () (and (derived-mode-p 'rust-mode 'rust-ts-mode)
+                                   (not (eq apheleia-formatter '--eglot))))))
   ;; upstream only maps bash-ts-mode
   (add-to-list 'apheleia-mode-alist '(sh-mode . shfmt))
   (apheleia-global-mode))

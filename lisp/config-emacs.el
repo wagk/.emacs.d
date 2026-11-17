@@ -1049,11 +1049,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-managed-mode-hook . (lambda ()
                                "Disable inlay hints by default"
                                (eglot-inlay-hints-mode -1)))
-  (eglot-managed-mode-hook . (lambda ()
-                               (when (eglot-managed-p)
-                                 (when (featurep 'rust-mode)
-                                   (setq-local rust-format-on-save nil))
-                                 (add-hook 'before-save-hook #'eglot-format-buffer -10 t))))
   :config
   (setf (plist-get eglot-events-buffer-config :size) 0)
   ;; https://gluer.org/blog/improving-eglot-performance/
@@ -1096,17 +1091,89 @@ Returns a string, or nil if there is no path associated with the buffer."
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
     (save-some-buffers t #'save-some-buffers-root))
 
+  (cl-defun --apheleia-eglot-format (&key buffer scratch callback &allow-other-keys)
+    "Apheleia formatter using BUFFER's eglot server (textDocument/formatting).
+The server formats its own view of BUFFER, so this must run first in a
+formatter chain."
+    (condition-case err
+        (with-current-buffer buffer
+          (let ((linepos eglot-move-to-linepos-function))
+            (eglot--signal-textDocument/didChange)
+            (jsonrpc-async-request
+             (eglot--current-server-or-lose)
+             :textDocument/formatting
+             (list :textDocument (eglot--TextDocumentIdentifier)
+                   :options (list :tabSize tab-width
+                                  :insertSpaces (if indent-tabs-mode :json-false t)
+                                  :insertFinalNewline (if require-final-newline t :json-false)
+                                  :trimFinalNewlines (if delete-trailing-lines t :json-false)))
+             :success-fn
+             (lambda (edits)
+               (funcall callback
+                        (condition-case err
+                            (with-current-buffer scratch
+                              ;; The server's position encoding is buffer-local to BUFFER.
+                              (setq-local eglot-move-to-linepos-function linepos)
+                              (refactor-apply-text-edits (eglot--convert-lsp-edits edits)
+                                                         :silent t)
+                              nil)
+                          (error err))))
+             :error-fn
+             (lambda (err)
+               (funcall callback (list 'error (plist-get err :message))))
+             :timeout-fn
+             (lambda ()
+               (funcall callback '(error "eglot formatting request timed out"))))))
+      ;; Apheleia waits on CALLBACK forever if we signal instead.
+      (error (funcall callback err))))
+
+  (with-eval-after-load 'apheleia
+    (setf (alist-get '--eglot apheleia-formatters) #'--apheleia-eglot-format))
+
+  (defun --eglot-setup-formatting ()
+    "Format eglot buffers on save via apheleia, or `eglot-format-buffer' if remote.
+Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
+    (when (and (eglot-managed-p) (featurep 'rust-mode))
+      (setq-local rust-format-on-save nil))
+    (cond
+     ((not (and (eglot-managed-p)
+                (eglot-server-capable :documentFormattingProvider)))
+      (remove-hook 'before-save-hook #'eglot-format-buffer t)
+      (when (eq (bound-and-true-p apheleia-formatter) '--eglot)
+        (kill-local-variable 'apheleia-formatter)
+        ;; Fall back to whatever apheleia would have chosen without eglot.
+        (when (and (bound-and-true-p apheleia-mode)
+                   (run-hook-with-args-until-success 'apheleia-inhibit-functions))
+          (apheleia-mode -1))))
+     ((file-remote-p (or buffer-file-name default-directory))
+      (add-hook 'before-save-hook #'eglot-format-buffer -10 t))
+     (t
+      (setq-local apheleia-formatter '--eglot)
+      ;; `apheleia-inhibit-functions' is only consulted when
+      ;; `apheleia-mode' turns on, which precedes eglot connecting.
+      (when (and (bound-and-true-p apheleia-global-mode)
+                 (not apheleia-mode))
+        (apheleia-mode-maybe)))))
+
+  (add-hook 'eglot-managed-mode-hook #'--eglot-setup-formatting)
+
   (defun --eglot-toggle-autoformat-for-buffer ()
     (interactive)
-    (if (not (eglot-managed-p))
-        (message "Buffer not managed by eglot")
-      (if (cl-find #'eglot-format-buffer
-                   (buffer-local-value 'before-save-hook (current-buffer)))
-          (progn
-            (remove-hook 'before-save-hook #'eglot-format-buffer t)
-            (message "Removed eglot-format-buffer"))
-        (add-hook 'before-save-hook #'eglot-format-buffer nil t)
-        (message "Added eglot-format-buffer"))))
+    (cond
+     ((not (eglot-managed-p))
+      (message "Buffer not managed by eglot"))
+     ((memq #'eglot-format-buffer before-save-hook)
+      (remove-hook 'before-save-hook #'eglot-format-buffer t)
+      (message "Removed eglot-format-buffer"))
+     ((file-remote-p (or buffer-file-name default-directory))
+      (add-hook 'before-save-hook #'eglot-format-buffer -10 t)
+      (message "Added eglot-format-buffer"))
+     (t
+      ;; `apheleia-inhibit' keeps `--eglot-setup-formatting' from
+      ;; re-enabling it on reconnect.
+      (setq-local apheleia-inhibit apheleia-mode)
+      (apheleia-mode (if apheleia-inhibit -1 1))
+      (message "apheleia-mode %s" (if apheleia-mode "enabled" "disabled")))))
 
   (evil-ex-define-cmd "lformat" #'--eglot-toggle-autoformat-for-buffer)
 
