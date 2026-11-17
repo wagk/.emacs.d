@@ -514,8 +514,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (with-eval-after-load 'consult
     (defun --find-in-todo ()
       (interactive)
-      (with-current-buffer (find-file-noselect "~/TODO.org")
-        (consult-line)))
+      (find-file "~/TODO.org")
+      (consult-line))
     (--evil-define-splits "fn" #'--find-in-todo)))
 
 ;; https://github.com/alphapapa/org-super-agenda
