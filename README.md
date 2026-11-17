@@ -56,15 +56,19 @@ Note we are currently building from source from the `feature/igc3`
 branch of the emacs source.
 
 ``` shell
+LDFLAGS="-fuse-ld=mold"
 CFLAGS="-g3 -O3 -march=native" ./configure \
       --with-native-compilation            \
       --with-xpm=ifavailable               \
       --with-tree-sitter                   \
       --with-file-notification=inotify     \
       --with-libgmp                        \
+      --with-imagemagick                   \
+      --without-included-regex             \
       --without-compress-install           \
       --enable-link-time-optimization      \
       --disable-gc-mark-trace              \
+      --with-gnutls                        \
       --with-mps
 ```
 
