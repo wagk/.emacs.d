@@ -194,7 +194,8 @@
    ((default . (:foreground unspecified
                 :background unspecified
                 :inherit (sol-light-foreground org-table)))))
-  :hook ((org-insert-heading-hook . evil-insert-state))
+  :hook ((org-insert-heading-hook . evil-insert-state)
+         (org-log-buffer-setup-hook . evil-insert-state))
   :init
   (with-eval-after-load 'ol
     (setf (cdr (assoc 'file org-link-frame-setup)) 'find-file))
