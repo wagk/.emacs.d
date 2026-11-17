@@ -784,7 +784,6 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :ensure (:host github :repo "sulami/literate-calc-mode.el" :branch "master")
   :hook
   (org-mode-hook . literate-calc-minor-mode)
-  (markdown-mode-hook . literate-calc-minor-mode)
-  (markdown-ts-mode-hook . literate-calc-minor-mode))
+  (markdown-mode-hook . literate-calc-minor-mode))
 
 (provide 'config-org)

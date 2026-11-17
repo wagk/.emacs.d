@@ -95,7 +95,9 @@
 
 (use-package no-littering
   :ensure (:host github :repo "emacscollective/no-littering")
-  :after f
+  ;; Built-ins only, no `:after f': f is queued after the `elpaca-wait'
+  ;; below, so depending on it would defer no-littering past the rest of
+  ;; init, e.g. the treesit grammar check in config-markdown.el.
   :config
   (setq backup-directory-alist `(("." .  ,(file-name-concat
                                            no-littering-etc-directory
@@ -103,9 +105,8 @@
   ;; no-littering's top-level setq clobbers `tempel-path' with a string;
   ;; restore the list form rooted at .emacs.d/templates.eld.
   (setq tempel-path (list (locate-user-emacs-file "templates.eld")))
-  (let ((dir (f-join no-littering-etc-directory "auto-save/")))
-    (unless (f-exists-p dir)
-      (f-mkdir dir))
+  (let ((dir (file-name-concat no-littering-etc-directory "auto-save/")))
+    (make-directory dir t)
     (add-to-list 'auto-save-file-name-transforms
                  `(".*" ,dir t))))
 

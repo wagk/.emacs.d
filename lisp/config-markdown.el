@@ -235,12 +235,14 @@
            (featurep 'treesit)
            (treesit-language-available-p 'markdown))
   :ensure nil
-  :defines markdown-mode-hook
   :after config-theme
   :init
   (add-to-list 'major-mode-remap-alist '(markdown-mode . markdown-ts-mode))
   :config
-  (setq markdown-ts-mode-hook markdown-mode-hook)
+  ;; Run, rather than copy, `markdown-mode-hook': it may be void here
+  ;; and gains entries later (e.g. evil-markdown).
+  (add-hook 'markdown-ts-mode-hook
+            (lambda () (run-hooks 'markdown-mode-hook)))
   (font-lock-add-keywords
    'markdown-ts-mode `((,--markdown-tag-keyword-regex 0 '--markdown-tag-face)
                        (,--markdown-date-timestamp-regex 0 '--markdown-date-timestamp-face)
@@ -689,8 +691,7 @@ Returns nil if it belongs to no vault."
          (org-capture nil "ddff"))
        :if (lambda ()
              (and (buffer-file-name)
-                  (or (eq major-mode 'gfm-mode)
-                      (eq major-mode 'markdown-mode)))))
+                  (derived-mode-p 'markdown-mode 'markdown-ts-mode))))
       ("d f" "into a specific file"
        (lambda () (interactive)
          (require 'org-capture)
@@ -730,8 +731,7 @@ Returns nil if it belongs to no vault."
                  default-directory))
        :if (lambda ()
              (and (buffer-file-name)
-                  (or (eq major-mode 'gfm-mode)
-                      (eq major-mode 'markdown-mode)))))
+                  (derived-mode-p 'markdown-mode 'markdown-ts-mode))))
       ("t f" "In file"
        (lambda () (interactive)
          (require 'rg)
@@ -756,8 +756,7 @@ Returns nil if it belongs to no vault."
                  default-directory))
        :if (lambda ()
              (and (buffer-file-name)
-                  (or (eq major-mode 'gfm-mode)
-                      (eq major-mode 'markdown-mode)))))
+                  (derived-mode-p 'markdown-mode 'markdown-ts-mode))))
       ("T f" "In file"
        (lambda () (interactive)
          (require 'rg)
