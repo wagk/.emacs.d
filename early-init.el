@@ -45,6 +45,11 @@
 (setq native-comp-async-env-modifier-form
       '(setq load-prefer-newer t))
 
+(when (and (featurep 'native-compile)
+           (fboundp 'native-comp-available-p)
+           (native-comp-available-p))
+  (setq native-comp-async-jobs-number (max 1 (- (num-processors) 1))))
+
 ;; macOS + Homebrew GCC only: help native-comp find libemutls_w etc.
 ;; when Emacs is launched outside a shell (Finder, Dock, Spotlight).
 (when (and (eq system-type 'darwin)
