@@ -161,14 +161,14 @@ org-mode
 
 (h (org-insert-heading) q)
 (sh (org-insert-subheading nil) q)
-(t (org-insert-todo-heading nil) q)
-(st (org-insert-todo-subheading nil) q)
+(ht (org-insert-todo-heading nil) q)
+(sht (org-insert-todo-subheading nil) q)
 
 ;; end of subtree
 (hh (org-insert-heading '(4)) q)
 (shh (org-insert-subheading '(4)) q)
-(tt (org-insert-todo-heading '(4)) q)
-(stt (org-insert-todo-subheading '(4)) q)
+(htt (org-insert-todo-heading '(4)) q)
+(shtt (org-insert-todo-subheading '(4)) q)
 
 (ii "- [ ] " q)
 
