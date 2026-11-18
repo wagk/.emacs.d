@@ -86,8 +86,7 @@
   (org-default-notes-file "~/.TODO")
   (org-M-RET-may-split-line nil)
   (org-return-follows-link t)
-  (org-todo-keywords '((sequence "TODO(t)" "OPEN(o)" "WAIT(w@)" "|" "DONE(d!/@)" "DONT(n@)" "DROP(p@)")))
-  ;; (org-todo-keywords '((sequence "TODO(t)" "WAIT(w)" "|" "DONE(d)" "SKIP(s)")))
+  (org-todo-keywords '((sequence "TODO(t)" "OPEN(o)" "WAIT(w@)" "|" "DONE(d!/@)" "DROP(x@)")))
   (org-enforce-todo-checkbox-dependencies
    nil "Sometimes we are able to skip dependencies as things happen")
   (org-enforce-todo-dependencies
@@ -289,7 +288,23 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
      :keymaps 'org-mode-map
      :states '(normal)
      :prefix my-default-evil-leader-key
-     "o p" 'my-org-paste-clipboard-screenshot)))
+     "o p" 'my-org-paste-clipboard-screenshot))
+
+  (defun --org-select-todo-state (&optional current)
+    (let* ((states (--> org-todo-keywords-1
+                        (copy-sequence it)
+                        (delete-dups it)
+                        ;; should be an illegal todo state, so this
+                        ;; should work as a placeholder
+                        (push "<EMPTY STATE>" it)))
+           (keyword (if (length= states 1)
+                        (car states)
+                      (completing-read "State: " states nil :require-match))))
+      (unless (string= "<EMPTY STATE>" keyword)
+        keyword)))
+  ;; Single choke point for both `org-todo' and agenda `t'.
+  (advice-add 'org-fast-todo-selection :override #'--org-select-todo-state))
+
 
 (use-package org-contrib
   :after org
