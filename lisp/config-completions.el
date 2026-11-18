@@ -541,7 +541,21 @@
    "C-\\"    'embark-act)
   (:states 'motion
    "C-<SPC>" 'embark-act
-   "C-\\"    'embark-act))
+   "C-\\"    'embark-act)
+  :config
+  (with-eval-after-load 'config-project
+    ;; `--compile-command-remove' is defined in config-project.el.
+    (defvar-keymap --embark-compile-history-map
+      :parent embark-general-map
+      "d" #'--compile-command-remove)
+    (add-to-list 'embark-keymap-alist
+                 '(compile-history . --embark-compile-history-map))
+    ;; Stay in the prompt and refresh candidates after removal.
+    (unless (consp embark-quit-after-action)
+      (setq embark-quit-after-action `((t . ,embark-quit-after-action))))
+    (setf (alist-get '--compile-command-remove embark-quit-after-action) nil)
+    (add-to-list 'embark-post-action-hooks
+                 '(--compile-command-remove embark--restart))))
 
 (use-package embark-consult
   :after embark)
