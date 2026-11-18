@@ -408,7 +408,6 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                                             (org-save-all-org-buffers)
                                             (org-agenda-quit)))
   :custom
-  (org-insert-heading-respect-content t)
   (org-agenda-custom-commands '(("A" "TODOs and Agenda items"
                                  ((agenda "")
                                   (alltodo "")))))
