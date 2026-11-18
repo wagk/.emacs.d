@@ -343,15 +343,15 @@
   :config
   (with-eval-after-load 'context-transient
     (context-transient-define scratch
-      :doc "Scratch buffer operations."
-      :buffer "*scratch*"
-      :menu
-      ["Persistent Scratch"
-       [("w" "Write" persistent-scratch-save)
-        ("e" "Read" persistent-scratch-restore)
-        ("n" "New buffer" persistent-scratch-new-backup)]
-       [("f w" "Write to file" persistent-scratch-save-to-file)
-        ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
+                              :doc "Scratch buffer operations."
+                              :buffer "*scratch*"
+                              :menu
+                              ["Persistent Scratch"
+                               [("w" "Write" persistent-scratch-save)
+                                ("e" "Read" persistent-scratch-restore)
+                                ("n" "New buffer" persistent-scratch-new-backup)]
+                               [("f w" "Write to file" persistent-scratch-save-to-file)
+                                ("f e" "Read from file" persistent-scratch-restore-from-file)]])))
 
 (use-package link-hint
   :after (avy evil)
@@ -879,6 +879,12 @@
   :after ghostel
   :config
   (ghostel-shell-command-global-mode))
+
+(use-package ghostel-status
+  :ensure nil
+  :after (ghostel evil)
+  :config
+  (evil-ex-define-cmd "s[next]" #'ghostel-status-next))
 
 (use-package ghostel-comint
   :ensure nil
