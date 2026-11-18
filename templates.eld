@@ -159,6 +159,19 @@ org-mode
 (sql "#+begin_src sql" n> q n> "#+end_src")
 (sqlx "#+begin_src sql" n> q n> "#+end_src")
 
+(h (org-insert-heading) q)
+(sh (org-insert-subheading nil) q)
+(t (org-insert-todo-heading nil) q)
+(st (org-insert-todo-subheading nil) q)
+
+;; end of subtree
+(hh (org-insert-heading '(4)) q)
+(shh (org-insert-subheading '(4)) q)
+(tt (org-insert-todo-heading '(4)) q)
+(stt (org-insert-todo-subheading '(4)) q)
+
+(ii "- [ ] " q)
+
 ;; not _actually_ an org quote block, but feels more natural to me
 (quote "#+begin_example " > n q n> "#+end_example")
 (ex "#+begin_example " > n q n> "#+end_example")
