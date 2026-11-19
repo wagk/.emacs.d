@@ -2,10 +2,11 @@
 
 ;; Org links to jj revisions, in the spirit of orgit.  Formats:
 ;;
-;;   jj:DIRECTORY::CHANGE-ID@COMMIT-ID               a revision
-;;   jj:DIRECTORY::CHANGE-ID@COMMIT-ID::PATH::LINE   a place in a file
+;;   jj:DIRECTORY::CHANGE-ID[@COMMIT-ID]               a revision
+;;   jj:DIRECTORY::CHANGE-ID[@COMMIT-ID]::PATH::LINE   a place in a file
 ;;
-;; Both ids are stored because neither survives everything alone: a
+;; By default (see `config-jj-org-link-include-commit') both ids are
+;; stored because neither survives everything alone: a
 ;; change id follows rewrites but vanishes on `jj abandon' (and becomes
 ;; ambiguous when divergent), while a commit id is frozen to one
 ;; snapshot but still resolves after the commit is hidden, until
@@ -17,6 +18,8 @@
 ;; File links pin `@' as freshly snapshotted, so PATH::LINE refers to
 ;; the code exactly as it was when the link was stored.  For them the
 ;; commit id is preferred and the change id is the fallback.
+;;
+;; [SLOP] Author: Claude
 
 (require 'ol)
 (require 'config-jj-git-link)
@@ -29,6 +32,24 @@
 (declare-function which-function "which-func")
 (defvar git-link-commit-remote-alist)
 (defvar git-link-remote-alist)
+
+(defcustom config-jj-org-link-include-commit t
+  "Which stored jj links carry the \"@COMMIT-ID\" part.
+Without it a link is shorter but has nothing to fall back on once its
+change id is abandoned or divergent, and a file link follows the change
+id of `@', whose contents move on every edit, so its line can drift."
+  :type '(choice (const :tag "All links" t)
+                 (const :tag "No links" nil)
+                 (const :tag "Only file links" file)
+                 (const :tag "Only revision links" revision))
+  :group 'personal)
+
+(cl-defun config-jj-org-link--rev-spec (kind change commit)
+  "Return CHANGE, plus \"@COMMIT\" if wanted for links of KIND.
+KIND is `file' or `revision'; see `config-jj-org-link-include-commit'."
+  (if (memq config-jj-org-link-include-commit (list t kind))
+      (format "%s@%s" change commit)
+    change))
 
 (defconst config-jj-org-link--ids-template
   "change_id ++ \" \" ++ commit_id ++ \" \" ++ description.first_line() ++ \"\\n\""
@@ -98,7 +119,8 @@ Without the message org silently stores some other link type."
     (pcase-let ((`(,change ,commit . ,subject) ids))
       (org-link-store-props
        :type "jj"
-       :link (format "jj:%s::%s@%s" (abbreviate-file-name root) change commit)
+       :link (format "jj:%s::%s" (abbreviate-file-name root)
+                     (config-jj-org-link--rev-spec 'revision change commit))
        :description (format "%s %s: %s"
                             (file-name-nondirectory root)
                             (substring change 0 8)
@@ -132,8 +154,9 @@ Return nil for files jj does not track, so org falls back to `file:'."
                                  (ignore-errors (which-function)))))
           (org-link-store-props
            :type "jj"
-           :link (format "jj:%s::%s@%s::%s::%d" (abbreviate-file-name root)
-                         (nth 0 ids) (nth 1 ids) file line)
+           :link (format "jj:%s::%s::%s::%d" (abbreviate-file-name root)
+                         (config-jj-org-link--rev-spec 'file (nth 0 ids) (nth 1 ids))
+                         file line)
            :description (if defun-name
                             (format "%s:%d (%s)" file line defun-name)
                           (format "%s:%d" file line))))))))
@@ -160,11 +183,11 @@ is usable."
     (or (cl-loop for r in order
                  for first = t then nil
                  when (and r (config-jj-org-link--resolve r))
-                   return (progn
-                            (unless first
-                              (message "jj: %s no longer resolves uniquely; using %s"
-                                       (car order) r))
-                            r))
+                 return (progn
+                          (unless first
+                            (message "jj: %s no longer resolves uniquely; using %s"
+                                     (car order) r))
+                          r))
         (user-error "jj: %s does not resolve to one revision" rev))))
 
 (cl-defun config-jj-org-link--unchanged-p (rev file)
