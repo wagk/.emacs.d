@@ -322,6 +322,15 @@ instead of turning the line into one, as `sht' does."
     (org-insert-heading arg)
     (cond
      ((org-at-heading-p) (org-do-demote))
+     ((org-at-item-p) (org-indent-item))))
+
+  (defun --org-insert-todo-subheading (arg &optional force-heading)
+    "`org-insert-todo-subheading' that also takes FORCE-HEADING.
+`org-insert-todo-heading' reads ARG (4) as \"force first state\", so
+end-of-subtree insertion has to go through FORCE-HEADING instead."
+    (org-insert-todo-heading arg force-heading)
+    (cond
+     ((org-at-heading-p) (org-do-demote))
      ((org-at-item-p) (org-indent-item)))))
 
 
