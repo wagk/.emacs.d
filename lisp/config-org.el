@@ -310,6 +310,14 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   :after org
   :ensure (:host github :repo "emacsmirror/org-contrib"))
 
+;; org-link pretty much
+(use-package ol
+  :ensure nil
+  :after (org evil)
+  :init
+  (evil-ex-define-cmd "oy" #'org-store-link)
+  (evil-ex-define-cmd "ny" #'org-store-link))
+
 (use-package org-persist
   :ensure nil
   :after org
@@ -390,7 +398,7 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "S"   #'org-save-all-org-buffers
    "d"   #'org-agenda-deadline
    "D"   #'org-agenda-kill
-   "f"   #'org-agenda-filter
+   "f"   #'org-agenda-filter ;; "F" is already bound.
    "g f" #'org-agenda-follow-mode
    "g r" #'org-agenda-redo
    "g t" nil
@@ -440,9 +448,8 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
   (with-eval-after-load 'config-evil-helpers
     (--evil-define-splits "agenda" #'(lambda () (interactive (org-agenda nil "A"))))
     (--evil-define-splits "nn" #'(lambda () (interactive (org-agenda nil "A"))))
-    (--evil-define-splits "oo" #'(lambda () (interactive (org-agenda nil "A"))))
-    (--evil-define-splits "og" #'(lambda () (interactive (org-agenda nil "A"))))
-    (--evil-define-splits "to" #'org-tags-view))
+    (--evil-define-splits "to" #'org-tags-view)
+    (--evil-define-splits "nt" #'org-tags-view))
 
   (cl-defun --run-with-local-idle-timer (secs repeat function &rest args)
     "Like `run-with-idle-timer', but always runs in the `current-buffer'.
