@@ -67,6 +67,9 @@ DIRECTORY defaults to `default-directory'."
     (with-current-buffer buf
       (let ((inhibit-read-only t))
         (erase-buffer)
+        ;; Buffers are reused by revision name, possibly across repos;
+        ;; later lookups (e.g. `config-jj-org-link-store') rely on this.
+        (setq default-directory (file-name-as-directory dir))
         (let ((default-directory dir))
           (let ((exit-code (call-process "jj" nil t nil
                                          "--no-pager" "show"

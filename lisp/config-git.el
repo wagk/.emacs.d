@@ -855,7 +855,9 @@ workgin copy and update the JJ op log after files have been modified:
   (add-hook 'after-save-hook 'jj-undirty)
   (require 'config-jj-blame-mode)
   (require 'config-jj-todo)
-  (require 'config-jj-git-link))
+  (require 'config-jj-git-link)
+  (with-eval-after-load 'ol
+    (require 'config-jj-org-link)))
 ;; (remove-hook 'after-save-hook 'jj-undirty)
 
 (with-eval-after-load 'project
