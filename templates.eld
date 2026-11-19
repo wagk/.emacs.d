@@ -29,9 +29,9 @@
 
 fundamental-mode text-mode prog-mode
 
-(/date (format-time-string "%F"))
-(/time (format-time-string "%H:%M"))
-(/now (format-time-string "%F %H:%M"))
+(/date (format-time-string "%F") q)
+(/time (format-time-string "%H:%M") q)
+(/now (format-time-string "%FT%H:%M") q)
 
 prog-mode yaml-mode yaml-ts-mode
 
