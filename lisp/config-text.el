@@ -595,17 +595,14 @@
   (jinx-misspelled
    ((default . (:underline t))))
   :general
-  ("M-$" 'jinx-correct)
+  ("M-$" 'jinx-correct
+   [remap evil-prev-flyspell-error] #'jinx-previous
+   [remap evil-next-flyspell-error] #'jinx-next
+   [remap ispell-word] #'jinx-correct)
   :init
   (evil-ex-define-cmd "dict" #'jinx-correct)
   :config
   (global-jinx-mode)
-  (with-eval-after-load 'evil-collection-unimpaired
-    (general-define-key
-     :states '(normal motion visual)
-     :keymaps 'evil-collection-unimpaired-mode-map
-     "[ d" #'jinx-previous
-     "] d" #'jinx-next))
   (with-eval-after-load 'embark
     (general-define-key
      :keymaps 'embark-identifier-map
