@@ -1553,18 +1553,24 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
 
   (evil-ex-define-cmd "gt" 'tab-bar-switch-to-next-tab)
   (evil-ex-define-cmd "gT" 'tab-bar-switch-to-prev-tab)
-  ;; expanded `(interactive "<f>")' below; evil-set-command-properties via
-  ;; with-eval-after-load preserves the `:ex-arg file' the macro would set.
-  (defun my-tab-bar-tab-edit (file)
-    (interactive (list (when evil-called-from-ex-p (evil-ex-file-arg))))
-    (let ((tab-bar-new-tab-choice (if file file "*scratch*")))
-      (tab-bar-new-tab)))
-  (with-eval-after-load 'evil
-    (evil-set-command-properties #'my-tab-bar-tab-edit :ex-arg 'file))
-  (evil-ex-define-cmd "tabn[ew]" 'my-tab-bar-tab-edit)
+
+  ;; so it turns out evil-maps.el already binds tab-bar stuff it it
+  ;; exists
+
+  ;; ;; expanded `(interactive "<f>")' below; evil-set-command-properties via
+  ;; ;; with-eval-after-load preserves the `:ex-arg file' the macro would set.
+  ;; (defun my-tab-bar-tab-edit (file)
+  ;;   (interactive (list (when evil-called-from-ex-p (evil-ex-file-arg))))
+  ;;   (let ((tab-bar-new-tab-choice (if file file "*scratch*")))
+  ;;     (tab-bar-new-tab)))
+  ;; (with-eval-after-load 'evil
+  ;;   (evil-set-command-properties #'my-tab-bar-tab-edit :ex-arg 'file))
+  ;; (evil-ex-define-cmd "tabn[ew]" 'my-tab-bar-tab-edit)
+  ;; (evil-ex-define-cmd "tabnew" 'tab-bar-new-tab)
+  ;; (evil-ex-define-cmd "tabn[ext]" 'tab-bar-new-tab)
   (evil-ex-define-cmd "tabe[dit]" 'tab-bar-new-tab)
-  (evil-ex-define-cmd "tabc[lose]" 'tab-bar-close-tab)
-  (evil-ex-define-cmd "tabo[ther]" 'tab-bar-close-other-tabs)
+  ;; (evil-ex-define-cmd "tabc[lose]" 'tab-bar-close-tab)
+  ;; (evil-ex-define-cmd "tabo[nly]" 'tab-bar-close-other-tabs)
   ;; expanded `(interactive "<a>")'; with-eval-after-load attaches `:ex-arg t'.
   (defun --tab-bar-rename-tab (name)
     (interactive (list (when evil-called-from-ex-p evil-ex-argument)))

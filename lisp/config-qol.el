@@ -884,7 +884,8 @@
   :ensure nil
   :after (ghostel evil)
   :config
-  (evil-ex-define-cmd "s[next]" #'ghostel-status-next))
+  (ghostel-status-indicator-mode
+   (evil-ex-define-cmd "s[next]" #'ghostel-status-next)))
 
 (use-package ghostel-comint
   :ensure nil

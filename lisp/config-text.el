@@ -596,11 +596,14 @@
    ((default . (:underline t))))
   :general
   ("M-$" 'jinx-correct
+   ;; [ s
    [remap evil-prev-flyspell-error] #'jinx-previous
+   ;; ] s
    [remap evil-next-flyspell-error] #'jinx-next
+   ;; z=
    [remap ispell-word] #'jinx-correct)
   :init
-  (evil-ex-define-cmd "dict" #'jinx-correct)
+  (evil-ex-define-cmd "spell" #'jinx-correct)
   :config
   (global-jinx-mode)
   (with-eval-after-load 'embark
