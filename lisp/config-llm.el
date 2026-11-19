@@ -1,5 +1,7 @@
 ;; -*- lexical-binding: nil; -*-
 
+(defvar evil-ex-bang)
+
 (use-package gptel
   :after (general evil config-evil-helpers)
   :custom
@@ -244,15 +246,17 @@ flymake/flycheck diagnostics on the region or current line."
                                        (claude-code--do-send-command text))))
   (evil-ex-define-cmd "ce"       #'claude-code-send-escape)
   (evil-ex-define-cmd "clt"      #'claude-code-toggle)
-  (--evil-define-splits "clc"    #'--claude-code)
-  (--evil-define-splits "clb"    #'--claude-code)
+  (--evil-define-splits "clc"    #'--claude-code :bang t)
+  (--evil-define-splits "clb"    #'--claude-code :bang t)
   (--evil-define-splits "cb"     "clb")
   (evil-ex-define-cmd "ct"       #'claude-code-toggle)
 
   (defun --claude-code ()
     "Spins up a claude code instance if there isn't one associated
 with the project. Switch to it otherwise. Delete the window if
-already on a claude code buffer."
+already on a claude code buffer.
+
+With `evil-ex-bang' (e.g. `:cb!'), always start a fresh instance."
     (interactive)
     (let* ((dir (or (when (project-current)
                       (project-root (project-current)))
@@ -265,7 +269,7 @@ already on a claude code buffer."
                            (file-in-directory-p
                             (buffer-local-value 'default-directory buf)
                             dir)))))))
-      (if buffers
+      (if (and buffers (not evil-ex-bang))
           (claude-code-switch-to-buffer)
         (claude-code))))
 
