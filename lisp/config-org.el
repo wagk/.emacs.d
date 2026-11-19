@@ -396,9 +396,6 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
    "c"   #'org-agenda-capture
    "s"   #'org-agenda-schedule
    "S"   #'org-save-all-org-buffers
-   "d"   #'org-agenda-deadline
-   "D"   #'org-agenda-kill
-   "f"   #'org-agenda-filter ;; "F" is already bound.
    "g f" #'org-agenda-follow-mode
    "g r" #'org-agenda-redo
    "g t" nil
@@ -415,6 +412,20 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
                                             (interactive)
                                             (org-save-all-org-buffers)
                                             (org-agenda-quit)))
+  :init
+  ;; [SLOP] Author: Claude. evil-collection binds normal-state "f", "d" and
+  ;; "D" when org-agenda loads, after `:general' above; its setup hook runs
+  ;; later.
+  (defun --org-agenda-evil-override-keys (&optional mode &rest _)
+    (when (memq mode '(nil org-agenda))
+      (general-def :keymaps 'org-agenda-keymap :states '(normal motion)
+        "d" #'org-agenda-deadline
+        "D" #'org-agenda-kill
+        "f" #'org-agenda-filter))) ;; "F" is already bound.
+  (add-hook 'evil-collection-setup-hook #'--org-agenda-evil-override-keys)
+  ;; The hook has already fired if org-agenda loaded before this form.
+  (when (featurep 'org-agenda)
+    (--org-agenda-evil-override-keys))
   :custom
   (org-agenda-custom-commands '(("A" "TODOs and Agenda items"
                                  ((agenda "")
