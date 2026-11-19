@@ -160,13 +160,13 @@ org-mode
 (sqlx "#+begin_src sql" n> q n> "#+end_src")
 
 (h (--org-tempel-heading #'org-insert-heading) q)
-(sh (--org-tempel-heading #'org-insert-subheading nil) q)
+(sh (--org-tempel-heading #'--org-insert-subheading nil) q)
 (ht (--org-tempel-heading #'org-insert-todo-heading nil) q)
 (sht (--org-tempel-heading #'org-insert-todo-subheading nil) q)
 
 ;; end of subtree
 (hh (--org-tempel-heading #'org-insert-heading '(4)) q)
-(shh (--org-tempel-heading #'org-insert-subheading '(4)) q)
+(shh (--org-tempel-heading #'--org-insert-subheading '(4)) q)
 (htt (--org-tempel-heading #'org-insert-todo-heading '(4)) q)
 (shtt (--org-tempel-heading #'org-insert-todo-subheading '(4)) q)
 

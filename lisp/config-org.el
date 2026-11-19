@@ -313,7 +313,16 @@ Returns nil so tempel inserts nothing extra."
     (let ((org-blank-before-new-entry
            (cons '(heading . auto) org-blank-before-new-entry)))
       (apply fn args)
-      nil)))
+      nil))
+
+  (defun --org-insert-subheading (arg)
+    "`org-insert-subheading' minus its `forward-char' at bol.
+That nudge makes tempel's `sh' add a heading after the current line
+instead of turning the line into one, as `sht' does."
+    (org-insert-heading arg)
+    (cond
+     ((org-at-heading-p) (org-do-demote))
+     ((org-at-item-p) (org-indent-item)))))
 
 
 (use-package org-contrib
