@@ -602,10 +602,45 @@
    [remap evil-next-flyspell-error] #'jinx-next
    ;; z=
    [remap ispell-word] #'jinx-correct)
+  (:states 'normal
+   "zg" #'my-jinx-good-word
+   "zw" #'my-jinx-wrong-word
+   "zG" #'my-jinx-good-session-word
+   "zuG" #'my-jinx-undo-session-word)
   :init
   (evil-ex-define-cmd "spell" #'jinx-correct)
   :config
   (global-jinx-mode)
+  ;; Vim's `zg' family.  Enchant has no neutral remove (its remove also
+  ;; excludes) and jinx has no session exclude, so `zug', `zuw', `zW' and
+  ;; `zuW' are left out.  Relies on jinx internals (`jinx--save-*'), so
+  ;; recheck after jinx updates.
+  (defun my-jinx-save-word (save action &optional count)
+    "Call jinx save function SAVE with ACTION on the word at point.
+COUNT selects the dictionary in `jinx--dicts', as with Vim's `zg'."
+    (let* ((bounds (or (jinx--bounds-of-word) (user-error "No word at point")))
+           (word (buffer-substring-no-properties (car bounds) (cdr bounds))))
+      ;; Each leading key char selects the next dictionary.
+      (funcall save action ?@ (concat (make-string (1- (or count 1)) ?@) word))
+      ;; `jinx--recheck-overlays' only clears overlays; refontify so that
+      ;; newly wrong words get highlighted too.
+      (jinx--cleanup)))
+  (defun my-jinx-good-word (count)
+    "Add the word at point to the COUNTth personal dictionary, like Vim's `zg'."
+    (interactive "p")
+    (my-jinx-save-word #'jinx--save-personal 'add count))
+  (defun my-jinx-wrong-word (count)
+    "Exclude the word at point via the COUNTth personal dictionary, like Vim's `zw'."
+    (interactive "p")
+    (my-jinx-save-word #'jinx--save-personal 'remove count))
+  (defun my-jinx-good-session-word ()
+    "Accept the word at point in this buffer, like Vim's `zG'."
+    (interactive)
+    (my-jinx-save-word #'jinx--save-session 'add))
+  (defun my-jinx-undo-session-word ()
+    "Undo `my-jinx-good-session-word' in this buffer, like Vim's `zuG'."
+    (interactive)
+    (my-jinx-save-word #'jinx--save-session 'remove))
   (with-eval-after-load 'embark
     (general-define-key
      :keymaps 'embark-identifier-map
