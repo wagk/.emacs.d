@@ -25,6 +25,9 @@
   (elisp-fontify-semantically t)
   ;; (lisp-indent-function #'common-lisp-indent-function)
   (lisp-indent-function #'lisp-indent-function)
+  :custom-face
+  (elisp-rx
+   ((default . (:foreground ,sol-blue))))
   :init
   (cl-defun --update-emacs-lisp-mode-line-name ()
     "Lifted from the emacs-lisp define-derived-mode. With some edits to the face
