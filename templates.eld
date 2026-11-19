@@ -161,8 +161,8 @@ org-mode
 
 (h (--org-tempel-heading #'org-insert-heading) q)
 (sh (--org-tempel-heading #'--org-insert-subheading nil) q)
-(ht (--org-tempel-heading #'org-insert-todo-heading nil) q)
-(sht (--org-tempel-heading #'org-insert-todo-subheading nil) q)
+(ht (--org-tempel-heading #'org-insert-todo-heading '(4)) q)
+(sht (--org-tempel-heading #'org-insert-todo-subheading '(4)) q)
 
 ;; end of subtree
 (hh (--org-tempel-heading #'org-insert-heading '(4)) q)
