@@ -303,7 +303,17 @@ Taken from `http://www.sastibe.de/2018/11/take-screenshots-straight-into-org-fil
       (unless (string= "<EMPTY STATE>" keyword)
         keyword)))
   ;; Single choke point for both `org-todo' and agenda `t'.
-  (advice-add 'org-fast-todo-selection :override #'--org-select-todo-state))
+  (advice-add 'org-fast-todo-selection :override #'--org-select-todo-state)
+
+  (defun --org-tempel-heading (fn &rest args)
+    "Apply FN to ARGS with `auto' blank lines before headings.
+For the tempel heading templates: the global `(heading . t)' made
+them always insert a blank line. M-RET keeps the global `t'.
+Returns nil so tempel inserts nothing extra."
+    (let ((org-blank-before-new-entry
+           (cons '(heading . auto) org-blank-before-new-entry)))
+      (apply fn args)
+      nil)))
 
 
 (use-package org-contrib
