@@ -1193,6 +1193,9 @@ Returns a string, or nil if there is no path associated with the buffer."
 (use-package eglot-codelens
   :ensure (:host github :repo "zsxh/eglot-codelens")
   :after (eglot evil)
+  ;; [SLOP] Load with eglot so `:config' advertises codeLens refresh
+  ;; before the first `initialize', not after the hook autoloads us.
+  :demand t
   :custom
   (eglot-codelens-update-delay 0.2)
   :custom-face
@@ -1208,7 +1211,41 @@ Returns a string, or nil if there is no path associated with the buffer."
    :prefix my-default-evil-leader-key
    "l c" #'eglot-codelens-execute-dwim)
   :init
-  (evil-ex-define-cmd "lc" #'eglot-codelens-execute-dwim))
+  (evil-ex-define-cmd "lc" #'eglot-codelens-execute-dwim)
+  :config
+  ;; [SLOP] eglot-codelens fetches only on enable and on edits, and
+  ;; rust-analyzer answers that first fetch before the workspace loads
+  ;; (10 of 27 lenses in hlep).  It then sends `workspace/codeLens/refresh',
+  ;; which eglot neither advertises nor handles.
+  (cl-defmethod eglot-client-capabilities :around ((_s eglot-lsp-server))
+    (let ((caps (cl-call-next-method)))
+      (plist-put (plist-get caps :workspace) :codeLens '(:refreshSupport t))
+      caps))
+
+  (defun --eglot-codelens-refetch-when-selected (win)
+    ;; `eglot-codelens--fetch-codelens' drops replies unless the buffer is
+    ;; in the selected window, so wait until it is.
+    (when (eq win (selected-window))
+      (with-current-buffer (window-buffer win)
+        (remove-hook 'window-selection-change-functions
+                     #'--eglot-codelens-refetch-when-selected t)
+        (remove-hook 'window-buffer-change-functions
+                     #'--eglot-codelens-refetch-when-selected t)
+        (when eglot-codelens-mode
+          (eglot-codelens--fetch-codelens)))))
+
+  (cl-defmethod eglot-handle-request
+    (server (_method (eql workspace/codeLens/refresh)))
+    "Refetch CodeLens in SERVER's buffers, now or once selected."
+    (dolist (buf (eglot--managed-buffers server))
+      (eglot--when-live-buffer buf
+        (when eglot-codelens-mode
+          (if (eq (window-buffer (selected-window)) buf)
+              (eglot-codelens--fetch-codelens)
+            (add-hook 'window-selection-change-functions
+                      #'--eglot-codelens-refetch-when-selected nil t)
+            (add-hook 'window-buffer-change-functions
+                      #'--eglot-codelens-refetch-when-selected nil t)))))))
 
 ;; (use-package eglot-codelens
 ;;   :ensure (:host github :repo "Gavinok/eglot-codelens")
