@@ -254,7 +254,20 @@ With `!', start a fresh session."
       (evil-insert-state)
       (goto-char (point-max))))
 
+  (defun --find-file-at-point-or-project ()
+    "Like `find-file-at-point', but prompt via `project-find-file'
+(or `find-file' outside a project) when ffap guesses nothing.
+`project-find-file' offers the name at point as its default (M-n),
+so bare names in project subdirectories stay one key away."
+    (interactive)
+    (require 'ffap)
+    (cond ((ffap-guesser) (find-file-at-point))
+          ((project-current) (project-find-file))
+          (t (command-execute #'find-file))))
+
   (with-eval-after-load 'evil
+    (evil-set-command-property #'--find-file-at-point-or-project :jump t)
+    (evil-global-set-key 'normal (kbd "g f") #'--find-file-at-point-or-project)
     (evil-set-command-property #'project-find-file :jump t)
     (evil-set-command-property #'project-dired :jump t)
     (evil-set-command-property #'project-find-dir :jump t)
