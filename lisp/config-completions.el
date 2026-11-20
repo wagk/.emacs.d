@@ -267,6 +267,7 @@
              (not rg)
              (not remote)) (consult-grep initial))
        (t (consult-line initial)))))
+  (evil-set-command-property #'--consult-line-or-maybe-grep :jump t)
 
   (--evil-define-splits "ff" #'--consult-line-or-maybe-grep)
   (--evil-define-splits "ffs" #'(lambda ()

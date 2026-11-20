@@ -50,8 +50,13 @@ target.
                                  (concat "T" func-or-string))
              (evil-ex-define-cmd (concat "W" command)
                                  (concat "W" func-or-string)))
+    ;; Evil reads `:jump' off `this-command', which is this lambda, so
+    ;; forward FUNC-OR-STRING's property. Looked up at call time since
+    ;; it may be set after this definition.
     (evil-ex-define-cmd command
                         `(lambda () (interactive)
+                          (when (evil-get-command-property ',func-or-string :jump)
+                            (evil-set-jump))
                           (command-execute ',func-or-string)))
     (evil-ex-define-cmd (concat "S" command)
                         `(lambda () (interactive)
