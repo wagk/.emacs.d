@@ -266,12 +266,35 @@ so bare names in project subdirectories stay one key away."
 
   (defun --find-file-at-point-with-line-or-project ()
     "Like `evil-find-file-at-point-with-line', but fall back like
-`--find-file-at-point-or-project'.  The fallback ignores any line
-number at point."
+`--find-file-at-point-or-project', then go to the line at point."
     (interactive)
     (require 'ffap)
-    (if (ffap-file-at-point) (evil-find-file-at-point-with-line)
-      (--find-file-maybe-in-project)))
+    ;; Otherwise a missing "foo.el:10" reads as remote host "foo.el",
+    ;; and the fallback never runs.
+    (let ((ffap-ftp-regexp nil)
+          (ffap-ftp-sans-slash-regexp nil))
+      (if (ffap-file-at-point) (evil-find-file-at-point-with-line)
+        (let ((pos (--ffap-line-at-point)))
+          (--find-file-maybe-in-project)
+          (when pos
+            (goto-char (point-min))
+            (forward-line (1- (car pos)))
+            (when (cdr pos)
+              (move-to-column (1- (cdr pos)))))))))
+
+  (defun --ffap-line-at-point ()
+    "Return (LINE . COLUMN) from \"path:L[:C]\" or \"path(L[,C])\" at
+point, as `evil-find-file-at-point-with-line' parses it.  COLUMN may
+be nil."
+    (let ((s (ffap-string-at-point))
+          (num (lambda (n str) (and (match-beginning n)
+                                    (string-to-number (match-string n str))))))
+      (cond ((string-match ":\\([0-9]+\\)\\(?::\\([0-9]+\\)\\)?\\'" s)
+             (cons (funcall num 1 s) (funcall num 2 s)))
+            ((save-excursion
+               (goto-char (cadr ffap-string-at-point-region))
+               (looking-at "(\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)?)"))
+             (cons (funcall num 1 nil) (funcall num 2 nil))))))
 
   (defun --find-file-maybe-in-project ()
     (if (project-current) (project-find-file)
