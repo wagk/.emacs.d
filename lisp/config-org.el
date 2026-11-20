@@ -479,7 +479,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
                 :inherit sol-foreground))))
 
   (org-agenda-done ((default (:foreground ,sol-green :strike-through t))))
-  (org-agenda-date-today ((t (:inherit sol-superstrong-foreground))))
+  (org-agenda-date-today ((t (:extend t :inherit (sol-superlight-background sol-superstrong-foreground)))))
   (org-agenda-date-weekend ((default . (:inherit sol-light-foreground))))
   :hook
   (org-agenda-after-show-hook . org-narrow-to-subtree)
@@ -604,7 +604,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
   :custom-face
   (org-super-agenda-header
    ((default . (:foreground unspecified
-                :inherit sol-superstrong-foreground))))
+                :inherit sol-foreground))))
   :config
   ;; don't let org-super-agenda override evil bindings
   ;; https://github.com/codygman/doom-emacs-literate-config/commit/bcd6ee115db58d12a05ff4aa9ba60f96d87b81ba
