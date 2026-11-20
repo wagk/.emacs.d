@@ -1091,10 +1091,53 @@ Returns a string, or nil if there is no path associated with the buffer."
     "`eglot-rename' doesn't automatically save all files it edited. Change that."
     (save-some-buffers t #'save-some-buffers-root))
 
+  ;; [SLOP] rust-analyzer only emits run/references/implementations
+  ;; lenses if the client advertises `experimental.commands', and it has
+  ;; no `executeCommandProvider': these commands must run client-side.
+  (defclass eglot-rust-analyzer (eglot-lsp-server) ()
+    :documentation "rust-analyzer, plus its client-side lens commands.")
+
+  (cl-defmethod eglot-client-capabilities :around ((_s eglot-rust-analyzer))
+    (plist-put (cl-call-next-method) :experimental
+               '(:commands (:commands ["rust-analyzer.runSingle"
+                                       "rust-analyzer.showReferences"]))))
+
+  (cl-defmethod eglot-execute ((_s eglot-rust-analyzer) action)
+    (let ((args (plist-get action :arguments)))
+      (pcase (plist-get action :command)
+        ("rust-analyzer.runSingle"
+         (let* ((runnable (aref args 0))
+                (r (plist-get runnable :args))
+                (default-directory (file-name-as-directory (plist-get r :cwd)))
+                (compilation-environment
+                 (cl-loop for (k v) on (plist-get r :environment) by #'cddr
+                          collect (format "%s=%s" (substring (symbol-name k) 1) v)))
+                (exec-args (append (plist-get r :executableArgs) nil)))
+           (compile
+            (mapconcat
+             #'shell-quote-argument
+             (pcase (plist-get runnable :kind)
+               ("cargo" `(,(or (plist-get r :overrideCargo) "cargo")
+                          ,@(append (plist-get r :cargoArgs) nil)
+                          ,@(and exec-args (cons "--" exec-args))))
+               ("shell" (cons (plist-get r :program) (append (plist-get r :args) nil))))
+             " "))))
+        ("rust-analyzer.showReferences"
+         (let ((xrefs (mapcar (lambda (loc)
+                                (eglot--xref-make-match (plist-get action :title)
+                                                        (plist-get loc :uri)
+                                                        (plist-get loc :range)))
+                              (aref args 2))))
+           (if xrefs
+               ;; File is dynamically bound: a lambda wouldn't capture `xrefs'.
+               (xref-show-xrefs (apply-partially #'identity xrefs) nil)
+             (message "No locations"))))
+        (_ (cl-call-next-method)))))
+
   (add-to-list
    'eglot-server-programs
    '((rust-ts-mode rust-mode) .
-     ("rust-analyzer"
+     (eglot-rust-analyzer "rust-analyzer"
       :initializationOptions
       (:check (:command "check") ;; or "clippy"
        ;; [SLOP] Client-side watching makes eglot call `project-files'
