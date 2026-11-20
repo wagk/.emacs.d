@@ -1152,7 +1152,9 @@ Returns a string, or nil if there is no path associated with the buffer."
        ;; :references (:excludeTests t)
        :document (:symbol (:search (:excludeLocals :json-false)))
        :diagnostics (:styleLints (:enable t))
-       :hover (:actions (:references (:enable t)))
+       ;; [SLOP] Inert: needs `experimental.hoverActions', which eglot
+       ;; doesn't render.
+       ;; :hover (:actions (:references (:enable t)))
        :assist (:emitMustUse t
                 :preferSelf t)
        :workspace (:symbol (:search (:scope "workspace"
