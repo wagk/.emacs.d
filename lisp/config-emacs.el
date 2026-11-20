@@ -1137,7 +1137,8 @@ Returns a string, or nil if there is no path associated with the buffer."
   (add-to-list
    'eglot-server-programs
    '((rust-ts-mode rust-mode) .
-     (eglot-rust-analyzer "rust-analyzer"
+     (eglot-rust-analyzer
+      "rust-analyzer"
       :initializationOptions
       (:check (:command "check") ;; or "clippy"
        ;; [SLOP] Client-side watching makes eglot call `project-files'
@@ -1189,21 +1190,54 @@ Returns a string, or nil if there is no path associated with the buffer."
   :config
   (eglot-tempel-mode))
 
-;; (use-package eglot-booster
-;;   :after eglot
-;;   :ensure (:host github :repo "jdtsmith/eglot-booster" :branch "main")
-;;   ;; cargo install emacs-lsp-booster
-;;   :if (executable-find "emacs-lsp-booster")
-;;   :custom
-;;   (eglot-booster-io-only t)
-;;   :config
-;;   (eglot-booster-mode))
-
 (use-package eglot-codelens
-  :ensure (:host github :repo "Gavinok/eglot-codelens" :branch "master")
-  :after eglot
+  :ensure (:host github :repo "zsxh/eglot-codelens")
+  :after (eglot evil)
+  :custom
+  (eglot-codelens-update-delay 0.2)
+  :custom-face
+  (eglot-codelens-face
+   ((t . (:italic t
+          :inherit (sol-superlight-background sol-light-foreground)))))
+  (eglot-codelens-mouse-face
+   ((t . (:inherit (sol-foreground eglot-codelens-face)))))
   :hook
-  (eglot-managed-mode-hook . eglot-codelens-mode))
+  (eglot-managed-mode-hook . eglot-codelens-mode)
+  :general
+  (:states 'normal
+   :prefix my-default-evil-leader-key
+   "l c" #'eglot-codelens-execute-dwim)
+  :init
+  (evil-ex-define-cmd "lc" #'eglot-codelens-execute-dwim))
+
+;; (use-package eglot-codelens
+;;   :ensure (:host github :repo "Gavinok/eglot-codelens")
+;;   :after (eglot evil)
+;;   :hook
+;;   (eglot-managed-mode-hook . eglot-codelens-mode)
+;;   :general
+;;   (:states 'normal
+;;    :prefix my-default-evil-leader-key
+;;    "l c" #'eglot-codelens-execute-current-lens)
+;;   :init
+;;   (evil-ex-define-cmd "lc" #'eglot-codelens-execute-current-lens)
+;;   :config
+;;   ;; [SLOP] Upstream uses `overlays-at' (misses point at EOL, errors on
+;;   ;; several lenses per line) and passes the overlay's (:command :range)
+;;   ;; wrapper to `eglot-execute', which matches no LSP type.
+;;   (define-advice eglot-codelens-execute-current-lens (:override () --pick)
+;;     (interactive)
+;;     (let ((lenses (cl-loop for ov in (overlays-in (pos-bol) (pos-eol))
+;;                            for lens = (overlay-get ov 'eglot-codelens-overlay)
+;;                            when lens
+;;                            collect (cons (plist-get (plist-get lens :command) :title)
+;;                                          (plist-get lens :command)))))
+;;       (pcase lenses
+;;         ('nil (user-error "No lenses found"))
+;;         (`((,_ . ,command)) (eglot-codelens-execute command))
+;;         (_ (eglot-codelens-execute
+;;             (alist-get (completing-read "Lens: " lenses nil t)
+;;                        lenses nil nil #'equal)))))))
 
 (use-package consult-eglot
   :after (eglot consult config-evil-helpers evil)
