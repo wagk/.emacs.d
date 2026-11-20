@@ -261,13 +261,27 @@ With `!', start a fresh session."
 so bare names in project subdirectories stay one key away."
     (interactive)
     (require 'ffap)
-    (cond ((ffap-guesser) (find-file-at-point))
-          ((project-current) (project-find-file))
-          (t (command-execute #'find-file))))
+    (if (ffap-guesser) (find-file-at-point)
+      (--find-file-maybe-in-project)))
+
+  (defun --find-file-at-point-with-line-or-project ()
+    "Like `evil-find-file-at-point-with-line', but fall back like
+`--find-file-at-point-or-project'.  The fallback ignores any line
+number at point."
+    (interactive)
+    (require 'ffap)
+    (if (ffap-file-at-point) (evil-find-file-at-point-with-line)
+      (--find-file-maybe-in-project)))
+
+  (defun --find-file-maybe-in-project ()
+    (if (project-current) (project-find-file)
+      (command-execute #'find-file)))
 
   (with-eval-after-load 'evil
     (evil-set-command-property #'--find-file-at-point-or-project :jump t)
+    (evil-set-command-property #'--find-file-at-point-with-line-or-project :jump t)
     (evil-global-set-key 'normal (kbd "g f") #'--find-file-at-point-or-project)
+    (evil-global-set-key 'normal (kbd "g F") #'--find-file-at-point-with-line-or-project)
     (evil-set-command-property #'project-find-file :jump t)
     (evil-set-command-property #'project-dired :jump t)
     (evil-set-command-property #'project-find-dir :jump t)
