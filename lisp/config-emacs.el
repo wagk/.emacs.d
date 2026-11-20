@@ -1097,6 +1097,10 @@ Returns a string, or nil if there is no path associated with the buffer."
      ("rust-analyzer"
       :initializationOptions
       (:check (:command "check") ;; or "clippy"
+       ;; [SLOP] Client-side watching makes eglot call `project-files'
+       ;; once per crate baseUri, and vc-jj spawns `jj' each time:
+       ;; ~3.6s main-thread block on connect.  Let RA watch itself.
+       :files (:watcher "server")
        :cargo (:allTargets t
                :features "all")
        :completion (:fullFunctionSignatures (:enable t)
