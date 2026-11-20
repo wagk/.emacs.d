@@ -261,18 +261,20 @@ With `!', start a fresh session."
 so bare names in project subdirectories stay one key away."
     (interactive)
     (require 'ffap)
-    (if (ffap-guesser) (find-file-at-point)
-      (--find-file-maybe-in-project)))
+    ;; Otherwise a missing "foo.el:10" gets a "/" prepended and reads as
+    ;; remote host "foo.el", so the fallback never runs.  Explicit TRAMP
+    ;; names ("/ssh:host:path") still match `ffap-ftp-regexp'.
+    (let ((ffap-ftp-sans-slash-regexp nil))
+      (if (ffap-guesser) (find-file-at-point)
+        (--find-file-maybe-in-project))))
 
   (defun --find-file-at-point-with-line-or-project ()
     "Like `evil-find-file-at-point-with-line', but fall back like
 `--find-file-at-point-or-project', then go to the line at point."
     (interactive)
     (require 'ffap)
-    ;; Otherwise a missing "foo.el:10" reads as remote host "foo.el",
-    ;; and the fallback never runs.
-    (let ((ffap-ftp-regexp nil)
-          (ffap-ftp-sans-slash-regexp nil))
+    ;; See `--find-file-at-point-or-project'.
+    (let ((ffap-ftp-sans-slash-regexp nil))
       (if (ffap-file-at-point) (evil-find-file-at-point-with-line)
         (let ((pos (--ffap-line-at-point)))
           (--find-file-maybe-in-project)
