@@ -149,3 +149,37 @@ arch -arm64 emacs --daemon
 emacsclient -a "" -c "SOME FILENAME"
 ```
 
+
+## snippets
+
+```elisp
+;; backup TODO.org and maybe local.el. We run this in emacs because it
+;; seemed the most expedient, but maybe not the best solution.
+(defun --backup-todo-file ()
+  (unless (file-exists-p (expand-file-name "~/TODO.org")) (user-error "~/TODO.org not found"))
+  (unless (file-directory-p (expand-file-name "~/repos/backups")) (user-error "backups repo not found"))
+  (unless (executable-find "jj") (user-error "jj executable not found"))
+
+  ;; copy files here
+
+  ;; don't update master if there's nothing to update master with.
+  (let* ((default-directory (expand-file-name "~/repos/backups/"))
+         (cmd (format "[ -z \"$(jj diff --summary)\" ] || { jj commit -m %s && jj bookmark set master -r @- && jj git push --bookmark master; }"
+                      (shell-quote-argument (format-time-string "%FT%H%M")))))
+    (set-process-sentinel
+     (start-process-shell-command "*file-backups*" "*file-backups*" cmd)
+     (lambda (proc _change)
+       (let ((proc-status (process-status proc))
+             (proc-status-code (process-exit-status proc)))
+         (cond
+          ((and (eq proc-status 'exit) (zerop proc-status-code)) nil)
+          ((eq proc-status 'exit) (message "backup exited abnormally with %d" proc-status-code))
+          ((eq proc-status 'signal) (message "backup received signal %d" proc-status-code))))))))
+
+(defvar --my-todo-backup-timer nil)
+(setq --my-todo-backup-timer
+      (prog2
+          (when (timerp --my-todo-backup-timer) (cancel-timer --my-todo-backup-timer))
+          (run-at-time t (* 60 1) #'--backup-todo-file)
+        (message "registered todo backup timer")))
+```
