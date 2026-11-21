@@ -1201,7 +1201,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (eglot-codelens-face
    ((t . (:italic t
-          :inherit (sol-superlight-background sol-light-foreground)))))
+          :inherit (sol-light-foreground)))))
   (eglot-codelens-mouse-face
    ((t . (:inherit (sol-foreground eglot-codelens-face)))))
   :hook
@@ -1245,7 +1245,23 @@ Returns a string, or nil if there is no path associated with the buffer."
             (add-hook 'window-selection-change-functions
                       #'--eglot-codelens-refetch-when-selected nil t)
             (add-hook 'window-buffer-change-functions
-                      #'--eglot-codelens-refetch-when-selected nil t)))))))
+                      #'--eglot-codelens-refetch-when-selected nil t))))))
+
+  ;; [SLOP] eglot-codelens hardcodes "|" between lenses on a line.
+  ;; `setq', not a valued `defvar', so re-evaluating picks up edits.
+  ;; Lenses on screen keep the old string until they are next fetched.
+  (defvar --eglot-codelens-separator)
+  (setq --eglot-codelens-separator
+        (propertize " | " 'face 'eglot-codelens-face))
+
+  (defun --eglot-codelens-replace-separator (s)
+    ;; Every lens but the last ends in the hard-coded "|"; the last ends in "\n".
+    (if (string-suffix-p "|" s)
+        (concat (substring s 0 -1) --eglot-codelens-separator)
+      s))
+
+  (advice-add 'eglot-codelens--build-display-string
+              :filter-return #'--eglot-codelens-replace-separator))
 
 ;; (use-package eglot-codelens
 ;;   :ensure (:host github :repo "Gavinok/eglot-codelens")
