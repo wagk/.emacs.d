@@ -164,6 +164,28 @@
 ;; copy first or eglot's `require-with-check' rejects the built-in one.
 (use-package xref
   :ensure (:host github :repo "emacs-straight/xref" :branch "master")
+  :after evil
+  :general
+  (:states 'normal
+   "g r RET" #'xref-find-by-kind
+   "g r r"   #'xref-find-references
+   "g r i"   #'--xref-find-by-implementation
+   ;; note, not the same as `xref-find-definitions'. time will tell if
+   ;; I get annoyed by this difference>
+   ;; remember that there's also g d
+   "g r d"   #'--xref-find-by-declaration
+   "g r t"   #'--xref-find-by-type-definition
+   "g r /"   #'xref-find-apropos)
+  :init
+  (defun --xref-find-by-implementation ()
+    (interactive)
+    (xref-find-by-kind (xref-read-identifier "Find: " 'implementation) 'implementation))
+  (defun --xref-find-by-declaration ()
+    (interactive)
+    (xref-find-by-kind (xref-read-identifier "Find: " 'declaration) 'declaration))
+  (defun --xref-find-by-type-definition ()
+    (interactive)
+    (xref-find-by-kind (xref-read-identifier "Find: " 'type-definition) 'type-definition))
   :config
   (when (executable-find "rg")
     (setq xref-search-program 'ripgrep))

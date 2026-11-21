@@ -48,7 +48,7 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   (interactive)
   (make-frame)
   (condition-case err
-       (command-execute func)
+      (command-execute func)
     (t (delete-frame)
        (message "%s" err))))
 
@@ -69,19 +69,19 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
              evil-ex-define-cmd)
   :general
   (:states '(normal visual)
-    :prefix my-default-evil-leader-key
-    "<SPC>" 'execute-extended-command)
+   :prefix my-default-evil-leader-key
+   "<SPC>" 'execute-extended-command)
   (:keymaps 'visual
-    "J" 'evil-join)
+   "J" 'evil-join)
   (:keymaps 'insert
-    "C-l" 'evil-complete-next-line
-    "C-u" 'evil-delete-whole-line)
+   "C-l" 'evil-complete-next-line
+   "C-u" 'evil-delete-whole-line)
   (:keymaps 'normal
-    "g C-u" 'universal-argument
-    "g r" #'(lambda () (interactive) (revert-buffer t t))
-    "g a" 'describe-char
-    "g o" 'ff-find-other-file
-    "g O" 'ff-find-other-file-other-window)
+   "g C-u" 'universal-argument
+   ;; "g r" #'(lambda () (interactive) (revert-buffer t t))
+   "g a" 'describe-char
+   "g o" 'ff-find-other-file
+   "g O" 'ff-find-other-file-other-window)
   (evil-window-map
    "]"   '--evil-window-tag
    "C-]" '--evil-window-tag)
@@ -103,35 +103,35 @@ SPLIT-TYPE must be either `:split' or `:vsplit'"
   ;;    impacts evil configuration variables.")
   (evil-undo-system 'undo-redo)
   (evil-want-Y-yank-to-eol
-    t
-    "Y has the default behavior of functioning identically to yy.
+   t
+   "Y has the default behavior of functioning identically to yy.
     Change it to function similarly to dd, and cc instead. Equivalent
     to nnoremap yy y$")
   (evil-regexp-search
-    t
-    "Use regular expressions while searching instead of plaintext
+   t
+   "Use regular expressions while searching instead of plaintext
     matching.")
   (evil-v$-excludes-newline t)
   (evil-want-C-u-scroll
-    t
-    "In vim, <C-u> maps to half page up. In Emacs, it corresponds to
+   t
+   "In vim, <C-u> maps to half page up. In Emacs, it corresponds to
     the `universal-argument' function that might augment a function
     call. We prefer the scrolling.")
   (evil-want-C-u-delete
-    t
-    "Apparently C-u deletes back to indentation in insert state.")
+   t
+   "Apparently C-u deletes back to indentation in insert state.")
   (evil-split-window-below
-    t
-    "`set splitbelow` in vim")
+   t
+   "`set splitbelow` in vim")
   (evil-vsplit-window-right
-    t
-    "`set splitright` in vim")
+   t
+   "`set splitright` in vim")
   (evil-move-beyond-eol
-    t
-    "As recommended by evil-cleverparens")
+   t
+   "As recommended by evil-cleverparens")
   (evil-auto-indent
-    t
-    "Automatically indent when inserting a newline")
+   t
+   "Automatically indent when inserting a newline")
   (evil-want-fine-undo t)
   :custom-face
   (evil-ex-search ((default . (:inherit match))))

@@ -26,8 +26,8 @@
   ;; (lisp-indent-function #'common-lisp-indent-function)
   (lisp-indent-function #'lisp-indent-function)
   :custom-face
-  (elisp-rx
-   ((default . (:foreground ,sol-blue))))
+  (elisp-rx ((default . (:foreground ,sol-blue))))
+  :hook (emacs-lisp-mode-hook . --update-emacs-lisp-mode-line-name)
   :init
   (cl-defun --update-emacs-lisp-mode-line-name ()
     "Lifted from the emacs-lisp define-derived-mode. With some edits to the face
@@ -42,8 +42,20 @@ mouse-1: Enable lexical-binding mode"
                               face mode-line-highlight
                               mouse-face mode-line-highlight
                               local-map ,elisp--dynlex-modeline-map)))))
-  :hook (;; (emacs-lisp-mode-hook . update-evil-shift-width)
-         (emacs-lisp-mode-hook . --update-emacs-lisp-mode-line-name)))
+  (with-eval-after-load 'evil-collection
+    (defun --unbind-some-evil-collection-bindings (mode keymaps &rest _)
+      (when (eq mode 'elisp-mode)
+        (require 'general)
+        (general-define-key
+         :states 'normal
+         :keymaps keymaps
+         "g r" nil)))
+    (add-hook 'evil-collection-setup-hook #'--unbind-some-evil-collection-bindings)
+
+    ;; The hook has already fired if elisp-mode was set up before this form.
+    (when (featurep 'evil-collection-elisp-mode)
+      (--unbind-some-evil-collection-bindings
+       'elisp-mode evil-collection-elisp-mode-maps))))
 
 ;; NOTE: We want to carefully override this
 ;; https://old.reddit.com/r/emacs/comments/d7x7x8/finally_fixing_indentation_of_quoted_lists/

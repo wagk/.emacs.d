@@ -1158,8 +1158,14 @@ Returns a string, or nil if there is no path associated with the buffer."
        ;; :hover (:actions (:references (:enable t)))
        :assist (:emitMustUse t
                 :preferSelf t)
+       ;; [SLOP] eglot requests workspace/symbol once and never refines,
+       ;; so the default 128 cap truncates `xref-find-apropos'.  Results
+       ;; come back name-sorted, so dependency scope fills the cap before
+       ;; "V"; suffix a query with `*' to search dependencies instead.
        :workspace (:symbol (:search (:scope "workspace"
-                                     :kind "all_symbols")))
+                                     :kind "all_symbols"
+                                     :limit 1024
+                                     :excludeImports t)))
        :inlayHints (:bindingModeHints (:enable t)
                     :closingBraceHints (:minLines 1)
                     :closureCaptureHints (:enable t)
