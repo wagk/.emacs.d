@@ -82,44 +82,44 @@ together."
 
 (ert-deftest config-rust-test/path-includes-every-enclosing-mod ()
   (config-rust-test-tests--with-source "assert!"
-    (should (equal (config-rust-test--node-path
-                    (config-rust-test--function-node))
-                   "outer::inner::tests::basic"))))
+                                       (should (equal (config-rust-test--node-path
+                                                       (config-rust-test--function-node))
+                                                      "outer::inner::tests::basic"))))
 
 (ert-deftest config-rust-test/point-positions-agree ()
   "Body, signature and attribute must all resolve to the same test."
   (dolist (search '("assert!" "fn basic()" "#\\[test\\]"))
     (config-rust-test-tests--with-source search
-      (should (equal (config-rust-test--node-path
-                      (config-rust-test--function-node))
-                     "outer::inner::tests::basic")))))
+                                         (should (equal (config-rust-test--node-path
+                                                         (config-rust-test--function-node))
+                                                        "outer::inner::tests::basic")))))
 
 (ert-deftest config-rust-test/qualified-attribute-recognised ()
   (config-rust-test-tests--with-source "#\\[tokio::test\\]"
-    (let ((node (config-rust-test--function-node)))
-      (should (equal (config-rust-test--node-name node) "async_case"))
-      (should (config-rust-test--test-function-p node)))))
+                                       (let ((node (config-rust-test--function-node)))
+                                         (should (equal (config-rust-test--node-name node) "async_case"))
+                                         (should (config-rust-test--test-function-p node)))))
 
 (ert-deftest config-rust-test/stacked-attributes-recognised ()
   "`#[rstest]' sits two attributes above the fn; both directions must work."
   (dolist (search '("#\\[rstest\\]" "#\\[case(1)\\]" "fn param"))
     (config-rust-test-tests--with-source search
-      (let ((node (config-rust-test--function-node)))
-        (should (equal (config-rust-test--node-name node) "param"))
-        (should (config-rust-test--test-function-p node))))))
+                                         (let ((node (config-rust-test--function-node)))
+                                           (should (equal (config-rust-test--node-name node) "param"))
+                                           (should (config-rust-test--test-function-p node))))))
 
 (ert-deftest config-rust-test/parameter-attribute-does-not-confuse-scan ()
   "`#[case] x: u32' is a descendant, not a sibling, so `param' is unaffected."
   (config-rust-test-tests--with-source "#\\[case\\] x"
-    (should (equal (config-rust-test--node-name
-                    (config-rust-test--function-node))
-                   "param"))))
+                                       (should (equal (config-rust-test--node-name
+                                                       (config-rust-test--function-node))
+                                                      "param"))))
 
 (ert-deftest config-rust-test/plain-fn-is-not-a-test ()
   (config-rust-test-tests--with-source "fn helper"
-    (let ((node (config-rust-test--function-node)))
-      (should (equal (config-rust-test--node-name node) "helper"))
-      (should-not (config-rust-test--test-function-p node)))))
+                                       (let ((node (config-rust-test--function-node)))
+                                         (should (equal (config-rust-test--node-name node) "helper"))
+                                         (should-not (config-rust-test--test-function-p node)))))
 
 (ert-deftest config-rust-test/cfg-test-is-not-a-test-attribute ()
   (should-not (string-match-p config-rust-test-attribute-regexp
@@ -129,32 +129,32 @@ together."
 
 (ert-deftest config-rust-test/scope-at-point-rejects-non-test ()
   (config-rust-test-tests--with-source "fn helper"
-    (should-error (config-rust-test--scope-at-point) :type 'user-error)))
+                                       (should-error (config-rust-test--scope-at-point) :type 'user-error)))
 
 (ert-deftest config-rust-test/scope-at-point-shape ()
   (config-rust-test-tests--with-source "assert!"
-    (let ((scope (config-rust-test--scope-at-point)))
-      (should (equal (plist-get scope :path) "outer::inner::tests::basic"))
-      (should (eq (plist-get scope :anchor) 'both)))))
+                                       (let ((scope (config-rust-test--scope-at-point)))
+                                         (should (equal (plist-get scope :path) "outer::inner::tests::basic"))
+                                         (should (eq (plist-get scope :anchor) 'both)))))
 
 ;;; Buffer scope ───────────────────────────────────────────────────────────────
 
 (ert-deftest config-rust-test/buffer-collects-every-test ()
   "Every test, in source order, and `helper' excluded."
   (config-rust-test-tests--with-source "assert!"
-    (should (equal (mapcar #'config-rust-test--node-path
-                           (config-rust-test--buffer-test-nodes))
-                   '("outer::inner::tests::basic"
-                     "outer::inner::tests::basic_extended"
-                     "outer::inner::tests::async_case"
-                     "outer::inner::tests::param")))))
+                                       (should (equal (mapcar #'config-rust-test--node-path
+                                                              (config-rust-test--buffer-test-nodes))
+                                                      '("outer::inner::tests::basic"
+                                                        "outer::inner::tests::basic_extended"
+                                                        "outer::inner::tests::async_case"
+                                                        "outer::inner::tests::param")))))
 
 (ert-deftest config-rust-test/buffer-scope-is-point-independent ()
   "Unlike `cargo-mode-test-current-buffer', the result must not track point."
   (let ((scopes
          (mapcar (lambda (search)
                    (config-rust-test-tests--with-source search
-                     (config-rust-test--scope-buffer)))
+                                                        (config-rust-test--scope-buffer)))
                  '("mod outer" "fn helper" "assert!"))))
     (should (equal (car scopes) (nth 1 scopes)))
     (should (equal (car scopes) (nth 2 scopes)))
@@ -212,59 +212,59 @@ TEST is a name, or (NAME . IGNORED)."
 (ert-deftest config-rust-test/crate-scopes-are-sorted-and-unambiguous ()
   "A name in one suite shows bare; a name in two carries its binary id."
   (config-rust-test-tests--with-suites
-      '(("dupe"        "lib"  "dupe"  "/ws/dupe"  "smoke" "only_in_lib")
-        ("dupe::extra" "test" "extra" "/ws/dupe"  "smoke"))
-    (let ((scopes (config-rust-test--crate-test-scopes)))
-      ;; `:' sorts before `]', so the qualified id comes first.
-      (should (equal (mapcar #'car scopes)
-                     '("only_in_lib" "smoke  [dupe::extra]" "smoke  [dupe]")))
-      ;; Same test name in both; the binary id is what separates them.
-      (should (equal (plist-get (cdr (assoc "smoke  [dupe]" scopes)) :binary)
-                     "dupe"))
-      (should (equal (plist-get (cdr (assoc "smoke  [dupe::extra]" scopes))
-                                :binary)
-                     "dupe::extra"))
-      (should (string-match-p
-               (regexp-quote "binary_id(=dupe::extra) and test(=smoke)")
-               (config-rust-test-nextest-command
-                (cdr (assoc "smoke  [dupe::extra]" scopes))))))))
+   '(("dupe"        "lib"  "dupe"  "/ws/dupe"  "smoke" "only_in_lib")
+     ("dupe::extra" "test" "extra" "/ws/dupe"  "smoke"))
+   (let ((scopes (config-rust-test--crate-test-scopes)))
+     ;; `:' sorts before `]', so the qualified id comes first.
+     (should (equal (mapcar #'car scopes)
+                    '("only_in_lib" "smoke  [dupe::extra]" "smoke  [dupe]")))
+     ;; Same test name in both; the binary id is what separates them.
+     (should (equal (plist-get (cdr (assoc "smoke  [dupe]" scopes)) :binary)
+                    "dupe"))
+     (should (equal (plist-get (cdr (assoc "smoke  [dupe::extra]" scopes))
+                               :binary)
+                    "dupe::extra"))
+     (should (string-match-p
+              (regexp-quote "binary_id(=dupe::extra) and test(=smoke)")
+              (config-rust-test-nextest-command
+               (cdr (assoc "smoke  [dupe::extra]" scopes))))))))
 
 (ert-deftest config-rust-test/scopes-span-workspace-members ()
   "Candidates come from every member, each carrying its own directory."
   (config-rust-test-tests--with-suites
-      '(("alpha" "lib" "alpha" "/ws/alpha" "alpha_one")
-        ("beta"  "lib" "beta"  "/ws/beta"  "beta_one"))
-    (let ((scopes (config-rust-test--crate-test-scopes)))
-      (should (equal (mapcar #'car scopes) '("alpha_one" "beta_one")))
-      ;; Every pick runs at the workspace root with --workspace, so the
-      ;; feature unification that made it compile is still in force.
-      (dolist (name '("alpha_one" "beta_one"))
-        (let ((scope (cdr (assoc name scopes))))
-          (should (equal (plist-get scope :target) '("--workspace")))
-          (should (equal (plist-get scope :directory)
-                         (config-rust-test--workspace-directory))))))))
+   '(("alpha" "lib" "alpha" "/ws/alpha" "alpha_one")
+     ("beta"  "lib" "beta"  "/ws/beta"  "beta_one"))
+   (let ((scopes (config-rust-test--crate-test-scopes)))
+     (should (equal (mapcar #'car scopes) '("alpha_one" "beta_one")))
+     ;; Every pick runs at the workspace root with --workspace, so the
+     ;; feature unification that made it compile is still in force.
+     (dolist (name '("alpha_one" "beta_one"))
+       (let ((scope (cdr (assoc name scopes))))
+         (should (equal (plist-get scope :target) '("--workspace")))
+         (should (equal (plist-get scope :directory)
+                        (config-rust-test--workspace-directory))))))))
 
 (ert-deftest config-rust-test/ignored-tests-are-offered-and-run ()
   "Listing an ignored test is useless unless the run un-ignores it."
   (config-rust-test-tests--with-suites
-      '(("alpha" "lib" "alpha" "/ws/alpha" ("skipped" . t) "plain"))
-    (let* ((scopes (config-rust-test--crate-test-scopes))
-           (ignored (cdr (assoc "skipped" scopes)))
-           (plain (cdr (assoc "plain" scopes))))
-      (should (plist-get ignored :ignored))
-      (should-not (plist-get plain :ignored))
-      (should (string-match-p (regexp-quote "--run-ignored all")
-                              (config-rust-test-nextest-command ignored)))
-      (should-not (string-match-p (regexp-quote "--run-ignored")
-                                  (config-rust-test-nextest-command plain)))
-      (should (string-match-p (regexp-quote "--include-ignored")
-                              (config-rust-test-cargo-command ignored)))
-      (should-not (string-match-p (regexp-quote "--include-ignored")
-                                  (config-rust-test-cargo-command plain))))))
+   '(("alpha" "lib" "alpha" "/ws/alpha" ("skipped" . t) "plain"))
+   (let* ((scopes (config-rust-test--crate-test-scopes))
+          (ignored (cdr (assoc "skipped" scopes)))
+          (plain (cdr (assoc "plain" scopes))))
+     (should (plist-get ignored :ignored))
+     (should-not (plist-get plain :ignored))
+     (should (string-match-p (regexp-quote "--run-ignored all")
+                             (config-rust-test-nextest-command ignored)))
+     (should-not (string-match-p (regexp-quote "--run-ignored")
+                                 (config-rust-test-nextest-command plain)))
+     (should (string-match-p (regexp-quote "--include-ignored")
+                             (config-rust-test-cargo-command ignored)))
+     (should-not (string-match-p (regexp-quote "--include-ignored")
+                                 (config-rust-test-cargo-command plain))))))
 
 (ert-deftest config-rust-test/crate-scopes-error-when-empty ()
   (config-rust-test-tests--with-suites '()
-    (should-error (config-rust-test--crate-test-scopes) :type 'user-error)))
+                                       (should-error (config-rust-test--crate-test-scopes) :type 'user-error)))
 
 (defun config-rust-test-tests--complaint (text)
   "Return `config-rust-test--complaint' for TEXT."
@@ -303,22 +303,22 @@ TEST is a name, or (NAME . IGNORED)."
                    ("benches/bench.rs"      . nil)
                    ("src/bin/tool.rs"       . nil)))
     (config-rust-test-tests--with-file file
-      (should (equal (config-rust-test--file-module-prefix) prefix)))))
+                                       (should (equal (config-rust-test--file-module-prefix) prefix)))))
 
 (ert-deftest config-rust-test/paths-are-fully-qualified ()
   "Without the file prefix, `beta.rs' tests would match `alpha.rs' ones."
   (config-rust-test-tests--with-file "src/deep/nested.rs"
-    (re-search-forward "assert!")
-    (goto-char (match-beginning 0))
-    (should (equal (config-rust-test--node-path
-                    (config-rust-test--function-node))
-                   "deep::nested::outer::inner::tests::basic")))
+                                     (re-search-forward "assert!")
+                                     (goto-char (match-beginning 0))
+                                     (should (equal (config-rust-test--node-path
+                                                     (config-rust-test--function-node))
+                                                    "deep::nested::outer::inner::tests::basic")))
   (config-rust-test-tests--with-file "src/lib.rs"
-    (re-search-forward "assert!")
-    (goto-char (match-beginning 0))
-    (should (equal (config-rust-test--node-path
-                    (config-rust-test--function-node))
-                   "outer::inner::tests::basic"))))
+                                     (re-search-forward "assert!")
+                                     (goto-char (match-beginning 0))
+                                     (should (equal (config-rust-test--node-path
+                                                     (config-rust-test--function-node))
+                                                    "outer::inner::tests::basic"))))
 
 ;;; Target flags ───────────────────────────────────────────────────────────────
 
@@ -332,7 +332,7 @@ TEST is a name, or (NAME . IGNORED)."
                    ("src/foo/bar.rs"       . nil)
                    ("tests/helpers/mod.rs" . nil)))
     (config-rust-test-tests--with-file file
-      (should (equal (config-rust-test--target-flags) flags)))))
+                                       (should (equal (config-rust-test--target-flags) flags)))))
 
 ;;; Command builders ───────────────────────────────────────────────────────────
 

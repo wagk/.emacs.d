@@ -105,8 +105,8 @@
 ;; (use-package solarized-definitions
 ;;   :if (display-graphic-p)
 ;;   :ensure (:host github :repo "sellout/emacs-color-theme-solarized" :main nil))
-  ;; :config
-  ;; (load-theme 'solarized t))
+;; :config
+;; (load-theme 'solarized t))
 
 (defface sol-background
   `((((background light) (type tty)) . (:background ,sol-termcol-base3))
@@ -292,12 +292,12 @@ terminals; GUI frames use the full sRGB `sol-*' values."
          (tty (not (display-graphic-p frame)))
          (light (eq (frame-parameter frame 'background-mode) 'light)))
     (set-face-attribute 'default frame
-      :foreground (if tty
-                      (if light sol-termcol-base00 sol-termcol-base0)
-                    (if light sol-base00 sol-base0))
-      :background (if tty
-                      (if light sol-termcol-base3 sol-termcol-base03)
-                    (if light sol-base3 sol-base03)))))
+                        :foreground (if tty
+                                        (if light sol-termcol-base00 sol-termcol-base0)
+                                      (if light sol-base00 sol-base0))
+                        :background (if tty
+                                        (if light sol-termcol-base3 sol-termcol-base03)
+                                      (if light sol-base3 sol-base03)))))
 
 (--set-default-face)
 (add-hook 'server-after-make-frame-hook #'--set-default-face)

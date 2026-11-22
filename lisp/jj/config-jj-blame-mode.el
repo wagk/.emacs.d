@@ -186,25 +186,25 @@ ANNOTATIONS must be sorted by line number (ascending)."
             (overlay-put ov 'config-jj-blame-change-id change-id)
             (let* ((wc-p (and working-copy-id (equal change-id working-copy-id)))
                    (str (concat (propertize (substring change-id 0 prefix-len)
-                                           'face 'config-jj-blame-change-id)
-                               (propertize (concat (substring change-id prefix-len) " ")
-                                           'face 'config-jj-blame-annotation)
-                               (propertize author
-                                           'face 'config-jj-blame-author)
-                               (propertize (concat " " date)
-                                           'face (if config-jj-blame-timestamp-gradient
-                                                     `(:foreground ,(config-jj-blame--interpolate-color
-                                                                     (config-jj-blame--date-recency-ratio date)))
-                                                   'config-jj-blame-annotation))
-                               (if wc-p
-                                   (concat (propertize " "
-                                                       'face 'config-jj-blame-separator)
-                                           (propertize "@"
-                                                       'face 'config-jj-blame-working-copy)
-                                           (propertize " "
-                                                       'face 'config-jj-blame-separator))
-                                 (propertize " | "
-                                             'face 'config-jj-blame-separator)))))
+                                            'face 'config-jj-blame-change-id)
+                                (propertize (concat (substring change-id prefix-len) " ")
+                                            'face 'config-jj-blame-annotation)
+                                (propertize author
+                                            'face 'config-jj-blame-author)
+                                (propertize (concat " " date)
+                                            'face (if config-jj-blame-timestamp-gradient
+                                                      `(:foreground ,(config-jj-blame--interpolate-color
+                                                                      (config-jj-blame--date-recency-ratio date)))
+                                                    'config-jj-blame-annotation))
+                                (if wc-p
+                                    (concat (propertize " "
+                                                        'face 'config-jj-blame-separator)
+                                            (propertize "@"
+                                                        'face 'config-jj-blame-working-copy)
+                                            (propertize " "
+                                                        'face 'config-jj-blame-separator))
+                                  (propertize " | "
+                                              'face 'config-jj-blame-separator)))))
               (when (and config-jj-blame-stripe-enabled stripe)
                 (add-face-text-property 0 (- (length str) 3) 'config-jj-blame-stripe t str))
               (add-face-text-property 0 (length str) 'default t str)

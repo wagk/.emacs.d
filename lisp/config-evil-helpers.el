@@ -55,21 +55,21 @@ target.
     ;; it may be set after this definition.
     (evil-ex-define-cmd command
                         `(lambda () (interactive)
-                          (when (evil-get-command-property ',func-or-string :jump)
-                            (evil-set-jump))
-                          (command-execute ',func-or-string)))
+                           (when (evil-get-command-property ',func-or-string :jump)
+                             (evil-set-jump))
+                           (command-execute ',func-or-string)))
     (evil-ex-define-cmd (concat "S" command)
                         `(lambda () (interactive)
-                          (--evil-do-in-split ',func-or-string :split)))
+                           (--evil-do-in-split ',func-or-string :split)))
     (evil-ex-define-cmd (concat "V" command)
                         `(lambda () (interactive)
-                          (--evil-do-in-split ',func-or-string :vsplit)))
+                           (--evil-do-in-split ',func-or-string :vsplit)))
     (evil-ex-define-cmd (concat "T" command)
                         `(lambda () (interactive)
-                          (--evil-do-in-tab ',func-or-string)))
+                           (--evil-do-in-tab ',func-or-string)))
     (evil-ex-define-cmd (concat "W" command)
                         `(lambda () (interactive)
-                          (--evil-do-in-frame ',func-or-string)))
+                           (--evil-do-in-frame ',func-or-string)))
     (when bang
       (let ((name (replace-regexp-in-string (rx (any "[]")) "" command)))
         (dolist (prefix '("" "S" "V" "T" "W"))
@@ -110,31 +110,31 @@ target.
     (cl-return-from --evil-ex-define-cmds-splits-and-tabs))
   (evil-ex-define-cmd command
                       `(lambda () (interactive)
-                        (funcall-interactively #',buffer-fn)))
+                         (funcall-interactively #',buffer-fn)))
   (let ((split-command-name (concat "S" command)))
     (evil-ex-define-cmd split-command-name
                         `(lambda () (interactive)
-                          (call-interactively 'evil-window-split)
-                          (funcall-interactively #',buffer-fn))))
+                           (call-interactively 'evil-window-split)
+                           (funcall-interactively #',buffer-fn))))
   (let ((vsplit-command-name (concat "V" command)))
     (evil-ex-define-cmd vsplit-command-name
                         `(lambda () (interactive)
-                          (call-interactively 'evil-window-vsplit)
-                          (funcall-interactively #',buffer-fn))))
+                           (call-interactively 'evil-window-vsplit)
+                           (funcall-interactively #',buffer-fn))))
   (when tab
     (let ((new-tab-command-name (concat "T" command)))
       (evil-ex-define-cmd new-tab-command-name
                           `(lambda () (interactive)
-                            (require 'tab-bar)
-                            (let* ((buffer (cond
-                                            ((functionp ,tab)
-                                             (funcall-interactively ,tab))
-                                            ((or (bufferp ,tab)
-                                                 (stringp ,tab))
-                                             ,tab)
-                                            (t (current-buffer))))
-                                   (tab-bar-new-tab-choice buffer))
-                              (tab-bar-new-tab)))))))
+                             (require 'tab-bar)
+                             (let* ((buffer (cond
+                                             ((functionp ,tab)
+                                              (funcall-interactively ,tab))
+                                             ((or (bufferp ,tab)
+                                                  (stringp ,tab))
+                                              ,tab)
+                                             (t (current-buffer))))
+                                    (tab-bar-new-tab-choice buffer))
+                               (tab-bar-new-tab)))))))
 
 (cl-defun --evil-ex-define-buffer-cmds
     (command buf &key no-split no-vsplit no-tab)
@@ -155,9 +155,9 @@ target.
     (cl-return-from --evil-ex-define-buffer-cmds))
   (evil-ex-define-cmd command
                       `(lambda () (interactive)
-                        (let ((sel (,buf)))
-                          (cl-assert (bufferp sel) :show-args)
-                          (pop-to-buffer-same-window sel))))
+                         (let ((sel (,buf)))
+                           (cl-assert (bufferp sel) :show-args)
+                           (pop-to-buffer-same-window sel))))
   (unless no-split
     (evil-ex-define-cmd (concat "S" command)
                         `(lambda () (interactive)
@@ -175,13 +175,13 @@ target.
   (unless no-tab
     (evil-ex-define-cmd (concat "T" command)
                         `(lambda () (interactive)
-                          (require 'tab-bar)
-                          (let* ((sel (,buf))
-                                 (tab-bar-new-tab-choice
-                                  (prog2
-                                      (cl-assert (bufferp sel) :show-args)
-                                      sel)))
-                            (tab-bar-new-tab))))))
+                           (require 'tab-bar)
+                           (let* ((sel (,buf))
+                                  (tab-bar-new-tab-choice
+                                   (prog2
+                                       (cl-assert (bufferp sel) :show-args)
+                                       sel)))
+                             (tab-bar-new-tab))))))
 
 ;; Looks weird because we attempt to collect the buffer name before
 ;; splitting the windows, in order to not have dangling windows if the
@@ -285,12 +285,12 @@ target.
 (evil-define-command config-ex-set-arg (cmd)
   (interactive "<a>")
   (cond
-    ((string= cmd "wrap") (visual-line-mode 1))
-    ((string= cmd "nowrap") (visual-line-mode -1))
-    ((string= cmd "fill") (progn (require 'visual-fill-column)
-                                 (visual-fill-column-mode 1)))
-    ((string= cmd "nofill") (progn (require 'visual-fill-column)
-                                   (visual-fill-column-mode -1)))))
+   ((string= cmd "wrap") (visual-line-mode 1))
+   ((string= cmd "nowrap") (visual-line-mode -1))
+   ((string= cmd "fill") (progn (require 'visual-fill-column)
+                                (visual-fill-column-mode 1)))
+   ((string= cmd "nofill") (progn (require 'visual-fill-column)
+                                  (visual-fill-column-mode -1)))))
 (evil-ex-define-cmd "set" 'config-ex-set-arg)
 
 (evil-ex-define-cmd "today" #'(lambda () (interactive)

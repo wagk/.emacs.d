@@ -81,14 +81,14 @@
          (month-rx (markdown-datetree-specific-month-heading-regexp year month))
          (day (format-time-string "%d"))
          (day-rx (markdown-datetree-specific-day-heading-regexp year month day)))
-         ;; (hour (format-time-string "%H"))
-         ;; (minute (format-time-string "%M"))
-         ;; (time-rx (markdown-datetree-specific-time-heading-regexp hour minute)))
+    ;; (hour (format-time-string "%H"))
+    ;; (minute (format-time-string "%M"))
+    ;; (time-rx (markdown-datetree-specific-time-heading-regexp hour minute)))
     ;; The return value is unused; we call this purely for the side effect
     ;; of `re-search-forward' advancing point to the deepest existing node.
     (ignore (cl-find-if-not #'(lambda (rx) (re-search-forward rx nil :noerror))
                             (list root year-rx month-rx day-rx)))
-                          ;; time-rx))
+    ;; time-rx))
     (point)))
 
 (cl-defun markdown-datetree-find-datetree-root ()
@@ -146,8 +146,8 @@
         (setq heading (concat heading (format-time-string "### %Y-%m (%B)\n"))))
       (unless (markdown-datetree-find-datetree-day)
         (setq heading (concat heading (format-time-string "#### %F (%A)\n")))))
-      ;; (unless (markdown-datetree-find-datetree-time)
-      ;;   (setq heading (concat heading (format-time-string "##### %H:%M")))))
+    ;; (unless (markdown-datetree-find-datetree-time)
+    ;;   (setq heading (concat heading (format-time-string "##### %H:%M")))))
     heading))
 
 (provide 'markdown-datetree)

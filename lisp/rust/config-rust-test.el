@@ -131,10 +131,10 @@ is a search that happens to traverse, and which caps out at a depth
 of 1000.  Named children suffice: `function_item' is always named."
   (let ((nodes nil))
     (cl-labels ((walk (node)
-                  (when (and (equal (treesit-node-type node) "function_item")
-                             (config-rust-test--test-function-p node))
-                    (push node nodes))
-                  (mapc #'walk (treesit-node-children node t))))
+                      (when (and (equal (treesit-node-type node) "function_item")
+                                 (config-rust-test--test-function-p node))
+                        (push node nodes))
+                      (mapc #'walk (treesit-node-children node t))))
       (walk (treesit-buffer-root-node 'rust)))
     (nreverse nodes)))
 

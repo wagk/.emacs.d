@@ -47,7 +47,7 @@ the former."
   (cl-loop for line in (config-jj-git-link--exec "git" "remote" "list")
            for parts = (split-string line nil t)
            when (cdr parts)
-             collect (cons (car parts) (cadr parts))))
+           collect (cons (car parts) (cadr parts))))
 
 (cl-defun config-jj-git-link--anchor (revset template)
   "Render TEMPLATE against REVSET.

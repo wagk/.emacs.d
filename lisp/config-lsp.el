@@ -99,9 +99,9 @@
   (lsp-ui-doc-mode-hook . (lambda ()
                             (general-define-key
                              :keymaps 'lsp-command-map
-                              "h h" (if lsp-ui-doc-mode
-                                        'lsp-ui-doc-glance
-                                      'lsp-describe-thing-at-point)))))
+                             "h h" (if lsp-ui-doc-mode
+                                       'lsp-ui-doc-glance
+                                     'lsp-describe-thing-at-point)))))
 
 (use-package consult-lsp
   :after (consult lsp-mode)

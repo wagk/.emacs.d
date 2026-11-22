@@ -35,7 +35,7 @@
   (if (and require-match
            (seqp collection)
            (length= collection 1))
-    (car collection)
+      (car collection)
     (completing-read prompt collection
                      predicate
                      require-match
@@ -79,13 +79,13 @@ Finally, concatenate the results."
   (require 's)
   (--> (read-string (format "%s [optional, \"%s\"-separated]: "
                             prompt split-separator))
-      (s-split split-separator it :omit-nulls)
-      (cl-remove-if #'s-blank-str-p it)
-      (mapcar #'s-trim it)
-      (mapcar (-partial #'s-replace " " "-") it)
-      (mapcar #'s-downcase it)
-      (mapcar func it)
-      (s-join join-separator it)))
+       (s-split split-separator it :omit-nulls)
+       (cl-remove-if #'s-blank-str-p it)
+       (mapcar #'s-trim it)
+       (mapcar (-partial #'s-replace " " "-") it)
+       (mapcar #'s-downcase it)
+       (mapcar func it)
+       (s-join join-separator it)))
 
 ;; The best feature of notepad
 (defun --make-iso-8601-timestamp (precise)
@@ -94,10 +94,10 @@ Finally, concatenate the results."
 (with-eval-after-load 'general
   (general-define-key
    :states '(normal motion insert)
-    "<f5>" #'(lambda () (interactive)
-               (--make-iso-8601-timestamp nil))
-    "S-<f5>" #'(lambda () (interactive)
-                 (--make-iso-8601-timestamp t)))
+   "<f5>" #'(lambda () (interactive)
+              (--make-iso-8601-timestamp nil))
+   "S-<f5>" #'(lambda () (interactive)
+                (--make-iso-8601-timestamp t)))
   (general-define-key
    :states '(normal)
    "gb" #'(lambda () (interactive)
