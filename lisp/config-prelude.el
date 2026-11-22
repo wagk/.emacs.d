@@ -165,18 +165,20 @@
 (use-package xref
   :ensure (:host github :repo "emacs-straight/xref" :branch "master")
   :after evil
-  :general
-  (:states 'normal
-   "g r RET" #'xref-find-by-kind
-   "g r r"   #'xref-find-references
-   "g r i"   #'--xref-find-by-implementation
-   ;; note, not the same as `xref-find-definitions'. time will tell if
-   ;; I get annoyed by this difference>
-   ;; remember that there's also g d
-   "g r d"   #'--xref-find-by-declaration
-   "g r t"   #'--xref-find-by-type-definition
-   "g r /"   #'xref-find-apropos)
   :init
+  (with-eval-after-load 'general
+    (general-define-key
+     :states 'normal
+     "g r RET" #'xref-find-by-kind
+     "g r r"   #'xref-find-references
+     "g r i"   #'--xref-find-by-implementation
+     ;; note, not the same as `xref-find-definitions'. time will tell if
+     ;; I get annoyed by this difference>
+     ;; remember that there's also g d
+     "g r d"   #'--xref-find-by-declaration
+     "g r t"   #'--xref-find-by-type-definition
+     "g r /"   #'xref-find-apropos))
+
   (defun --xref-find-by-implementation ()
     (interactive)
     (xref-find-by-kind (xref-read-identifier "Find: " 'implementation) 'implementation))

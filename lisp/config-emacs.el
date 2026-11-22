@@ -1056,12 +1056,6 @@ Returns a string, or nil if there is no path associated with the buffer."
   :general
   (eglot-mode-map
    :states 'normal
-   "K" #'evil-lookup ;; unbind `eldoc-doc-buffer'
-   "g r" nil  ;; unbind `xref-find-references'
-   "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
-   "g D" nil) ;; unbind `xref-find-definitions-other-window'
-  (eglot-mode-map
-   :states 'normal
    :prefix my-default-evil-leader-key
    "l l" #'refactor
    "l r" #'refactor-rename
@@ -1070,6 +1064,21 @@ Returns a string, or nil if there is no path associated with the buffer."
    "l e" #'refactor-extract
    "l i" #'refactor-inline)
   :init
+  ;; [SLOP] Author: Claude. evil-collection binds these when eglot
+  ;; loads, after `:general' above; its setup hook runs later.
+  (defun --eglot-evil-override-keys (&optional mode &rest _)
+    (when (memq mode '(nil eglot))
+      (general-define-key
+       :keymaps 'eglot-mode-map
+       :states 'normal
+       "K" #'evil-lookup ;; unbind `eldoc-doc-buffer'
+       "g r" nil  ;; unbind `xref-find-references'
+       "g 5" nil  ;; unbind `xref-find-definitions-other-frame'
+       "g D" nil))) ;; unbind `xref-find-definitions-other-window'
+  (add-hook 'evil-collection-setup-hook #'--eglot-evil-override-keys)
+  ;; The hook has already fired if eglot was set up before this form.
+  (when (featurep 'evil-collection-eglot)
+    (--eglot-evil-override-keys))
   (evil-ex-define-cmd "eg[lot]" #'eglot)
   ;; (evil-ex-define-cmd "lmm"
   ;;                     #'(lambda ()
