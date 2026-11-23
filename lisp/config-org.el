@@ -565,7 +565,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
     (require 'org-datetree)
     (find-file "~/TODO.org")
     (org-datetree-find-create-entry
-     '(year month week day)
+     '(year month day)
      (calendar-current-date)
      (widen)))
   (--evil-define-splits "day" #'--open-todo)
