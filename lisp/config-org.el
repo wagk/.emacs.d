@@ -512,8 +512,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
   ;; Matches the headings `org-datetree-find-create-entry' generates.
   (defconst --org-datetree-heading-rx
     (rx bos (= 4 digit)
-        (? (or (seq "-W" (= 2 digit))
-               (seq "-" (= 2 digit) (? "-" (= 2 digit)) " " (+ alpha))))
+        (? "-" (= 2 digit) (? "-" (= 2 digit)) " " (+ alpha))
         eos))
 
   (defvar --org-agenda-breadcrumb-max-width 20
