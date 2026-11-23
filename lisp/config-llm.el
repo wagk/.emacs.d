@@ -426,17 +426,35 @@ through `--agent-shell-chat-names'."
          (:role . ,role)
          (:prompt-start . ,prompt-start)
          (:steered . ,steered)))))
+  (defun --agent-shell-close-split (window buffer _event)
+    "Delete WINDOW if it still shows BUFFER and is not its frame's last."
+    (when (and (window-live-p window)
+               (eq (window-buffer window) buffer)
+               (eq (window-deletable-p window) t))
+      (delete-window window)))
   (defun --agent-shell-here (command)
     "Return COMMAND wrapped to show the shell in the selected window.
 `agent-shell--display-buffer' selects any window already showing the
 shell, so without this a fresh split is left on the source buffer.
 Displays deferred past COMMAND's return (shell not yet ready) escape
-the override."
+the override.
+
+A new shell prompts for its session after COMMAND returns, out of reach
+of `--evil-do-in-split''s cleanup; cancelling that prompt kills the
+shell, so close the split then too."
     ;; Backquoted: this file is dynamically bound, so no closures.
     `(lambda () (interactive)
-       (cl-letf (((symbol-function 'agent-shell--display-buffer)
-                  #'switch-to-buffer))
-         (call-interactively ',command))))
+       (let ((shells (agent-shell-buffers)))
+         (cl-letf (((symbol-function 'agent-shell--display-buffer)
+                    #'switch-to-buffer))
+           (call-interactively ',command))
+         (dolist (shell (seq-difference (agent-shell-buffers) shells))
+           (agent-shell-subscribe-to
+            :shell-buffer shell
+            :event 'session-selection-cancelled
+            :on-event (apply-partially #'--agent-shell-close-split
+                                       (selected-window)
+                                       (window-buffer)))))))
   (--evil-define-splits "cc" #'agent-shell-send-dwim
                         :split (--agent-shell-here #'agent-shell-send-dwim)
                         :vsplit (--agent-shell-here #'agent-shell-send-dwim))
