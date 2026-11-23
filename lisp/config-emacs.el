@@ -1216,7 +1216,7 @@ Returns a string, or nil if there is no path associated with the buffer."
   :custom-face
   (eglot-codelens-face
    ((t . (:italic t
-          :inherit (sol-light-foreground)))))
+          :inherit (sol-superlight-background sol-light-foreground)))))
   (eglot-codelens-mouse-face
    ((t . (:inherit (sol-foreground eglot-codelens-face)))))
   :hook
