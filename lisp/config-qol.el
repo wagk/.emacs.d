@@ -958,6 +958,11 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
   :config
   (with-eval-after-load 'rg
     (add-to-list 'ghostel-compile-global-mode-excluded-modes 'rg-mode))
+  ;; Stock `recompile' (evil-collection's `g r') runs in the global
+  ;; `compilation-directory', which ghostel never sets buffer-locally.
+  (with-eval-after-load 'evil
+    (evil-define-key 'normal ghostel-compile-view-mode-map
+      (kbd "g r") #'ghostel-recompile))
   (ghostel-compile-global-mode))
 
 (use-package ghostel-shell-command

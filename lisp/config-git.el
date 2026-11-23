@@ -773,9 +773,19 @@ stale\" marker, run `jj workspace update-stale' once in
            (buffer-name (if-let* ((project (project-current nil)))
                             (format "*%s <%s>*" command (project-root project))
                           (format "*%s*" command)))
-           (process-environment (cons "PAGER=cat" process-environment)))
-      (add-to-history 'shell-command-history command)
-      (async-shell-command command buffer-name)))
+           ;; `compile' so `g' reruns.  --no-pager rather than PAGER=cat:
+           ;; ghostel-compile forces PAGER= and ui.pager falls back to less
+           ;; on empty, and a recompile would drop a let-bound environment.
+           ;; Editors are `false' so interactive subcommands fail instead
+           ;; of hanging in the non-interactive compile buffer.
+           (run (string-trim
+                 (concat "jj --no-pager"
+                         " --config 'ui.editor=\"false\"'"
+                         " --config 'ui.diff-editor=\"false\"'"
+                         " --config 'ui.merge-editor=\"false\"' "
+                         args))))
+      (add-to-history 'compile-history run)
+      (compilation-start run nil (lambda (_) buffer-name))))
   (evil-set-command-property #'--evil-async-jj-command :ex-arg t)
   (evil-ex-define-cmd "jj" #'--evil-async-jj-command)
   (evil-ex-define-cmd "j" "jj"))
