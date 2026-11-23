@@ -415,4 +415,30 @@ a parent's SUBDIR."
   (evil-ex-define-cmd "cc" #'agent-shell-send-dwim)
   (evil-ex-define-cmd "cl" #'agent-shell-restart))
 
+(use-package agent-shell-consult
+  :after (config-evil-helpers agent-shell)
+  :ensure (:host github :repo "Gleek/agent-shell-consult")
+  :init
+  (--evil-define-splits "fc" #'agent-shell-consult))
+
+(use-package ob-agent-shell
+  :ensure (:host github :repo "eddof13/ob-agent-shell")
+  :after (agent-shell org)
+  :config
+  (add-to-list 'org-babel-load-languages '(agent-shell . t))
+  (org-babel-do-load-languages 'org-babel-load-languages
+                               org-babel-load-languages)
+  ;; Avoid org fontification error for agent-shell blocks
+  (add-to-list 'org-src-lang-modes '("agent-shell" . text)))
+
+(use-package agent-shell-attention
+  :after agent-shell
+  :ensure (:host github :repo "ultronozm/agent-shell-attention.el")
+  :config
+  (agent-shell-attention-mode))
+
+(use-package agent-recall
+  :after agent-shell
+  :ensure (:host github :repo "mrx-xo/agent-recall"))
+
 (provide 'config-llm)
