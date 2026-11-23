@@ -426,20 +426,23 @@ through `--agent-shell-chat-names'."
          (:role . ,role)
          (:prompt-start . ,prompt-start)
          (:steered . ,steered)))))
-  (defun --agent-shell-send-dwim-here ()
-    "Run `agent-shell-send-dwim', showing the shell in the selected window.
+  (defun --agent-shell-here (command)
+    "Return COMMAND wrapped to show the shell in the selected window.
 `agent-shell--display-buffer' selects any window already showing the
-shell, so without this a fresh split is left on the source buffer."
-    (interactive)
-    (cl-letf (((symbol-function 'agent-shell--display-buffer)
-               #'switch-to-buffer))
-      (call-interactively #'agent-shell-send-dwim)))
+shell, so without this a fresh split is left on the source buffer.
+Displays deferred past COMMAND's return (shell not yet ready) escape
+the override."
+    ;; Backquoted: this file is dynamically bound, so no closures.
+    `(lambda () (interactive)
+       (cl-letf (((symbol-function 'agent-shell--display-buffer)
+                  #'switch-to-buffer))
+         (call-interactively ',command))))
   (--evil-define-splits "cc" #'agent-shell-send-dwim
-                        :split #'--agent-shell-send-dwim-here
-                        :vsplit #'--agent-shell-send-dwim-here)
+                        :split (--agent-shell-here #'agent-shell-send-dwim)
+                        :vsplit (--agent-shell-here #'agent-shell-send-dwim))
   (--evil-define-splits "cb" #'agent-shell
-                        :split #'--agent-shell-send-dwim-here
-                        :vsplit #'--agent-shell-send-dwim-here)
+                        :split (--agent-shell-here #'agent-shell)
+                        :vsplit (--agent-shell-here #'agent-shell))
   (evil-ex-define-cmd "cl" #'agent-shell-restart))
 
 (use-package agent-shell-consult
