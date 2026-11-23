@@ -25,7 +25,8 @@
 
 (evil-ex-define-cmd "vie[w]" #'(lambda () (interactive) (read-only-mode 'toggle)))
 
-(cl-defun --evil-define-splits (command func-or-string &key bang)
+(cl-defun --evil-define-splits (command func-or-string
+                                        &key bang split vsplit tab frame)
   "Given a function that finds the appropriate buffer sets :{v,s,t,w} ex-cmd
 variants.
 
@@ -38,10 +39,19 @@ FUNC-OR-STRING can read from `evil-ex-bang'. Without it evil parses
 `!' as an argument instead. String aliases inherit BANG from their
 target.
 
-\(COMMAND BUFFER-FN &key BANG)"
+SPLIT, VSPLIT, TAB and FRAME each name a command to run instead of
+FUNC-OR-STRING in the :S, :V, :T and :W variant respectively, for a
+FUNC-OR-STRING that misbehaves there (e.g. one that jumps to a window
+already showing its buffer, leaving the new split unused). They cannot
+be combined with a string alias, which has no command of its own.
+
+\(COMMAND BUFFER-FN &key BANG SPLIT VSPLIT TAB FRAME)"
   (require 'evil)
   (if (stringp func-or-string)
-      (progn (evil-ex-define-cmd command func-or-string)
+      (progn (when (or split vsplit tab frame)
+               (error "--evil-define-splits: %S is an alias; overrides not allowed"
+                      command))
+             (evil-ex-define-cmd command func-or-string)
              (evil-ex-define-cmd (concat "S" command)
                                  (concat "S" func-or-string))
              (evil-ex-define-cmd (concat "V" command)
@@ -60,16 +70,16 @@ target.
                            (command-execute ',func-or-string)))
     (evil-ex-define-cmd (concat "S" command)
                         `(lambda () (interactive)
-                           (--evil-do-in-split ',func-or-string :split)))
+                           (--evil-do-in-split ',(or split func-or-string) :split)))
     (evil-ex-define-cmd (concat "V" command)
                         `(lambda () (interactive)
-                           (--evil-do-in-split ',func-or-string :vsplit)))
+                           (--evil-do-in-split ',(or vsplit func-or-string) :vsplit)))
     (evil-ex-define-cmd (concat "T" command)
                         `(lambda () (interactive)
-                           (--evil-do-in-tab ',func-or-string)))
+                           (--evil-do-in-tab ',(or tab func-or-string))))
     (evil-ex-define-cmd (concat "W" command)
                         `(lambda () (interactive)
-                           (--evil-do-in-frame ',func-or-string)))
+                           (--evil-do-in-frame ',(or frame func-or-string))))
     (when bang
       (let ((name (replace-regexp-in-string (rx (any "[]")) "" command)))
         (dolist (prefix '("" "S" "V" "T" "W"))

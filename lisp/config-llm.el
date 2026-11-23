@@ -426,7 +426,20 @@ through `--agent-shell-chat-names'."
          (:role . ,role)
          (:prompt-start . ,prompt-start)
          (:steered . ,steered)))))
-  (--evil-define-splits "cc" #'agent-shell-send-dwim)
+  (defun --agent-shell-send-dwim-here ()
+    "Run `agent-shell-send-dwim', showing the shell in the selected window.
+`agent-shell--display-buffer' selects any window already showing the
+shell, so without this a fresh split is left on the source buffer."
+    (interactive)
+    (cl-letf (((symbol-function 'agent-shell--display-buffer)
+               #'switch-to-buffer))
+      (call-interactively #'agent-shell-send-dwim)))
+  (--evil-define-splits "cc" #'agent-shell-send-dwim
+                        :split #'--agent-shell-send-dwim-here
+                        :vsplit #'--agent-shell-send-dwim-here)
+  (--evil-define-splits "cb" #'agent-shell
+                        :split #'--agent-shell-send-dwim-here
+                        :vsplit #'--agent-shell-send-dwim-here)
   (evil-ex-define-cmd "cl" #'agent-shell-restart))
 
 (use-package agent-shell-consult
