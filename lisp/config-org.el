@@ -460,6 +460,10 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
                                   (alltodo "")))))
   (org-agenda-start-with-log-mode nil "Use `g l' instead")
   (org-agenda-log-mode-items '(closed clock state))
+  (org-agenda-start-day "+0d")
+  ;; [SLOP] Author: Claude. Otherwise a `week' span snaps to Monday and
+  ;; ignores `org-agenda-start-day'.
+  (org-agenda-start-on-weekday nil)
   (org-agenda-span 'week)
   (org-agenda-window-setup 'current-window)
   (org-agenda-skip-unavailable-files t)
@@ -530,9 +534,6 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
                 org-agenda-breadcrumbs-separator)
       ""))
   :config
-  (customize-set-value 'org-agenda-start-day "-1d"
-                       "For some reason this isn't being recognized
-                       and loaded in `:custom`")
   (with-eval-after-load 'evil-org-agenda
     (evil-org-agenda-set-keys))
   (with-eval-after-load 'tab-bar
