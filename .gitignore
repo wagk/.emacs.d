@@ -6,6 +6,7 @@
 /tree-sitter
 local.el
 early-local.el
+.agent-shell/
 .emacs.desktop
 .emacs.desktop.lock
 .tutor/*

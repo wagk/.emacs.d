@@ -377,4 +377,9 @@ With `evil-ex-bang' (e.g. `:cb!'), always start a fresh instance."
 ;; :hook
 ;; (prog-mode-hook . minuet-auto-suggestion-mode))
 
+(use-package agent-shell
+  :custom
+  (agent-shell-show-welcome-message nil)
+  :ensure (:host github :repo "xenodium/agent-shell"))
+
 (provide 'config-llm)
