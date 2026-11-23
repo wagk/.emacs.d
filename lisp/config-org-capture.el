@@ -94,7 +94,8 @@ The capture buffer is still narrowed to the entry at this point."
 ;; https://github.com/progfolio/doct
 (use-package doct
   :after org-capture
-  :commands (doct doct-add-to)
+  ;; No :commands: it defers loading until a doct command is called,
+  ;; and nothing calls one, so :config would never register the template.
   :ensure (:host github :repo "progfolio/doct")
   :config
   (setq org-capture-templates
