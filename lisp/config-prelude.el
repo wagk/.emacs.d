@@ -191,7 +191,10 @@
   :config
   (when (executable-find "rg")
     (setq xref-search-program 'ripgrep))
-  (setq xref-show-definitions-function #'xref-show-definitions-completing-read))
+  (setq xref-show-definitions-function #'xref-show-definitions-completing-read)
+  (with-eval-after-load 'consult
+    (setq xref-show-xrefs-function #'consult-xref
+          xref-show-definitions-function #'consult-xref)))
 
 (elpaca-wait)
 
