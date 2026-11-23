@@ -391,6 +391,7 @@
   (agent-shell-anthropic-claude-environment
    (list "CAVEMAN_DEFAULT_MODE=caveman"))
   (agent-shell-dot-subdir-function #'--agent-shell-dot-subdir)
+  (agent-shell-chat-label-function #'--agent-shell-chat-label)
   :ensure (:host github :repo "xenodium/agent-shell")
   :general
   (agent-shell-mode-map
@@ -412,6 +413,18 @@ of SUBDIR, which `--agent-recall-refresh-extra-dirs' relies on."
       subdir
       (string-replace "/" "!" (directory-file-name (agent-shell-cwd))))
      (expand-file-name "agent-shell" (xdg-data-home))))
+  (defconst --agent-shell-chat-names '((user . "User") (agent . "Language Model"))
+    "Chat label text by :role; roles not listed keep agent-shell's text.")
+  (defun --agent-shell-chat-label (label)
+    "Draw LABEL as `agent-shell-chat-boxed-label' does, named by role.
+The \"Me\" text is hardcoded at its call sites, so swap it by role
+through `--agent-shell-chat-names'."
+    (map-let (:text :role :prompt-start :steered) label
+      (agent-shell-chat-boxed-label
+       `((:text . ,(alist-get role --agent-shell-chat-names text))
+         (:role . ,role)
+         (:prompt-start . ,prompt-start)
+         (:steered . ,steered)))))
   (--evil-define-splits "cc" #'agent-shell-send-dwim)
   (evil-ex-define-cmd "cl" #'agent-shell-restart))
 
