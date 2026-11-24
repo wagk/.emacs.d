@@ -167,21 +167,22 @@
                 :extend unspecified
                 :inherit (sol-foreground sol-superlight-background)))))
   (org-todo
-   ((default . (:foreground ,sol-blue))))
+   ((t . (:inherit (sol-superlight-background sol-superstrong-foreground)))))
   (org-done
-   ((default . (:foreground ,sol-green))))
+   ((t . (:inherit (sol-superlight-background sol-light-foreground)
+          :strikethrough t))))
   (org-scheduled
-   ((default . (:foreground ,sol-green))
-    (((type tty)) . (:foreground ,sol-termcol-green))))
+   ((t . (:inherit sol-foreground))))
   (org-scheduled-today
-   ((default . (:foreground ,sol-green))
-    (((type tty)) . (:foreground ,sol-termcol-green))))
+   ((t . (:inherit (sol-strong-foreground org-scheduled)))))
   (org-scheduled-previously
-   ((default . (:foreground ,sol-yellow))
-    (((type tty)) . (:foreground ,sol-termcol-yellow))))
+   ((t . (:inherit sol-foreground))))
+  (org-imminent-deadline
+   ((t . (:inherit (org-upcoming-deadline sol-superlight-background)))))
   (org-upcoming-deadline
-   ((default . (:foreground ,sol-orange))
-    (((type tty)) . (:foreground ,sol-termcol-orange))))
+   ((t . (:inherit (sol-foreground)))))
+  (org-time-grid
+   ((t . (:inherit sol-foreground))))
   (org-table
    ((default . (:foreground unspecified
                 :inherit (sol-foreground sol-superlight-background)))))
@@ -482,7 +483,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
    ((default . (:foreground unspecified
                 :inherit sol-foreground))))
 
-  (org-agenda-done ((default (:foreground ,sol-green :strike-through t))))
+  (org-agenda-done ((t (:strike-through t :inherit sol-light-foreground))))
   (org-agenda-date-today ((t (:extend t :inherit (sol-superlight-background sol-superstrong-foreground)))))
   (org-agenda-date-weekend ((default . (:inherit sol-light-foreground))))
   :hook
