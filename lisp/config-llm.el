@@ -387,7 +387,8 @@
   (agent-shell-system-prompt "You are currently inside the user's Emacs editor.")
   (agent-shell-confirm-interrupt nil)
   (agent-shell-header-style 'text)
-  (agent-shell-show-welcome-message nil)
+  ;; we're advising it show whatever we want.
+  (agent-shell-show-welcome-message t)
   ;; caveman's hook starts SDK sessions (CLAUDE_CODE_ENTRYPOINT=sdk-*) in
   ;; manual mode unless this is set.
   (agent-shell-anthropic-claude-environment
@@ -479,6 +480,21 @@ shell's initial state."
                         :vsplit (--agent-shell-here #'agent-shell))
   (evil-ex-define-cmd "cl" #'agent-shell-restart)
   :config
+
+  (defun --agent-shell-welcome (_config)
+    "\n Once men turned their thinking over to machines in the hope that this
+would set them free. But that only permitted other men with machines to
+enslave them.\n")
+
+  ;; Every agent's :welcome-function draws its own banner; use ours for all.
+  (define-advice agent-shell--start (:filter-args (args) --my-welcome)
+    (let ((config (plist-get args :config)))
+      (if (map-elt config :welcome-function)
+          (plist-put (copy-sequence args) :config
+                     (cons (cons :welcome-function #'--agent-shell-welcome)
+                           (assq-delete-all :welcome-function (copy-alist config))))
+        args)))
+
   ;; Upstream calls `line-number-at-pos' without ABSOLUTE, so dwim
   ;; context in a narrowed buffer reports lines relative to `point-min'.
   (define-advice agent-shell--context (:around (orig &rest args) widen)
