@@ -276,6 +276,14 @@
   :commands (evil-markdown-mode)
   :blackout evil-markdown-mode
   :hook (markdown-mode-hook . evil-markdown-mode)
+  :init
+  ;; [SLOP] Upstream lacks a lexical-binding cookie and is unmaintained
+  ;; (last commit 2021-07-21), so silence the warning for this file only.
+  (add-to-list 'warning-suppress-types
+               `(files missing-lexbind-cookie
+                       ,(abbreviate-file-name
+                         (expand-file-name "evil-markdown/evil-markdown.el"
+                                           elpaca-builds-directory))))
   :config
   (general-define-key
    :keymaps 'evil-markdown-mode-map
