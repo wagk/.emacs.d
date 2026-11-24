@@ -458,9 +458,18 @@ shell, so close the split then too."
             :on-event (apply-partially #'--agent-shell-close-split
                                        (selected-window)
                                        (window-buffer)))))))
-  (--evil-define-splits "cc" #'agent-shell-send-dwim
-                        :split (--agent-shell-here #'agent-shell-send-dwim)
-                        :vsplit (--agent-shell-here #'agent-shell-send-dwim))
+  (defun --agent-shell-send-dwim-insert ()
+    "Run `agent-shell-send-dwim', then enter insert state in the shell.
+Sending selects the shell window, so continue typing at the prompt.
+Displays deferred until a new shell's session is selected stay in the
+shell's initial state."
+    (interactive)
+    (call-interactively #'agent-shell-send-dwim)
+    (when (derived-mode-p 'agent-shell-mode)
+      (evil-insert-state)))
+  (--evil-define-splits "cc" #'--agent-shell-send-dwim-insert
+                        :split (--agent-shell-here #'--agent-shell-send-dwim-insert)
+                        :vsplit (--agent-shell-here #'--agent-shell-send-dwim-insert))
   (--evil-define-splits "cb" #'agent-shell
                         :split (--agent-shell-here #'agent-shell)
                         :vsplit (--agent-shell-here #'agent-shell))
