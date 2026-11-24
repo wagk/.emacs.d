@@ -404,16 +404,17 @@
   :init
   (require 'xdg)
   (defun --agent-shell-dot-subdir (subdir)
-    "Return $XDG_DATA_HOME/agent-shell/SUBDIR/PROJECT, keeping data out of repos.
+    "Return $XDG_DATA_HOME/agent-shell/PROJECT/SUBDIR, keeping data out of repos.
 Data, not state: SUBDIR may be \"worktrees\", which hold uncommitted work.
-PROJECT is the shell's cwd with \"/\" replaced by \"!\", as Emacs
-backup names do; flattening keeps each project's dir a direct child
-of SUBDIR, which `--agent-recall-refresh-extra-dirs' relies on."
-    (expand-file-name
-     (file-name-concat
-      subdir
-      (string-replace "/" "!" (directory-file-name (agent-shell-cwd))))
-     (expand-file-name "agent-shell" (xdg-data-home))))
+PROJECT is the shell's cwd with non-alphanumerics turned into dashes,
+as in ~/.claude/projects/.  `file-truename' keeps symlinked paths
+\(/apps/home vs /lxhome) from splitting a project."
+    (file-name-concat
+     (xdg-data-home)
+     "agent-shell"
+     (replace-regexp-in-string
+      "[^[:alnum:]]" "-" (directory-file-name (file-truename (agent-shell-cwd))))
+     subdir))
   (defconst --agent-shell-chat-names '((user . "User") (agent . "Language Model"))
     "Chat label text by :role; roles not listed keep agent-shell's text.")
   (defun --agent-shell-chat-label (label)
@@ -495,18 +496,20 @@ shell, so close the split then too."
 ;;     "Point `agent-recall-extra-transcript-dirs' at each project's transcripts.
 ;; agent-recall expects PROJECT/.agent-shell/transcripts/ and does not
 ;; recurse into extra dirs, so list every
-;; $XDG_DATA_HOME/agent-shell/transcripts/PROJECT/ (see
+;; $XDG_DATA_HOME/agent-shell/PROJECT/transcripts/ (see
 ;; `--agent-shell-dot-subdir') with an explicit :project; without it,
-;; agent-recall names them all \"agent-shell\"."
-;;     (let ((root (expand-file-name "agent-shell/transcripts" (xdg-data-home))))
+;; agent-recall names them all \"agent-shell\".  PROJECT's dashes are
+;; lossy, so :project is the dashed name, not the path."
+;;     (let ((root (expand-file-name "agent-shell" (xdg-data-home))))
 ;;       (setq agent-recall-extra-transcript-dirs
 ;;             (when (file-directory-p root)
 ;;               (mapcar (lambda (dir)
-;;                         (list :dir dir
-;;                               :project (string-replace
-;;                                         "!" "/" (file-name-nondirectory dir))))
-;;                       (seq-filter #'file-directory-p
-;;                                   (directory-files root t "\\`[^.]")))))))
+;;                         (list :dir (expand-file-name "transcripts" dir)
+;;                               :project (file-name-nondirectory dir)))
+;;                       (seq-filter
+;;                        (lambda (dir)
+;;                          (file-directory-p (expand-file-name "transcripts" dir)))
+;;                        (directory-files root t "\\`[^.]")))))))
 ;;   (defun --agent-recall-add-shell-transcript-dir ()
 ;;     "Create this shell's transcript dir now and re-list project dirs.
 ;; agent-shell only creates it on first write, after agent-recall may
