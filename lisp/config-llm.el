@@ -475,7 +475,14 @@ shell's initial state."
   (--evil-define-splits "cb" #'agent-shell
                         :split (--agent-shell-here #'agent-shell)
                         :vsplit (--agent-shell-here #'agent-shell))
-  (evil-ex-define-cmd "cl" #'agent-shell-restart))
+  (evil-ex-define-cmd "cl" #'agent-shell-restart)
+  :config
+  ;; Upstream calls `line-number-at-pos' without ABSOLUTE, so dwim
+  ;; context in a narrowed buffer reports lines relative to `point-min'.
+  (define-advice agent-shell--context (:around (orig &rest args) widen)
+    (save-restriction
+      (widen)
+      (apply orig args))))
 
 (use-package agent-shell-consult
   :after (config-evil-helpers agent-shell)
