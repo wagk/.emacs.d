@@ -386,6 +386,7 @@
   (agent-shell-show-session-id t)
   (agent-shell-system-prompt "You are currently inside the user's Emacs editor.")
   (agent-shell-confirm-interrupt nil)
+  (agent-shell-header-style 'text)
   (agent-shell-show-welcome-message nil)
   ;; caveman's hook starts SDK sessions (CLAUDE_CODE_ENTRYPOINT=sdk-*) in
   ;; manual mode unless this is set.
@@ -446,6 +447,7 @@ A new shell prompts for its session after COMMAND returns, out of reach
 of `--evil-do-in-split''s cleanup; cancelling that prompt kills the
 shell, so close the split then too."
     ;; Backquoted: this file is dynamically bound, so no closures.
+    (require 'agent-shell)
     `(lambda () (interactive)
        ;; `agent-shell-buffers' is not autoloaded.
        (require 'agent-shell)
