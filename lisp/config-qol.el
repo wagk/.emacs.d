@@ -996,7 +996,9 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
 
 (use-package consult-ghostel
   :ensure nil
-  :after (ghostel consult)
+  :after (ghostel consult evil)
+  :init
+  (--evil-define-splits "fss" #'consult-ghostel)
   :config
   (consult-ghostel-mode))
 
