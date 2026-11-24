@@ -397,6 +397,8 @@
   :general
   (agent-shell-mode-map
    :states 'normal
+   "g t" nil
+   "g f" #'agent-shell-open-transcript
    "<tab>" #'agent-shell-ui-toggle-fragment
    "<backtab>" #'agent-shell-ui-toggle-all-fragments
    "M-j" #'agent-shell-next-item
