@@ -444,6 +444,8 @@ of `--evil-do-in-split''s cleanup; cancelling that prompt kills the
 shell, so close the split then too."
     ;; Backquoted: this file is dynamically bound, so no closures.
     `(lambda () (interactive)
+       ;; `agent-shell-buffers' is not autoloaded.
+       (require 'agent-shell)
        (let ((shells (agent-shell-buffers)))
          (cl-letf (((symbol-function 'agent-shell--display-buffer)
                     #'switch-to-buffer))
