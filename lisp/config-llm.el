@@ -384,7 +384,7 @@
   (agent-shell-buffer-name-format 'kebab-case)
   (agent-shell-show-cost-indicator t)
   (agent-shell-show-session-id t)
-  (agent-shell-system-prompt "You are currently inside the user's Emacs editor.")
+  (agent-shell-system-prompt "You are an agent operating inside the user's Emacs editor.")
   (agent-shell-confirm-interrupt nil)
   (agent-shell-header-style 'text)
   ;; we're advising it show whatever we want.
@@ -506,7 +506,7 @@ enslave them.\n")
   :after (config-evil-helpers agent-shell)
   :ensure (:host github :repo "Gleek/agent-shell-consult")
   :init
-  (--evil-define-splits "fc" #'agent-shell-consult))
+  (--evil-define-splits "fcb" #'agent-shell-consult))
 
 (use-package ob-agent-shell
   :ensure (:host github :repo "eddof13/ob-agent-shell")
