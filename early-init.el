@@ -120,20 +120,24 @@
         (iosevka-etoile (font-spec :family "Iosevka Etoile" :size --default-font-size))
         (iosevka-aile (font-spec :family "Iosevka Aile" :size --default-font-size))
         (courier (font-spec :family "Courier" :size --default-font-size)))
+    ;; Leave INHIBIT-CUSTOMIZE nil so the font lands in the `default'
+    ;; face spec. Otherwise the XSETTINGS config-changed event that
+    ;; arrives after a daemon's first GUI frame recalcs `default' and
+    ;; reverts the frame to the system monospace font.
     (cond
      ((find-font sarasa-mono)
-      (set-frame-font sarasa-mono nil t t)
+      (set-frame-font sarasa-mono nil t)
       (custom-set-faces `(fixed-pitch ((default . (:font ,sarasa-mono))))
                         `(variable-pitch ((default . (:font ,sarasa-mono))))
                         `(fixed-pitch-serif ((default . (:font ,sarasa-mono))))))
      ((find-font iosevka-slab)
-      (set-frame-font iosevka-slab nil t t)
+      (set-frame-font iosevka-slab nil t)
       (custom-set-faces `(fixed-pitch ((default . (:font ,iosevka-slab))))
                         `(variable-pitch ((default . (:font ,iosevka-slab))))
                         `(fixed-pitch-serif ((default . (:font ,iosevka-slab))))))
      ((and (not (find-font iosevka-slab))
            (find-font iosevka))
-      (set-frame-font iosevka nil t t)
+      (set-frame-font iosevka nil t)
       (custom-set-faces `(fixed-pitch ((default . (:font ,iosevka))))
                         `(variable-pitch ((default . (:font ,iosevka))))
                         `(fixed-pitch-serif ((default . (:font ,iosevka)))))))
