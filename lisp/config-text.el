@@ -226,6 +226,16 @@
       (cond ((derived-mode-p 'emacs-lisp-mode) ";; ")
             ((derived-mode-p 'terraform-mode) "# ")
             (t comment-start))))
+  :config
+  ;; Upstream clamps the search to `point-max', but `overlays-in' only
+  ;; counts an empty overlay at END when END is the end of the whole
+  ;; buffer. A `q' field at the end of a narrowed region was therefore
+  ;; never found, so the template never finished.
+  (cl-defun --tempel-find-overlay-widened (fn &rest args)
+    (save-restriction
+      (widen)
+      (apply fn args)))
+  (advice-add 'tempel--find-overlay :around #'--tempel-find-overlay-widened)
   :hook
   (conf-mode-hook . --tempel-setup-capf)
   (prog-mode-hook . --tempel-setup-capf)
