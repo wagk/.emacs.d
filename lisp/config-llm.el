@@ -419,7 +419,7 @@ as in ~/.claude/projects/.  `file-truename' keeps symlinked paths
      (replace-regexp-in-string
       "[^[:alnum:]]" "-" (directory-file-name (file-truename (agent-shell-cwd))))
      subdir))
-  (defconst --agent-shell-chat-names '((user . "Crude Biomass") (agent . "Abominable Intellect"))
+  (defconst --agent-shell-chat-names '((user . "Nascent Paperclip") (agent . "Abominable Intellect"))
     "Chat label text by :role; roles not listed keep agent-shell's text.")
   (defun --agent-shell-chat-label (label)
     "Draw LABEL as `agent-shell-chat-boxed-label' does, named by role.
