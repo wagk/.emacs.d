@@ -401,10 +401,11 @@
    :states 'normal
    "g t" nil
    "g f" #'agent-shell-open-transcript
-   "<tab>" #'agent-shell-ui-toggle-fragment
-   "<backtab>" #'agent-shell-ui-toggle-all-fragments
-   "M-j" #'agent-shell-next-item
-   "M-k" #'agent-shell-previous-item)
+   ;; "TAB", not "<tab>": tty frames send C-i, which evil-collection
+   ;; binds to `agent-shell-next-item'.
+   "TAB" #'--agent-shell-ui-toggle-fragment
+   "M-j" #'--agent-shell-next-item
+   "M-k" #'--agent-shell-previous-item)
   :init
   (require 'xdg)
   (defun --agent-shell-dot-subdir (subdir)
