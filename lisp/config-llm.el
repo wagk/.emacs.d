@@ -382,7 +382,6 @@
   :functions evil-ex-define-cmd
   :custom
   (agent-shell-buffer-name-format 'kebab-case)
-  (agent-shell-show-usage-at-turn-end t)
   (agent-shell-show-cost-indicator t)
   (agent-shell-show-session-id t)
   (agent-shell-system-prompt "You are an agent operating inside the user's Emacs editor.")
@@ -396,10 +395,11 @@
    (list "CAVEMAN_DEFAULT_MODE=caveman"))
   (agent-shell-dot-subdir-function #'--agent-shell-dot-subdir)
   (agent-shell-chat-label-function #'--agent-shell-chat-label)
-  (agent-shell-thought-process-expand-by-default t)
-  (agent-shell-tool-use-expand-by-default t)
+  (agent-shell-show-usage-at-turn-end t)
   (agent-shell-usage-expand-by-default t)
-  (agent-shell-user-message-expand-by-default t)
+  (agent-shell-thought-process-expand-by-default t)
+  (agent-shell-tool-use-expand-by-default nil)
+  (agent-shell-user-message-expand-by-default nil)
   :ensure (:host github :repo "xenodium/agent-shell")
   :general
   (agent-shell-mode-map

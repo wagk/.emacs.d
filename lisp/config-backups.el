@@ -36,6 +36,8 @@ otherwise a missing SOURCE aborts the backup before anything is
 copied."
   :type '(repeat (cons file (cons string plist))))
 
+;; TODO (pangt): abstract this to a diff check command and maybe a
+;; reporting command, then the actual backup command.
 (defcustom config-backups-command
   (concat "[ -z \"$(jj diff --summary)\" ] || "
           "{ stat=$(jj diff --stat --color=never | tail -n1)"
