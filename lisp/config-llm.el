@@ -412,7 +412,7 @@
    "g x" nil
    ;; "TAB", not "<tab>": tty frames send C-i, which evil-collection
    ;; binds to `agent-shell-next-item'.
-   "TAB" #'--agent-shell-ui-toggle-fragment
+   ;; "TAB" #'--agent-shell-ui-toggle-fragment
    "M-j" #'--agent-shell-next-item
    "M-k" #'--agent-shell-previous-item)
   (agent-shell-mode-map
@@ -534,7 +534,8 @@ enslave them.\n")
   :after (config-evil-helpers agent-shell)
   :ensure (:host github :repo "Gleek/agent-shell-consult")
   :init
-  (--evil-define-splits "fcb" #'agent-shell-consult))
+  (--evil-define-splits "fcb" #'agent-shell-consult)
+  (--evil-define-splits "fc" "fcb"))
 
 (use-package ob-agent-shell
   :ensure (:host github :repo "eddof13/ob-agent-shell")
