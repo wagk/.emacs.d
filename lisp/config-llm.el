@@ -378,10 +378,11 @@
 ;; (prog-mode-hook . minuet-auto-suggestion-mode))
 
 (use-package agent-shell
-  :after (config-evil-helpers)
+  :after (config-evil-helpers evil evil-collection)
   :functions evil-ex-define-cmd
   :custom
   (agent-shell-buffer-name-format 'kebab-case)
+  (agent-shell-show-usage-at-turn-end t)
   (agent-shell-show-cost-indicator t)
   (agent-shell-show-session-id t)
   (agent-shell-system-prompt "You are an agent operating inside the user's Emacs editor.")
@@ -395,17 +396,29 @@
    (list "CAVEMAN_DEFAULT_MODE=caveman"))
   (agent-shell-dot-subdir-function #'--agent-shell-dot-subdir)
   (agent-shell-chat-label-function #'--agent-shell-chat-label)
+  (agent-shell-thought-process-expand-by-default t)
+  (agent-shell-tool-use-expand-by-default t)
+  (agent-shell-usage-expand-by-default t)
+  (agent-shell-user-message-expand-by-default t)
   :ensure (:host github :repo "xenodium/agent-shell")
   :general
   (agent-shell-mode-map
    :states 'normal
    "g t" nil
    "g f" #'agent-shell-open-transcript
+   ;; Unshadow evil-collection's `agent-shell-interrupt' (moved to C-c C-x)
+   ;; so the global binding (link-hint, else evil's `browse-url-at-point')
+   ;; applies.
+   "g x" nil
    ;; "TAB", not "<tab>": tty frames send C-i, which evil-collection
    ;; binds to `agent-shell-next-item'.
    "TAB" #'--agent-shell-ui-toggle-fragment
    "M-j" #'--agent-shell-next-item
    "M-k" #'--agent-shell-previous-item)
+  (agent-shell-mode-map
+   ;; Shadows comint's `comint-get-next-from-history'.
+   "C-c C-x" #'agent-shell-interrupt
+   "C-c C-c" #'evil-collection-agent-shell-submit)
   :init
   (require 'xdg)
   (defun --agent-shell-dot-subdir (subdir)
@@ -466,14 +479,28 @@ shell, so close the split then too."
                                        (window-buffer)))))))
   (defun --agent-shell-send-dwim-insert ()
     "Run `agent-shell-send-dwim', then enter insert state in the shell.
+With an ex `!', run `--agent-shell-send-dwim-to' instead.
 Sending selects the shell window, so continue typing at the prompt.
 Displays deferred until a new shell's session is selected stay in the
 shell's initial state."
     (interactive)
-    (call-interactively #'agent-shell-send-dwim)
+    (call-interactively (if (bound-and-true-p evil-ex-bang)
+                            #'--agent-shell-send-dwim-to
+                          #'agent-shell-send-dwim))
     (when (derived-mode-p 'agent-shell-mode)
       (evil-insert-state)))
+  (defun --agent-shell-send-dwim-to ()
+    "Like `agent-shell-send-dwim', but prompt for the shell to send to.
+Upstream's C-u C-u variant also prompts, but inserts even while the
+shell is busy instead of queueing."
+    (interactive)
+    (require 'agent-shell)
+    (let ((shell (agent-shell--read-shell-buffer :prompt "Send to shell: ")))
+      (cl-letf (((symbol-function 'agent-shell--shell-buffer)
+                 (lambda (&rest _) shell)))
+        (agent-shell-send-dwim))))
   (--evil-define-splits "cc" #'--agent-shell-send-dwim-insert
+                        :bang t
                         :split (--agent-shell-here #'--agent-shell-send-dwim-insert)
                         :vsplit (--agent-shell-here #'--agent-shell-send-dwim-insert))
   (--evil-define-splits "cb" #'agent-shell
