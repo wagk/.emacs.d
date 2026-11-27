@@ -278,8 +278,9 @@
 
   (when (executable-find "rg")
     (--evil-define-splits "fa" #'consult-ripgrep)
-    (--evil-define-splits "fs" #'(lambda () (interactive)
-                                   (consult-ripgrep nil (thing-at-point 'symbol)))))
+    (--evil-define-splits "fas" #'(lambda () (interactive) (consult-ripgrep nil (thing-at-point 'symbol))))
+    (--evil-define-splits "faa" "fas")
+    (--evil-define-splits "fs" "fas"))
 
   (unless (executable-find "rg")
     (--evil-define-splits "ff" 'consult-line)
