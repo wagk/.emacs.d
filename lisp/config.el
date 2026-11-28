@@ -35,6 +35,14 @@
   "A list of personal configuration variables."
   :group 'emacs)
 
+(require 'server nil t)
+(when (featurep 'server)
+  (unless (or (daemonp) (server-running-p))
+    (add-hook 'after-init-hook #'server-start)
+    (with-eval-after-load 'elpaca
+      (remove-hook 'after-init-hook #'server-start)
+      (add-hook 'elpaca-after-init-hook #'server-start))))
+
 ;; (setq initial-scratch-message
 ;;       (concat "> Programmers are not to be measured by their ingenuity and their\n"
 ;;               "> logic but by the completeness of their case analysis.\n"
