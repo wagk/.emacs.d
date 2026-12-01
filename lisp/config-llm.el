@@ -381,6 +381,7 @@
   :after (config-evil-helpers evil evil-collection)
   :functions evil-ex-define-cmd
   :custom
+  (agent-shell-preferred-agent-config 'claude-code)
   (agent-shell-buffer-name-format 'kebab-case)
   (agent-shell-show-cost-indicator t)
   (agent-shell-show-session-id t)
