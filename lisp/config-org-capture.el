@@ -104,7 +104,11 @@ The capture buffer is still narrowed to the entry at this point."
                         :keys "todo"
                         :file "~/TODO.org"
                         :datetree t
-                        :template "* TODO %?")))))
+                        :template "* TODO %?\n${scheduled}"
+                        :scheduled ""
+                        :children
+                        ("Today" :keys "today"
+                         :scheduled "SCHEDULED: %t"))))))
 
 (cl-defun --dedent-text (text)
   (with-temp-buffer
