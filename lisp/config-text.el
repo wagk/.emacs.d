@@ -454,21 +454,24 @@
   :config
   (global-treesit-fold-mode))
 
-(use-package tree-sitter
-  :if (eq system-type 'windows-nt)
-  :blackout t
-  :commands (tree-sitter-hl-mode tree-sitter-mode)
-  :hook ((tree-sitter-after-on-hook . tree-sitter-hl-mode))
-  :after config-theme
-  :custom-face
-  (tree-sitter-hl-face:function.call
-   ((default (:inherit font-lock-function-name-face))))
-  :config
-  (global-tree-sitter-mode))
+;; [SLOP] Author: Claude. `when' rather than `:if': Elpaca installs
+;; regardless of `:if', and an installed elisp-tree-sitter gets loaded by
+;; `evil-textobj-tree-sitter', whose tsc then downloads its module from
+;; GitHub release assets (blocked here).
+(when (eq system-type 'windows-nt)
+  (use-package tree-sitter
+    :blackout t
+    :commands (tree-sitter-hl-mode tree-sitter-mode)
+    :hook ((tree-sitter-after-on-hook . tree-sitter-hl-mode))
+    :after config-theme
+    :custom-face
+    (tree-sitter-hl-face:function.call
+     ((default (:inherit font-lock-function-name-face))))
+    :config
+    (global-tree-sitter-mode))
 
-(use-package tree-sitter-langs
-  :if (eq system-type 'windows-nt)
-  :after tree-sitter)
+  (use-package tree-sitter-langs
+    :after tree-sitter))
 
 ;; dice rolling and the like
 (use-package decide)
