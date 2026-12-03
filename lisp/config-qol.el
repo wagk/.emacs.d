@@ -772,8 +772,11 @@
 ;; ;; (with-editor-mode-hook . buffer-box-on))
 ;; ;; (comint-mode-hook . buffer-box-on))
 
+;; [SLOP] Author: Claude. GitHub mirror of Codeberg's
+;; ideasman42/emacs-idle-highlight-mode: the corporate firewall only
+;; allows github.com.
 (use-package idle-highlight-mode
-  :ensure t
+  :ensure (:host github :repo "emacsmirror/idle-highlight-mode")
   :config
   (idle-highlight-global-mode)
   :custom-face
@@ -1004,8 +1007,10 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
   (consult-ghostel-mode))
 
 ;; needs libmupdf-dev or similar
+;; [SLOP] Author: Claude. GitHub mirror of Codeberg's MonadicSheep/emureader:
+;; the corporate firewall only allows github.com.
 (use-package emureader
-  :ensure (:host codeberg :repo "MonadicSheep/emureader"
+  :ensure (:host github :repo "emacsmirror/emureader"
            :files (:defaults "Makefile" "render")))
 
 (provide 'config-qol)
