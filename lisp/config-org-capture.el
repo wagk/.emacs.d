@@ -104,7 +104,7 @@ The capture buffer is still narrowed to the entry at this point."
                         :keys "todo"
                         :file "~/TODO.org"
                         :datetree t
-                        :template "* TODO %?\n${scheduled}"
+                        :template "* TODO %?\n%{scheduled}"
                         :scheduled ""
                         :children
                         ("Today" :keys "today"
