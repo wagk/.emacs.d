@@ -402,7 +402,12 @@ The DWIM behaviour of this command is as follows:
   (completions-detailed t)
   (completion-ignore-case t) ;; part of `minibuf.c'. The missing `s' is deliberate
   (completions-format 'one-column)
-  (completions-max-height nil)
+  (completions-max-height 10)
+  (completion-eager-display t)
+  (completion-eager-update t)
+  (completions-sort 'historical)
+  (completion-auto-select 'second-tab)
+  (minibuffer-visible-completions t)
   (read-file-name-completion-ignore-case t)
   (read-buffer-completion-ignore-case t)
   :custom-face
@@ -1254,13 +1259,13 @@ Returns a string, or nil if there is no path associated with the buffer."
     "Refetch CodeLens in SERVER's buffers, now or once selected."
     (dolist (buf (eglot--managed-buffers server))
       (eglot--when-live-buffer buf
-        (when eglot-codelens-mode
-          (if (eq (window-buffer (selected-window)) buf)
-              (eglot-codelens--fetch-codelens)
-            (add-hook 'window-selection-change-functions
-                      #'--eglot-codelens-refetch-when-selected nil t)
-            (add-hook 'window-buffer-change-functions
-                      #'--eglot-codelens-refetch-when-selected nil t))))))
+                               (when eglot-codelens-mode
+                                 (if (eq (window-buffer (selected-window)) buf)
+                                     (eglot-codelens--fetch-codelens)
+                                   (add-hook 'window-selection-change-functions
+                                             #'--eglot-codelens-refetch-when-selected nil t)
+                                   (add-hook 'window-buffer-change-functions
+                                             #'--eglot-codelens-refetch-when-selected nil t))))))
 
   ;; [SLOP] eglot-codelens hardcodes "|" between lenses on a line.
   ;; `setq', not a valued `defvar', so re-evaluating picks up edits.
