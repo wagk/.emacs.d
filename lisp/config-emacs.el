@@ -36,6 +36,7 @@
   :demand t
   :ensure nil
   :custom
+  (resize-mini-windows t)
   (multiple-terminals-merge-keyboards t)
   (process-connection-type (if (eq system-type 'darwin)
                                nil t))

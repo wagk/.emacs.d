@@ -20,6 +20,7 @@
   :functions vertico-reverse-mode
   :custom
   (vertico-count 10)
+  (vertico-resize t)
   (vertico-preselect 'first)
   :general
   (vertico-map
