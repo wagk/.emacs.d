@@ -58,7 +58,7 @@ branch of the emacs source.
 ``` shell
 LDFLAGS="-fuse-ld=mold" \
 CFLAGS="-g3 -O3 -march=native" ./configure \
-      --with-native-compilation            \
+      --with-native-compilation=aot        \
       --with-xpm=ifavailable               \
       --with-tree-sitter                   \
       --with-file-notification=inotify     \
@@ -135,7 +135,7 @@ For MacOS we use Homebrew and would need to expose the Homebrew lib path:
 CPPFLAGS="-I$(brew --prefix)/include" \
 LDFLAGS="-L$(brew --prefix)/lib" \
 CFLAGS="-g3 -O3 -march=native" ./configure \
-      --with-native-compilation            \
+      --with-native-compilation=aot        \
       --with-xpm=ifavailable               \
       --with-tree-sitter                   \
       --with-libgmp                        \
