@@ -762,78 +762,6 @@ stale\" marker, run `jj workspace update-stale' once in
 
 (add-hook 'find-file-hook #'--maybe-rebind-with-editor-keys-if-jjdescription)
 
-;; (use-package jujutsu
-;;   :ensure (:host github :repo "bennyandresen/jujutsu.el" :branch "trunk"))
-
-(with-eval-after-load 'evil
-  ;; expanded `(interactive "<a>")'; :ex-arg attached below.
-  (defun --evil-async-jj-command (&optional args)
-    (interactive (list (when evil-called-from-ex-p evil-ex-argument)))
-    (let* ((command (string-trim (concat "jj " args)))
-           (buffer-name (if-let* ((project (project-current nil)))
-                            (format "*%s <%s>*" command (project-root project))
-                          (format "*%s*" command)))
-           ;; `compile' so `g' reruns.  --no-pager rather than PAGER=cat:
-           ;; ghostel-compile forces PAGER= and ui.pager falls back to less
-           ;; on empty, and a recompile would drop a let-bound environment.
-           ;; Editors are `false' so interactive subcommands fail instead
-           ;; of hanging in the non-interactive compile buffer.
-           (run (string-trim
-                 (concat "jj --no-pager"
-                         " --config 'ui.editor=\"false\"'"
-                         " --config 'ui.diff-editor=\"false\"'"
-                         " --config 'ui.merge-editor=\"false\"' "
-                         args))))
-      (add-to-history 'compile-history run)
-      (compilation-start run nil (lambda (_) buffer-name))))
-  (evil-set-command-property #'--evil-async-jj-command :ex-arg t)
-  (evil-ex-define-cmd "jj" #'--evil-async-jj-command)
-  (evil-ex-define-cmd "j" "jj"))
-
-(with-eval-after-load 'evil
-  (require 'transient)
-  (require 'ansi-color)
-
-  (transient-define-suffix --jj-new-execute (args)
-    (interactive (list (transient-args '--jj-new)))
-    ;; `--parents=' is not a jj flag; jj takes parents positionally.
-    (let ((parents (transient-arg-value "--parents=" args))
-          (args (seq-remove (apply-partially #'string-prefix-p "--parents=")
-                            args)))
-      (shell-command
-       (mapconcat #'shell-quote-argument
-                  `("jj" "new" ,@args ,@(when parents (list parents)))
-                  " "))))
-
-  (defun --jj-new-log ()
-    (with-temp-buffer
-      (process-file "jj" nil t nil "log" "-r" "::" "--reversed" "-n" "5"
-                    "--color=always" "--no-pager")
-      ;; `face', not `font-lock-face': the menu buffer has no font-lock.
-      (let ((ansi-color-apply-face-function
-             (lambda (beg end face)
-               (when face (put-text-property beg end 'face face)))))
-        (ansi-color-apply-on-region (point-min) (point-max)))
-      (string-trim-right (buffer-string))))
-
-  (transient-define-prefix --jj-new ()
-    ;; Separate group: multi-line text inside a column breaks the layout.
-    [(:info (lambda () (transient-scope)) :format "%d")]
-    ["jj new"
-     ["Arguments"
-      ("-m" "Message" "--message=")
-      ("-p" "Parents" "--parents=")
-      ("-A" "Insert after" "--insert-after=")
-      ("-B" "Insert before" "--insert-before=")
-      ("-n" "Do not edit new change" "--no-edit")]
-     ["Actions"
-      ("n" "New" --jj-new-execute)]]
-    (interactive)
-    ;; Scope caches the log; :info is otherwise re-run on every redisplay.
-    (transient-setup '--jj-new nil nil :scope (--jj-new-log)))
-  (evil-ex-define-cmd "jn" #'--jj-new))
-
-
 (defun --delete-git-lock-file ()
   (interactive)
   (when (project-current)
@@ -868,7 +796,6 @@ workgin copy and update the JJ op log after files have been modified:
   (require 'config-jj-git-link)
   (with-eval-after-load 'ol
     (require 'config-jj-org-link)))
-;; (remove-hook 'after-save-hook 'jj-undirty)
 
 (with-eval-after-load 'project
   ;; Detect `.jj' roots as projects regardless of whether a VC backend
