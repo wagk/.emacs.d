@@ -972,4 +972,8 @@ git submodule)."
          (delq (assoc --m (get 'JJ 'vc-functions))
                (get 'JJ 'vc-functions)))))
 
+(use-package consult-jj
+  :ensure (:host github :repo "lanceberge/consult-jj")
+  :if (executable-find "jj"))
+
 (provide 'config-git)
