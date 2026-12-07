@@ -974,6 +974,23 @@ git submodule)."
 
 (use-package consult-jj
   :ensure (:host github :repo "lanceberge/consult-jj")
-  :if (executable-find "jj"))
+  :if (executable-find "jj")
+  :after (evil)
+  :init
+  (evil-ex-define-cmd "fjj" #'consult-jj-revision)
+
+  ;; Workaround: jj >= 0.47 (jiff strftime) rejects "%+".  Rewrite it to an explicit
+  ;; ISO 8601 format in the commit-record template and in direct
+  ;; `consult-jj-jj--run' args (used by rebase source timestamps).
+  ;; Must be :init, not :config: the template is baked into defconsts at
+  ;; load time, and nadvice can advise functions before they are defined.
+  (defun +consult-jj--fix-time-format (s)
+    (if (stringp s)
+        (string-replace "format(\"%+\")" "format(\"%Y-%m-%dT%H:%M:%S%.3f%:z\")" s)
+      s))
+  (advice-add 'consult-jj-jj--commit-record-template :filter-return #'+consult-jj--fix-time-format)
+  (advice-add 'consult-jj-jj--run :filter-args
+              (lambda (args) (mapcar #'+consult-jj--fix-time-format args))
+              '((name . +consult-jj--fix-time-format-args))))
 
 (provide 'config-git)
