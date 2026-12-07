@@ -313,7 +313,7 @@ terminals; GUI frames use the full sRGB `sol-*' values."
   (interactive)
   (--set-background (cond ((eq frame-background-mode 'dark) 'light)
                           ((eq frame-background-mode 'light) 'dark)
-                          ((eq frame-background-mode nil) nil))))
+                          ((eq frame-background-mode nil) 'dark))))
 
 (with-eval-after-load 'evil
   (evil-set-cursor-color sol-blue))
