@@ -98,6 +98,7 @@
 ;; Loaded at runtime inside `with-eval-after-load' blocks below.
 (declare-function evil-ex-define-cmd    "evil-ex")
 (declare-function evil-set-cursor-color "evil-common")
+(declare-function ghostel-sync-theme    "ghostel")
 
 (with-eval-after-load 'evil
   (evil-ex-define-cmd "faces" 'list-faces-display))
@@ -307,7 +308,11 @@ terminals; GUI frames use the full sRGB `sol-*' values."
   (setq frame-background-mode mode)
   (dolist (frame (frame-list))
     (frame-set-background-mode frame)
-    (--set-default-face frame)))
+    (--set-default-face frame))
+  ;; ghostel only re-reads faces on `enable-theme-functions' /
+  ;; `load-theme'; changing faces directly needs a manual sync.
+  (when (featurep 'ghostel)
+    (ghostel-sync-theme)))
 
 (defun --toggle-background-mode ()
   (interactive)
