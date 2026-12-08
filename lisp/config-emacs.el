@@ -1221,8 +1221,10 @@ Returns a string, or nil if there is no path associated with the buffer."
   (eglot-codelens-update-delay 0.2)
   :custom-face
   (eglot-codelens-face
-   ((t . (:italic t
-          :inherit (sol-superlight-background sol-light-foreground)))))
+   ((default . (:italic t
+                :height 0.8
+                :inherit (sol-light-foreground)))
+    (((type tty)) . (:inherit (sol-superlight-background sol-light-foreground)))))
   (eglot-codelens-mouse-face
    ((t . (:inherit (sol-foreground eglot-codelens-face)))))
   :hook
@@ -1260,13 +1262,13 @@ Returns a string, or nil if there is no path associated with the buffer."
     "Refetch CodeLens in SERVER's buffers, now or once selected."
     (dolist (buf (eglot--managed-buffers server))
       (eglot--when-live-buffer buf
-                               (when eglot-codelens-mode
-                                 (if (eq (window-buffer (selected-window)) buf)
-                                     (eglot-codelens--fetch-codelens)
-                                   (add-hook 'window-selection-change-functions
-                                             #'--eglot-codelens-refetch-when-selected nil t)
-                                   (add-hook 'window-buffer-change-functions
-                                             #'--eglot-codelens-refetch-when-selected nil t))))))
+        (when eglot-codelens-mode
+          (if (eq (window-buffer (selected-window)) buf)
+              (eglot-codelens--fetch-codelens)
+            (add-hook 'window-selection-change-functions
+                      #'--eglot-codelens-refetch-when-selected nil t)
+            (add-hook 'window-buffer-change-functions
+                      #'--eglot-codelens-refetch-when-selected nil t))))))
 
   ;; [SLOP] eglot-codelens hardcodes "|" between lenses on a line.
   ;; `setq', not a valued `defvar', so re-evaluating picks up edits.
