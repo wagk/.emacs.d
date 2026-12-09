@@ -398,7 +398,7 @@
   (agent-shell-chat-label-function #'--agent-shell-chat-label)
   (agent-shell-show-usage-at-turn-end t)
   (agent-shell-usage-expand-by-default t)
-  (agent-shell-thought-process-expand-by-default t)
+  (agent-shell-thought-process-expand-by-default nil)
   (agent-shell-tool-use-expand-by-default nil)
   (agent-shell-user-message-expand-by-default nil)
   :ensure (:host github :repo "xenodium/agent-shell")
