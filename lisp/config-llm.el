@@ -416,10 +416,10 @@
    ;; "TAB" #'--agent-shell-ui-toggle-fragment
    "M-j" #'--agent-shell-next-item
    "M-k" #'--agent-shell-previous-item)
-  (agent-shell-mode-map
-   ;; Shadows comint's `comint-get-next-from-history'.
-   "C-c C-x" #'agent-shell-interrupt
-   "C-c C-c" #'evil-collection-agent-shell-submit)
+  ;; (agent-shell-mode-map
+  ;;  ;; Shadows comint's `comint-get-next-from-history'.
+  ;;  "C-c C-x" #'agent-shell-interrupt
+  ;;  "C-c C-c" #'evil-collection-agent-shell-submit)
   :init
   (require 'xdg)
   (defun --agent-shell-dot-subdir (subdir)

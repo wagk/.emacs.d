@@ -7,7 +7,6 @@
 
 ;; Runtime-only references for native-compile cleanliness.
 (declare-function highlight-indent-guides-mode "highlight-indent-guides")
-(declare-function lsp-deferred                 "lsp-mode")
 (declare-function f-exists-p                   "f")
 ;; Bound dynamically by `calculate-lisp-indent' before it calls
 ;; `lisp-indent-function'; declared here so the byte-compiler sees it.
@@ -635,10 +634,7 @@ Lisp function does not specify a special indentation."
   :custom
   (web-mode-code-indent-offset 2)
   (web-mode-css-indent-offset 2)
-  :commands web-mode
-  :config
-  (with-eval-after-load 'lsp-mode
-    (add-hook 'web-mode-hook #'lsp-deferred)))
+  :commands web-mode)
 
 ;; (use-package moonscript)
 
