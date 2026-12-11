@@ -945,6 +945,8 @@ git submodule)."
   :ensure (:host github :repo "lanceberge/consult-jj")
   :if (executable-find "jj")
   :after (evil)
+  :init
+  (evil-ex-define-cmd "fjj" #'consult-jj-revision)
   :config
   (require 'transient)
   (require 'ansi-color)
