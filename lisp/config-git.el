@@ -13,6 +13,10 @@
                        (require 'evil)))) ;; evil-define-command, etc.
 
 (declare-function --evil-async-jj-command "config-git")
+(declare-function --evil-jj "config-git")
+(declare-function vc-jj-root "vc-jj")
+(declare-function vc-jj-working-revision "vc-jj")
+(declare-function vc-jj--process-lines "vc-jj")
 
 (eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
 
