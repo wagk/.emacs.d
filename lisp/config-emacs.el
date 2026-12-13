@@ -2352,11 +2352,17 @@ It's quite stupid at the moment, and assumes the line starts with `break'"
 (use-package winner
   :ensure nil
   :after evil
+  ;; :general defers loading; winner-mode must run from startup to
+  ;; record window history before the first `winner-undo'.
+  :demand t
   :general
   (evil-window-map
    "u" #'winner-undo
    "U" #'winner-redo)
   :config
+  ;; Records each window layout change, so `C-w u' / `C-w U' can step
+  ;; back and forth through layouts (e.g. after a popup rearranges
+  ;; windows). Only changes made after this call are recorded.
   (winner-mode))
 
 (use-package xclip

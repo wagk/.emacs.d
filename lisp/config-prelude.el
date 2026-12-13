@@ -73,26 +73,6 @@
 
 ;; TODO (pangt): look at user-lisp-directory
 
-(use-package auto-compile
-  :ensure (:host github :repo "emacscollective/auto-compile" :branch "main")
-  :custom
-  (load-prefer-newer t)
-  (auto-compile-verbose t)
-  (auto-compile-native-compile t)
-  (auto-compile-mark-failed-modified t)
-  :config
-  ;; All auto-compile activation deferred to elpaca-after-init-hook so
-  ;; recompile triggers fire only after every queued package is loaded.
-  ;; Otherwise byte-compile of a config-*.el can race elpaca's queue
-  ;; and produce a broken .elc when use-package keyword handlers (e.g.
-  ;; :general) aren't yet defined.
-  (add-hook 'elpaca-after-init-hook
-            (lambda ()
-              (auto-compile-on-load-mode)
-              (auto-compile-on-save-mode)
-              (byte-recompile-directory
-               (locate-user-emacs-file "lisp") 0))))
-
 (use-package no-littering
   :ensure (:host github :repo "emacscollective/no-littering")
   ;; Built-ins only, no `:after f': f is queued after the `elpaca-wait'

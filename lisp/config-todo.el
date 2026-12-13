@@ -5,9 +5,8 @@
 ;; the elpaca bootstrap window when evil/general/etc. are queued but not yet
 ;; installed; eager macro-expansion evaluates `eval-when-compile' even on
 ;; interpreted load, so a strict `(require 'evil)' would hard-fail init.
-;; The race that produced broken .elc from these silent skips is prevented
-;; separately by `compile-angel-on-load-compile-load-history nil' in
-;; config-prelude.el.
+;; lisp/ is not byte-compiled (see early-init.el), so these silent skips
+;; cannot leave a broken .elc behind.
 (eval-when-compile
   (when (locate-library "evil")
     (let ((after-load-alist nil) (after-load-functions nil))

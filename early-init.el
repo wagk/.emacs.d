@@ -15,14 +15,9 @@
   (locate-user-emacs-file "lisp")
   "Points to LISP configuration file directory.")
 
-;; Force init to read .el sources by removing stale .elc files under
-;; `user-lisp-dir'. auto-compile regenerates them on
-;; `elpaca-after-init-hook' (see config-prelude.el), so lazy-loaded
-;; code later in the session still benefits from byte-compilation.
-(when (file-directory-p user-lisp-dir)
-  (dolist (elc (directory-files-recursively user-lisp-dir "\\.elc\\'"))
-    (message "deleting %s" elc)
-    (ignore-errors (delete-file elc))))
+;; `user-lisp-dir' is deliberately not byte-compiled: under elpaca, a
+;; compiled `use-package' :ensure form loads its package eagerly, and
+;; benchmarks showed no gain from compiled config code.
 
 ;; (when (bound-and-true-p 'package-install-upgrade-built-in)
 ;;   (setq package-install-upgrade-built-in t))
