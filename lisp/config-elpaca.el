@@ -53,32 +53,6 @@
   (setq elpaca-queue-limit 25)
   (elpaca-no-symlink-mode))
 
-;; Some repos (eglot, flymake) commit a prebuilt .info next to the .texi source.
-;; Elpaca symlinks that .info into the build dir, then `elpaca-build-docs'
-;; runs makeinfo with -o on the symlink. That overwrites the tracked file in
-;; the git checkout, and the next `elpaca-pull' fails to merge. Skipping
-;; trusts the shipped .info even if it is older than the .texi.
-(defun --elpaca-prebuilt-info-p (e)
-  "Non-nil if a .info that makeinfo would write for E is a symlink."
-  (cl-loop for (target . link) in (or (elpaca<-files e)
-                                      (setf (elpaca<-files e) (elpaca--files e)))
-           thereis (and (string-match-p "\\.texi\\(nfo\\)?$" target)
-                        (file-symlink-p
-                         (concat (file-name-sans-extension link) ".info")))))
-
-(defun --elpaca-maybe-skip-prebuilt-info (orig e)
-  "Call ORIG on E unless E ships a prebuilt .info; then only install it."
-  (if (--elpaca-prebuilt-info-p e)
-      (progn
-        (elpaca-note e "Prebuilt Info found; skipping makeinfo")
-        ;; Mirrors what `elpaca-build-docs' queues after a successful build.
-        (push 'elpaca--install-info (elpaca<-build-steps e))
-        (elpaca-continue e))
-    (funcall orig e)))
-
-(with-eval-after-load 'elpaca
-  (advice-add 'elpaca-build-docs :around #'--elpaca-maybe-skip-prebuilt-info))
-
 ;; (setq elpaca-queue-limit 25)
 
 ;; some issues with https://github.com/progfolio/elpaca/issues/143
