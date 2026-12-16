@@ -1056,6 +1056,17 @@ Returns a string, or nil if there is no path associated with the buffer."
                                "Disable inlay hints by default"
                                (eglot-inlay-hints-mode -1)))
   :config
+  ;; Eglot's built-in Python entry, with ty moved first so it wins over
+  ;; basedpyright when both are installed.
+  (add-to-list 'eglot-server-programs
+               `((python-mode python-ts-mode)
+                 . ,(eglot-alternatives
+                     '(("ty" "server")
+                       ("rass" "python")
+                       "pylsp" "pyls" ("basedpyright-langserver" "--stdio")
+                       ("pyright-langserver" "--stdio")
+                       ("pyrefly" "lsp")
+                       "jedi-language-server" ("ruff" "server") "ruff-lsp"))))
   (setf (plist-get eglot-events-buffer-config :size) 0)
   ;; https://gluer.org/blog/improving-eglot-performance/
   (advice-add 'jsonrpc--log-event :override #'ignore)
