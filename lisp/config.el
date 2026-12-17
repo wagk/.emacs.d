@@ -69,6 +69,7 @@
 (require 'config-emacs)
 (require 'config-evil)
 (require 'config-git)
+(require 'config-jj)
 (require 'config-completions)
 (require 'config-text)
 (require 'config-qol)
