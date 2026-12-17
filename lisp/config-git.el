@@ -28,9 +28,7 @@
   (eshell-mode-hook . with-editor-export-editor)
   :config
   (with-eval-after-load 'evil-collection-with-editor
-    (evil-collection-with-editor-setup))
-  (add-to-list 'with-editor-server-window-alist
-               '("\\.jjdescription\\'" . switch-to-buffer)))
+    (evil-collection-with-editor-setup)))
 
 ;; (with-editor-post-finish-hook . delete-window))
 

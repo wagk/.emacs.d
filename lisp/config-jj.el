@@ -109,6 +109,10 @@ stale\" marker, run `jj workspace update-stale' once in
 ;;     "M"   #'jj-diffedit-smerge
 ;;     "?"   #'jj-mode-transient))
 
+(with-eval-after-load 'with-editor
+  (add-to-list 'with-editor-server-window-alist
+               '("\\.jjdescription\\'" . switch-to-buffer)))
+
 (defface --jj-comment-line
   `((default . (:slant unspecified
                 :extend t
