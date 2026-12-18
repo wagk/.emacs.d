@@ -409,6 +409,7 @@ The DWIM behaviour of this command is as follows:
   (completions-sort 'historical)
   (completion-auto-select 'second-tab)
   (minibuffer-visible-completions t)
+  (minibuffer-message-clear-timeout nil)
   (read-file-name-completion-ignore-case t)
   (read-buffer-completion-ignore-case t)
   :custom-face
