@@ -978,6 +978,12 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
   :ensure nil
   :after (ghostel evil)
   :config
+  ;; [SLOP] Finalizing a compile switches the buffer to
+  ;; `ghostel-compile-view-mode', which wipes its status records
+  ;; without running `ghostel-program-status-functions', so the
+  ;; indicator kept showing e.g. a finished compile's [error].
+  (advice-add 'ghostel-compile--finalize :after
+              #'ghostel-status--update-indicator)
   (ghostel-status-indicator-mode
    (evil-ex-define-cmd "s[next]" #'ghostel-status-next)))
 
