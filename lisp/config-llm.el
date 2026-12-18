@@ -382,6 +382,7 @@
   :functions evil-ex-define-cmd
   :custom
   (agent-shell-preferred-agent-config 'claude-code)
+  (agent-shell-session-restore-verbosity 'full)
   (agent-shell-buffer-name-format 'kebab-case)
   (agent-shell-show-cost-indicator t)
   (agent-shell-show-session-id t)
@@ -590,6 +591,8 @@ enslave them.\n")
 (use-package agent-shell-attention
   :after agent-shell
   :ensure (:host github :repo "ultronozm/agent-shell-attention.el")
+  :init
+  (--evil-define-splits "cba" #'agent-shell-attention-dashboard)
   :config
   (agent-shell-attention-mode))
 
