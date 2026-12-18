@@ -591,6 +591,16 @@ enslave them.\n")
 (use-package agent-shell-attention
   :after agent-shell
   :ensure (:host github :repo "ultronozm/agent-shell-attention.el")
+  :general
+  ;; The dashboard starts in normal state (inherited from
+  ;; `tabulated-list-mode'), where evil shadows the package's keys.
+  ;; "j" stays `evil-next-line', so the ambient directory moves to "J".
+  (agent-shell-attention-dashboard-mode-map
+   :states 'normal
+   "RET" #'agent-shell-attention-dashboard-visit
+   "o" #'agent-shell-attention-dashboard-visit-other-window
+   "J" #'agent-shell-attention-dashboard-open-ambient-directory
+   "D" #'agent-shell-attention-dashboard-kill-session)
   :init
   (--evil-define-splits "cba" #'agent-shell-attention-dashboard)
   :config
