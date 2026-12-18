@@ -569,7 +569,20 @@ enslave them.\n")
   (define-advice agent-shell--context (:around (orig &rest args) widen)
     (save-restriction
       (widen)
-      (apply orig args))))
+      (apply orig args)))
+
+  ;; evil-commentary's minor-mode "g y" (`evil-commentary-yank') outranks
+  ;; evil-collection's major-mode "g y" (accept). Diffs are read-only, so
+  ;; switch the global mode off in them only.
+  (defun --agent-shell-diff-no-commentary ()
+    "Turn off `evil-commentary-mode' in this buffer only."
+    ;; Not (evil-commentary-mode -1): the mode is global, so that would
+    ;; turn it off everywhere. A buffer-local nil hides its keymap here
+    ;; only, and skips nothing but the mode's hooks: the mode has no body.
+    ;; Its command sets the default value, so later global toggles leave
+    ;; this nil in place.
+    (setq-local evil-commentary-mode nil))
+  (add-hook 'agent-shell-diff-mode-hook #'--agent-shell-diff-no-commentary))
 
 (use-package agent-shell-consult
   :after (config-evil-helpers agent-shell)
