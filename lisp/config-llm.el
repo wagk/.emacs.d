@@ -396,6 +396,12 @@
    (list "CAVEMAN_DEFAULT_MODE=caveman"))
   (agent-shell-dot-subdir-function #'--agent-shell-dot-subdir)
   (agent-shell-chat-label-function #'--agent-shell-chat-label)
+  (agent-shell-context-sources '(files
+                                 --agent-shell-bufferless-region-context
+                                 region
+                                 error
+                                 --agent-shell-bufferless-line-context
+                                 line))
   (agent-shell-show-usage-at-turn-end t)
   (agent-shell-usage-expand-by-default t)
   (agent-shell-thought-process-expand-by-default nil)
@@ -478,6 +484,39 @@ shell, so close the split then too."
             :on-event (apply-partially #'--agent-shell-close-split
                                        (selected-window)
                                        (window-buffer)))))))
+  (defun --agent-shell-bufferless-context (beg end)
+    "Return text from BEG to END headed by buffer name and lines, or nil.
+Nil if the buffer visits a file, leaving upstream's path link.
+Upstream sends a non-file buffer's text bare, so the agent cannot tell
+where it came from."
+    (unless (buffer-file-name)
+      (let* ((first (line-number-at-pos beg t))
+             ;; As upstream: a region ending at bol excludes that line.
+             (last (save-excursion
+                     (goto-char end)
+                     (when (and (bolp) (> end beg))
+                       (backward-char))
+                     (line-number-at-pos nil t)))
+             (label (if (= first last)
+                        (format "%s:%d" (buffer-name) first)
+                      (format "%s:%d-%d" (buffer-name) first last)))
+             (text (buffer-substring-no-properties beg end)))
+        (if (string-empty-p text)
+            label
+          (concat label "\n\n" text)))))
+  (defun --agent-shell-bufferless-region-context ()
+    "`agent-shell-context-sources' entry for the region of a non-file buffer.
+See `--agent-shell-bufferless-context'."
+    (when-let* (((region-active-p))
+                (text (--agent-shell-bufferless-context (region-beginning)
+                                                        (region-end))))
+      (deactivate-mark)
+      text))
+  (defun --agent-shell-bufferless-line-context ()
+    "`agent-shell-context-sources' entry for the line of a non-file buffer.
+See `--agent-shell-bufferless-context'."
+    (--agent-shell-bufferless-context (line-beginning-position)
+                                      (line-end-position)))
   (defun --agent-shell-send-dwim-insert ()
     "Run `agent-shell-send-dwim', then enter insert state in the shell.
 With an ex `!', run `--agent-shell-send-dwim-to' instead.
