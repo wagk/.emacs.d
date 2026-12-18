@@ -950,7 +950,7 @@ git submodule)."
   (defun --jj-log-string ()
     "Return colourised `jj log' output for the transient header."
     (with-temp-buffer
-      (process-file "jj" nil t nil "log" "--limit" "10"
+      (process-file "jj" nil t nil "log" "--limit" "15" "--reversed"
                     "--color=always" "--no-pager")
       ;; `face', not `font-lock-face': the menu buffer has no font-lock.
       (let ((ansi-color-apply-face-function
