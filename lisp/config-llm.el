@@ -584,6 +584,32 @@ enslave them.\n")
     (setq-local evil-commentary-mode nil))
   (add-hook 'agent-shell-diff-mode-hook #'--agent-shell-diff-no-commentary))
 
+;; [SLOP] Author: Claude. Named after the file, not the command:
+;; `:general' and `:commands' autoload from the package name.
+(use-package agent-shell-buffer-list
+  :after (agent-shell config-evil-helpers)
+  :ensure nil
+  :commands
+  (agent-shell-list-buffers)
+  :general
+  ;; [SLOP] Author: Claude. Evil's normal-state keys shadow the mode's
+  ;; own. Kill is on "K" so "k" stays `evil-previous-line'; "K" also
+  ;; matches evil-collection's `agent-shell-manager-kill'.
+  (agent-shell-buffer-list-mode-map
+   :states 'normal
+   "RET" #'agent-shell-buffer-list-visit
+   "m" #'agent-shell-buffer-list-mark
+   "M" #'agent-shell-buffer-list-mark-all
+   "A" #'agent-shell-buffer-list-mark-all
+   "u" #'agent-shell-buffer-list-unmark
+   "U" #'agent-shell-buffer-list-unmark-all
+   "t" #'agent-shell-buffer-list-toggle-marks
+   "K" #'agent-shell-buffer-list-kill
+   "R" #'agent-shell-buffer-list-rename
+   "(" #'agent-shell-buffer-list-toggle-full-names)
+  :init
+  (--evil-define-splits "cba" #'agent-shell-list-buffers))
+
 (use-package agent-shell-consult
   :after (config-evil-helpers agent-shell)
   :ensure (:host github :repo "Gleek/agent-shell-consult")
@@ -600,54 +626,5 @@ enslave them.\n")
                                org-babel-load-languages)
   ;; Avoid org fontification error for agent-shell blocks
   (add-to-list 'org-src-lang-modes '("agent-shell" . text)))
-
-(use-package agent-shell-attention
-  :after agent-shell
-  :ensure (:host github :repo "ultronozm/agent-shell-attention.el")
-  :general
-  ;; The dashboard starts in normal state (inherited from
-  ;; `tabulated-list-mode'), where evil shadows the package's keys.
-  ;; "j" stays `evil-next-line', so the ambient directory moves to "J".
-  (agent-shell-attention-dashboard-mode-map
-   :states 'normal
-   "RET" #'agent-shell-attention-dashboard-visit
-   "o" #'agent-shell-attention-dashboard-visit-other-window
-   "J" #'agent-shell-attention-dashboard-open-ambient-directory
-   "D" #'agent-shell-attention-dashboard-kill-session)
-  :init
-  (--evil-define-splits "cba" #'agent-shell-attention-dashboard)
-  :config
-  (agent-shell-attention-mode))
-
-;; (use-package agent-recall
-;;   :after agent-shell
-;;   :ensure (:host github :repo "mrx-xo/agent-recall")
-;;   :config
-;;   (defun --agent-recall-refresh-extra-dirs (&rest _)
-;;     "Point `agent-recall-extra-transcript-dirs' at each project's transcripts.
-;; agent-recall expects PROJECT/.agent-shell/transcripts/ and does not
-;; recurse into extra dirs, so list every
-;; $XDG_DATA_HOME/agent-shell/PROJECT/transcripts/ (see
-;; `--agent-shell-dot-subdir') with an explicit :project; without it,
-;; agent-recall names them all \"agent-shell\".  PROJECT's dashes are
-;; lossy, so :project is the dashed name, not the path."
-;;     (let ((root (expand-file-name "agent-shell" (xdg-data-home))))
-;;       (setq agent-recall-extra-transcript-dirs
-;;             (when (file-directory-p root)
-;;               (mapcar (lambda (dir)
-;;                         (list :dir (expand-file-name "transcripts" dir)
-;;                               :project (file-name-nondirectory dir)))
-;;                       (seq-filter
-;;                        (lambda (dir)
-;;                          (file-directory-p (expand-file-name "transcripts" dir)))
-;;                        (directory-files root t "\\`[^.]")))))))
-;;   (defun --agent-recall-add-shell-transcript-dir ()
-;;     "Create this shell's transcript dir now and re-list project dirs.
-;; agent-shell only creates it on first write, after agent-recall may
-;; already have looked."
-;;     (make-directory (--agent-shell-dot-subdir "transcripts") t)
-;;     (--agent-recall-refresh-extra-dirs))
-;;   (--agent-recall-refresh-extra-dirs)
-;;   (add-hook 'agent-shell-mode-hook #'--agent-recall-add-shell-transcript-dir))
 
 (provide 'config-llm)
