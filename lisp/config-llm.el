@@ -547,6 +547,9 @@ shell is busy instead of queueing."
   (--evil-define-splits "cb" #'agent-shell
                         :split (--agent-shell-here #'agent-shell)
                         :vsplit (--agent-shell-here #'agent-shell))
+  (--evil-define-splits "cbn" #'agent-shell-new-shell
+                        :split (--agent-shell-here #'agent-shell-new-shell)
+                        :vsplit (--agent-shell-here #'agent-shell-new-shell))
   (evil-ex-define-cmd "cl" #'agent-shell-restart)
   :config
 
