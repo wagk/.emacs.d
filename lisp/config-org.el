@@ -496,6 +496,7 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
   (with-eval-after-load 'config-evil-helpers
     (--evil-define-splits "agenda" #'(lambda () (interactive (org-agenda nil "A"))))
     (--evil-define-splits "nn" #'(lambda () (interactive (org-agenda nil "A"))))
+    (--evil-define-splits "ni" #'org-clock-goto)
     (--evil-define-splits "to" #'org-tags-view)
     (--evil-define-splits "nt" #'org-tags-view))
 
