@@ -459,7 +459,8 @@ end-of-subtree insertion has to go through FORCE-HEADING instead."
   (org-agenda-custom-commands '(("A" "TODOs and Agenda items"
                                  ((agenda "")
                                   (alltodo "")))))
-  (org-agenda-start-with-log-mode nil "Use `g l' instead")
+  ;; (org-agenda-start-with-log-mode nil "Use `g l' instead")
+  (org-agenda-start-with-log-mode t)
   (org-agenda-log-mode-items '(closed clock state))
   (org-agenda-start-day "+0d")
   ;; [SLOP] Author: Claude. Otherwise a `week' span snaps to Monday and
