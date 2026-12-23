@@ -77,7 +77,7 @@ exactly the content shown.")
 
 (cl-defun config-jj-transient--log-entry-revision ()
   "Return the change id of the log entry that point is in, or nil.
-Its first line has the id, after any graph, and ends in a commit id."
+Its first line has the id, after any graph, and later a commit id."
   (save-excursion
     (forward-line 0)
     (unless (looking-at-p (rx (* nonl) "(elided revisions)" eol))
@@ -96,7 +96,7 @@ Change ids are spelled with the letters k to z only."
     (cond
      (config-jj-transient--snapshot (car config-jj-transient--snapshot))
      ((null config-jj-transient--view) nil)
-     ((and (member (cadr config-jj-transient--view) '("log" "evolog"))
+     ((and (member (cadr config-jj-transient--view) '("log" "evolog" "status"))
            (config-jj-transient--log-entry-revision)))
      ((and (derived-mode-p 'diff-mode)
            ;; Code and file names, not jj's own words.
@@ -218,8 +218,9 @@ ITEM is a flag whose value to read, the prompt for a positional
 argument, or one of the symbols `filesets', `path' and `directory'.
 
 These ask nothing: `this-files' are the files of the buffer, `this-line'
-is the revision that introduced the current line, and
-(this-revision FORMAT) is the buffer's revision."
+is the revision that introduced the current line,
+(this-revision FORMAT) is the buffer's revision, and
+(this-change FORMAT) is the scope of `config-jj-transient-change'."
   (cl-flet ((required (value)
               (if (member value '(nil ""))
                   (user-error "jj %s: aborted, nothing entered"
@@ -239,6 +240,7 @@ is the revision that introduced the current line, and
                                (user-error "jj knows no change for this line")))))
       (`(this-revision ,format)
        (list (format format (config-jj-transient--current-revision))))
+      (`(this-change ,format) (list (format format (transient-scope))))
       ('directory
        (list (file-local-name
               (expand-file-name
@@ -342,10 +344,40 @@ Within a graph, diffs are indented."
     (setq config-jj-transient--process nil)
     (delete-process process)))
 
+(defcustom config-jj-transient-recent-limit 10
+  "Number of recent changes listed below the status, like magit does."
+  :type 'natnum
+  :group 'personal)
+
+(cl-defun config-jj-transient--output (argv)
+  "Return the output of running jj with ARGV.
+A successful status is followed by the latest ancestors of `@'."
+  (let ((directory default-directory)
+        ;; Not just any argument: files and bookmarks can have that name.
+        (status (equal "status" (seq-find (lambda (arg)
+                                            (not (string-prefix-p "-" arg)))
+                                          argv))))
+    (with-temp-buffer
+      (setq default-directory directory)
+      (when (and (eq 0 (apply #'process-file "jj" nil t nil argv)) status)
+        ;; Bold, by the means the output itself uses.
+        (insert "\n\e[1mRecent changes\e[0m\n")
+        (process-file "jj" nil t nil
+                      "--no-pager" "--color=always" "log" "--no-graph"
+                      (format "--limit=%d" config-jj-transient-recent-limit)
+                      "-r=::@" "--template=builtin_log_oneline"))
+      (buffer-string))))
+
 (cl-defun config-jj-transient--render (&rest _)
   "Fill the current view buffer by running its jj command."
   (pcase-let*
       ((`(,directory . ,argv) config-jj-transient--view)
+       ;; Editing another change can remove it.  Filesets are relative to it.
+       (directory (cond ((file-directory-p directory) directory)
+                        ((member "--" argv)
+                         (user-error "%s is gone" directory))
+                        (t (let ((default-directory directory))
+                             (config-jj-transient--root)))))
        (view (current-buffer))
        (window (get-buffer-window nil t))
        (argv `("--no-pager"
@@ -359,11 +391,7 @@ Within a graph, diffs are indented."
     (config-jj-transient--cancel)
     (setq default-directory directory)
     (if (not config-jj-transient--async)
-        (config-jj-transient--fill
-         (with-temp-buffer
-           (setq default-directory directory)
-           (apply #'process-file "jj" nil t nil argv)
-           (buffer-string)))
+        (config-jj-transient--fill (config-jj-transient--output argv))
       (let* ((process-connection-type nil)
              (output (generate-new-buffer " *jj*"))
              (process (apply #'start-file-process "jj" output "jj" argv)))
@@ -447,7 +475,8 @@ If ASYNC, for what may take long, the output only appears later."
       (when (and config-jj-transient--view
                  (get-buffer-window buffer t)
                  (equal root (config-jj-transient--root)))
-        (config-jj-transient--render)))))
+        (with-demoted-errors "jj: %S"
+          (config-jj-transient--render))))))
 
 (cl-defun config-jj-transient--log (directory argv status output)
   "Append a finished command to the process log."
@@ -1005,6 +1034,65 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
    ("i" "Diffs (interdiff)" config-jj-transient-do
     :words ("interdiff") :accepts ("--from=" "--to=" diff "--") :how view)])
 
+;;; The change at point ───────────────────────────────────────────────────────
+
+(transient-define-suffix config-jj-transient-change-rebase ()
+  "Open the rebase menu for the change at point."
+  (interactive)
+  (transient-setup 'config-jj-transient-rebase nil nil
+                   :value (list (concat "-r=" (transient-scope)))))
+
+;; Keys follow the main menu.
+(transient-define-prefix config-jj-transient-change ()
+  "Invoke a jj command on the change at point in a jj view."
+  [:description (lambda () (format "Change %s" (transient-scope)))
+   ["Look"
+    ("RET" "Show" config-jj-transient-show-at-point)
+    ("=" "Diff to @" config-jj-transient-do
+     :words ("diff" "--to=@") :accepts nil
+     :read ((this-change "--from=%s")) :how view)
+    ("l" "Log up to it" config-jj-transient-do
+     :words ("log") :accepts nil :read ((this-change "-r=::%s")) :how view)
+    ("v" "Evolog" config-jj-transient-do
+     :words ("evolog") :accepts nil :read ((this-change "-r=%s")) :how view)]
+   ["Work on"
+    ("e" "Edit" config-jj-transient-do
+     :words ("edit") :read ((this-change "-r=%s")))
+    ("n" "New on it" config-jj-transient-do
+     :words ("new") :read ((this-change "-r=%s")))
+    ("N" "New after, inserted" config-jj-transient-do
+     :words ("new") :read ((this-change "--insert-after=%s")))
+    ("B" "New before, inserted" config-jj-transient-do
+     :words ("new") :read ((this-change "--insert-before=%s")))
+    ("b" "Set bookmark" config-jj-transient-do
+     :words ("bookmark" "set") :accepts nil
+     :read ((this-change "--to=%s") "Set bookmark: "))]
+   ["Change"
+    ("d" "Describe" config-jj-transient-do
+     :words ("describe") :read ((this-change "-r=%s")))
+    ("a" "Abandon" config-jj-transient-do
+     :words ("abandon") :read ((this-change "-r=%s")))
+    ("y" "Duplicate" config-jj-transient-do
+     :words ("duplicate") :read ((this-change "-r=%s")))
+    ("V" "Revert onto @" config-jj-transient-do
+     :words ("revert" "--onto=@") :read ((this-change "-r=%s")))]
+   ["Rewrite"
+    ("s" "Squash into parent" config-jj-transient-do
+     :words ("squash") :read ((this-change "-r=%s")))
+    ("m" "Squash @ into it" config-jj-transient-do
+     :words ("squash") :read ((this-change "--into=%s")))
+    ("S" "Split" config-jj-transient-do
+     :words ("split") :read ((this-change "-r=%s")) :how term)
+    ("E" "Diffedit" config-jj-transient-do
+     :words ("diffedit") :read ((this-change "-r=%s")) :how term)
+    ("R" "Rebase…" config-jj-transient-change-rebase)]]
+  ["Arguments"
+   (config-jj-transient:--ignore-immutable)]
+  (interactive)
+  (transient-setup 'config-jj-transient-change nil nil
+                   :scope (or (config-jj-transient--revision-at-point)
+                              (user-error "No change here"))))
+
 ;;; Bookmarks, tags and files ─────────────────────────────────────────────────
 
 (transient-define-prefix config-jj-transient-bookmark ()
@@ -1492,7 +1580,7 @@ Elsewhere, fall back to `config-jj-transient'."
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-view-mode-map
-   "RET" #'config-jj-transient-show-at-point)
+   "RET" #'config-jj-transient-change)
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-snapshot-mode-map

@@ -103,7 +103,9 @@ Every prompt is answered with \"main\"."
                        (seq-filter (lambda (w) (string-prefix-p "-" w)) words)
                        (cl-loop for r in (oref action read)
                                 for flag = (pcase r
-                                             (`(this-revision ,format) format)
+                                             (`(,(or 'this-revision 'this-change)
+                                                ,format)
+                                              format)
                                              ((pred stringp) r))
                                 when (and flag (string-prefix-p "-" flag))
                                 collect flag)
@@ -410,6 +412,103 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
           (goto-char (point-min))
           (should-error (config-jj-transient-show-at-point)
                         :type 'user-error))))))
+
+(ert-deftest config-jj-transient-change-actions ()
+  "The menu of a log entry acts on that entry."
+  (config-jj-transient-tests--with-repo
+    (cl-letf (((symbol-function 'transient-scope) (lambda (&rest _) "xyz/1")))
+      (pcase-dolist
+          (`(,key ,args . ,expected)
+           '(("n" nil run "new" "-r=xyz/1")
+             ("N" nil run "new" "--insert-after=xyz/1")
+             ("B" ("--ignore-immutable")
+              run "new" "--ignore-immutable" "--insert-before=xyz/1")
+             ("e" nil run "edit" "-r=xyz/1")
+             ("e" ("--ignore-immutable")
+              run "edit" "--ignore-immutable" "-r=xyz/1")
+             ("d" nil run "describe" "-r=xyz/1")
+             ("y" nil run "duplicate" "-r=xyz/1")
+             ("V" nil run "revert" "--onto=@" "-r=xyz/1")
+             ("a" nil run "abandon" "-r=xyz/1")
+             ("s" nil run "squash" "-r=xyz/1")
+             ("m" nil run "squash" "--into=xyz/1")
+             ("S" nil term "split" "-r=xyz/1")
+             ("E" nil term "diffedit" "-r=xyz/1")
+             ("R" nil config-jj-transient-rebase "-r=xyz/1")
+             ("b" nil run "bookmark" "set" "--to=xyz/1" "main")
+             ("=" ("--ignore-immutable")
+              view "diff" "--to=@" "--git" "--from=xyz/1")
+             ("v" nil view "evolog" "-r=xyz/1")
+             ("l" nil view "log" "-r=::xyz/1")))
+        (should (equal (cons key expected)
+                       (cons key (config-jj-transient-tests--press
+                                  'config-jj-transient-change key args))))))))
+
+(ert-deftest config-jj-transient-change-of-entry ()
+  "The menu opens for the entry at point, and only on one."
+  (config-jj-transient-tests--with-repo
+    (save-window-excursion
+      (let (scope)
+        (cl-letf (((symbol-function 'transient-setup)
+                   (lambda (_name _layout _edit &rest params)
+                     (setq scope (plist-get params :scope)))))
+          (config-jj-transient--view '("log" "-r=main"))
+          (goto-char (point-min))
+          (search-forward "first")
+          (call-interactively #'config-jj-transient-change)
+          (should (equal "first\n" (config-jj-transient-tests--jj
+                                    "log" "--no-graph" "-r" scope
+                                    "-T" "description")))
+          (config-jj-transient--view '("status"))
+          (goto-char (point-min))
+          (should-error (call-interactively #'config-jj-transient-change)
+                        :type 'user-error))))))
+
+(ert-deftest config-jj-transient-status-recent-changes ()
+  "The status ends with the latest ancestors of `@', which RET acts on."
+  (config-jj-transient-tests--with-history
+    (let ((config-jj-transient-recent-limit 3))
+      (with-current-buffer (config-jj-transient--view '("status"))
+        (cl-flet ((at (text)
+                    (goto-char (point-min))
+                    (search-forward text)
+                    (when-let* ((rev (config-jj-transient--revision-at-point)))
+                      (config-jj-transient-tests--description rev))))
+          (should (equal "" (at "(@)")))
+          (should-not (at "Working copy changes"))
+          (should-not (at "Recent changes"))
+          (let ((recent (point)))
+            (should (equal 3 (count-lines (1+ recent) (point-max))))
+            (should-error (search-forward "three")))
+          (should (equal "four 100%" (at "four")))
+          (should (equal "other" (at "other"))))))
+    (with-current-buffer (config-jj-transient--view '("diff" "--" "status"))
+      (should-not (string-search "Recent changes" (buffer-string))))
+    ;; A failing status is not followed by the same error again.
+    (let ((default-directory temporary-file-directory))
+      (with-current-buffer (config-jj-transient--view '("status"))
+        (should-not (string-search "Recent changes" (buffer-string)))
+        (kill-buffer)))))
+
+(ert-deftest config-jj-transient-view-directory-gone ()
+  "A view survives moving to a change without the directory it ran in."
+  (config-jj-transient-tests--with-history
+    (let* ((default-directory (file-name-directory path))
+           (status (config-jj-transient--view '("status")))
+           (log (config-jj-transient--view '("log" "--" "f (1).txt")))
+           (text (with-current-buffer log (buffer-string))))
+      (let ((default-directory dir))
+        (config-jj-transient-tests--jj "edit" "-r" "main"))
+      (should-not (file-directory-p default-directory))
+      (set-window-buffer (split-window) status)
+      (config-jj-transient--refresh-views
+       (with-current-buffer status (config-jj-transient--root)))
+      (with-current-buffer status
+        (goto-char (point-min))
+        (should (search-forward "(@) :"))
+        (should (string-match-p "first" (buffer-substring (point) (pos-eol)))))
+      ;; Its filesets would mean other files elsewhere.
+      (should (equal text (with-current-buffer log (buffer-string)))))))
 
 (ert-deftest config-jj-transient-log-search ()
   "Searches find revisions by diff or description, without blocking."
