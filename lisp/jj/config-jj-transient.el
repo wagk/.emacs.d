@@ -1,0 +1,992 @@
+;; -*- lexical-binding: t; -*-
+
+;; [SLOP] Written by Claude.
+;;
+;; Magit-style transient menus over the jj command line.  Every menu is
+;; one jj subcommand (or family), its infixes are that subcommand's own
+;; flags, and its actions run `jj' with exactly those flags.  Unlike the
+;; `--jj' menu in config-jj.el, nothing here depends on consult-jj:
+;; prompts are completed by jj itself, through the same dynamic
+;; completion its shell integration uses.
+;;
+;; An action is the single command `config-jj-transient-do' plus slots:
+;;
+;;   :words    argv prefix, e.g. ("git" "push" "--all")
+;;   :accepts  t to pass every infix of the menu (the default), or a list
+;;             of the ones this subcommand understands
+;;   :read     values to prompt for; see `config-jj-transient--read'
+;;   :how      `run' (asynchronous, result echoed), `view' (output in a
+;;             buffer) or `term' (for jj's own terminal interfaces)
+;;   :confirm  question to ask first, for what `jj undo' cannot undo
+
+(require 'cl-lib)
+(require 'crm)
+(require 'ansi-color)
+(require 'transient)
+(require 'with-editor)
+
+(eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
+
+(declare-function ghostel-exec "ghostel")
+(defvar ghostel-kill-buffer-on-exit)
+(defvar ghostel-exit-functions)
+
+;;; Asking jj for candidates ──────────────────────────────────────────────────
+
+(defvar config-jj-transient--history nil)
+
+(defconst config-jj-transient--revset-flags
+  '("-r" "-b" "-s" "--onto" "--insert-after" "--insert-before" "--from"
+    "--into" "--to" "--changes-in" "--change")
+  "Flags taking a revset, for which jj's candidates omit the symbols.")
+
+(cl-defun config-jj-transient--root ()
+  "Return the jj root of `default-directory', or that directory itself."
+  (or (locate-dominating-file default-directory ".jj") default-directory))
+
+(cl-defun config-jj-transient--lines (env &rest args)
+  "Return the stdout lines of jj run with ARGS and extra environment ENV.
+Return nil if jj fails, so that prompts degrade to free text."
+  (let ((process-environment (append env process-environment)))
+    (with-temp-buffer
+      (when (eq 0 (apply #'process-file "jj" nil '(t nil) nil args))
+        (split-string (buffer-string) "\n" t)))))
+
+(cl-defun config-jj-transient--revision-at-point ()
+  "Return the change id on the current line of a jj view, or nil.
+Change ids are spelled with the letters k to z only."
+  (when (derived-mode-p 'config-jj-transient-view-mode)
+    (save-excursion
+      (let ((case-fold-search nil))
+        (beginning-of-line)
+        (when (re-search-forward (rx bow (>= 8 (any "k-z")) eow)
+                                 (line-end-position) t)
+          (match-string-no-properties 0))))))
+
+(cl-defun config-jj-transient--candidates (argv)
+  "Return an alist of (VALUE . DESCRIPTION) completing the last of ARGV.
+The last element is the word being completed, normally empty."
+  (append
+   (when (and (member (car (last argv 2)) config-jj-transient--revset-flags)
+              ;; There, `--from' takes an operation.
+              (not (equal (car argv) "operation")))
+     `(,@(when-let* ((rev (config-jj-transient--revision-at-point)))
+           (list (cons rev "at point")))
+       ("@" . "working copy")
+       ("@-" . "parent of the working copy")
+       ("trunk()" . "head of the trunk")))
+   (cl-loop for line in (apply #'config-jj-transient--lines
+                               '("COMPLETE=fish") "--" "jj" argv)
+            for (value description) = (split-string line "\t")
+            ;; Positional arguments are completed together with flags.
+            unless (string-prefix-p "-" value)
+            collect (cons value (string-trim (or description ""))))))
+
+(cl-defun config-jj-transient--complete (argv prompt &optional initial)
+  "Read the last word of ARGV with PROMPT, completed by jj.
+Any text is accepted: revsets and patterns are not enumerable."
+  (let* ((candidates (config-jj-transient--candidates argv))
+         (annotate (lambda (value)
+                     (concat (propertize " " 'display '(space :align-to 30))
+                             (cdr (assoc value candidates)))))
+         (table (lambda (string predicate action)
+                  (if (eq action 'metadata)
+                      ;; Keep jj's order: most recent first.
+                      `(metadata (display-sort-function . identity)
+                                 (cycle-sort-function . identity)
+                                 (annotation-function . ,annotate))
+                    (complete-with-action action candidates string predicate)))))
+    (completing-read prompt table nil nil initial
+                     'config-jj-transient--history)))
+
+(cl-defun config-jj-transient--files ()
+  "Return the tracked files, relative to `default-directory'."
+  (config-jj-transient--lines nil "--no-pager" "--color=never" "file" "list"))
+
+(cl-defun config-jj-transient--fileset (name files)
+  "Return NAME as a fileset, quoting it if it is one of FILES.
+jj parses paths as expressions, so \"a (1).txt\" is a syntax error."
+  (if (and (member name files)
+           (not (string-match-p (rx bos (+ (any alnum "-_./")) eos) name)))
+      (format "file:%S" name)
+    name))
+
+(cl-defun config-jj-transient--current-file ()
+  "Return the visited file relative to `default-directory', or nil."
+  (when buffer-file-name
+    (file-relative-name buffer-file-name)))
+
+(cl-defun config-jj-transient--read-filesets (prompt &optional initial _history)
+  "Read comma-separated filesets with PROMPT, starting from INITIAL.
+INITIAL defaults to the visited file."
+  (let ((files (config-jj-transient--files)))
+    (mapcar (lambda (name) (config-jj-transient--fileset name files))
+            (completing-read-multiple
+             prompt files nil nil
+             (or initial (config-jj-transient--current-file))
+             'config-jj-transient--history))))
+
+(cl-defun config-jj-transient--read (item argv)
+  "Prompt for ITEM of an action's :read slot; return a list of arguments.
+ARGV is the command so far, which jj uses to narrow the candidates.
+ITEM is a flag whose value to read, the prompt for a positional
+argument, or one of the symbols `filesets', `path' and `directory'."
+  (cl-flet ((required (value)
+              (if (member value '(nil ""))
+                  (user-error "jj %s: aborted, nothing entered"
+                              (string-join argv " "))
+                value)))
+    (pcase item
+      ('filesets
+       (required (config-jj-transient--read-filesets "Filesets: ")))
+      ('path
+       (list (required (completing-read
+                        "File: " (config-jj-transient--files) nil nil
+                        (config-jj-transient--current-file)
+                        'config-jj-transient--history))))
+      ('directory
+       (list (file-local-name
+              (expand-file-name
+               (required (read-directory-name "Directory: "))))))
+      ((pred (string-prefix-p "-"))
+       (list (concat item "="
+                     (required (config-jj-transient--complete
+                                (append argv (list item ""))
+                                (format "jj %s %s=" (car argv) item))))))
+      (_ (list (required (config-jj-transient--complete
+                          (append argv '("")) item)))))))
+
+;;; Assembling the command ────────────────────────────────────────────────────
+
+(defconst config-jj-transient--diff-flags
+  '("--git" "--color-words" "--stat" "--summary" "--types" "--name-only"
+    "--context=" "--ignore-all-space" "--ignore-space-change")
+  "Flags offered by `config-jj-transient--diff-arguments'.")
+
+(cl-defun config-jj-transient--accepts-p (accepts flag)
+  "Return non-nil if ACCEPTS, an action's :accepts slot, covers FLAG.
+In a list, `diff' stands for `config-jj-transient--diff-flags'."
+  (or (eq accepts t)
+      (cl-loop for item in accepts
+               thereis (cond ((eq item 'diff)
+                              (config-jj-transient--accepts-p
+                               config-jj-transient--diff-flags flag))
+                             ((string-suffix-p "=" item)
+                              (string-prefix-p item flag))
+                             (t (equal item flag))))))
+
+(cl-defun config-jj-transient--argv (words args accepts read)
+  "Return the jj argument list for an action.
+WORDS, ACCEPTS and READ are its slots, ARGS the value of the menu.
+Filesets come last, as everything after \"--\" is positional."
+  (let* ((filesets (seq-find #'consp args))
+         (argv (append words
+                       (seq-filter
+                        (lambda (arg)
+                          (and (stringp arg)
+                               (config-jj-transient--accepts-p accepts arg)))
+                        args))))
+    (dolist (item read)
+      (setq argv (append argv (config-jj-transient--read item argv))))
+    (append argv
+            (when (config-jj-transient--accepts-p accepts "--") filesets))))
+
+;;; Running jj ────────────────────────────────────────────────────────────────
+
+(defconst config-jj-transient--log-buffer "*jj-process*")
+
+(define-derived-mode config-jj-transient-view-mode special-mode "jj"
+  "Major mode for the output of a jj command; reverting reruns it."
+  (setq-local revert-buffer-function #'config-jj-transient--render)
+  (setq truncate-lines t))
+
+(defvar-local config-jj-transient--view-argv nil
+  "The jj arguments whose output the current buffer shows.")
+(put 'config-jj-transient--view-argv 'permanent-local t)
+
+(cl-defun config-jj-transient--buffer-name (argv)
+  "Return a buffer name for ARGV: its subcommand words and the repository."
+  (format "*jj %s <%s>*"
+          (string-join (seq-take-while
+                        (lambda (word) (not (string-prefix-p "-" word))) argv)
+                       " ")
+          (abbreviate-file-name (config-jj-transient--root))))
+
+(cl-defun config-jj-transient--render (&rest _)
+  "Fill the current view buffer by running its jj command."
+  (let* ((inhibit-read-only t)
+         (windows (get-buffer-window-list nil nil t))
+         (lines (mapcar (lambda (window)
+                          (line-number-at-pos (window-point window)))
+                        windows))
+         (process-environment
+          (cons (format "COLUMNS=%d"
+                        (if windows (window-max-chars-per-line (car windows)) 80))
+                process-environment)))
+    (erase-buffer)
+    (apply #'process-file "jj" nil t nil
+           "--no-pager" "--color=always" config-jj-transient--view-argv)
+    (let ((ansi-color-apply-face-function
+           #'ansi-color-apply-text-property-face))
+      (ansi-color-apply-on-region (point-min) (point-max)))
+    (goto-char (point-min))
+    (cl-loop for window in windows
+             for line in lines
+             do (set-window-point window (save-excursion
+                                           (forward-line (1- line))
+                                           (point))))))
+
+(cl-defun config-jj-transient--view (argv)
+  "Show the output of jj ARGV in a buffer, and return that buffer."
+  (let ((directory default-directory)
+        (buffer (get-buffer-create (config-jj-transient--buffer-name argv))))
+    ;; Display first: the output is formatted to the width of the window.
+    (pop-to-buffer buffer)
+    (config-jj-transient-view-mode)
+    (setq default-directory directory
+          config-jj-transient--view-argv argv)
+    (config-jj-transient--render)
+    buffer))
+
+(cl-defun config-jj-transient--refresh-views (root)
+  "Rerun the visible jj views belonging to the repository at ROOT."
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (and (derived-mode-p 'config-jj-transient-view-mode)
+                 (get-buffer-window buffer t)
+                 (equal root (config-jj-transient--root)))
+        (config-jj-transient--render)))))
+
+(cl-defun config-jj-transient--log (directory argv status output)
+  "Append a finished command to the process log."
+  (with-current-buffer (get-buffer-create config-jj-transient--log-buffer)
+    (unless (derived-mode-p 'special-mode) (special-mode))
+    (let ((inhibit-read-only t))
+      (save-excursion
+        (goto-char (point-max))
+        (insert (format "%s %s$ jj %s\n%s\n"
+                        (if (eq status 0) " " status)
+                        (abbreviate-file-name directory)
+                        (mapconcat #'shell-quote-argument argv " ")
+                        output))))))
+
+(cl-defun config-jj-transient--run (argv)
+  "Run jj ARGV asynchronously and echo its output; return the process.
+Descriptions are edited in this Emacs, through `with-editor'."
+  (let ((directory default-directory)
+        (root (config-jj-transient--root))
+        (buffer (generate-new-buffer " *jj*"))
+        ;; Without a pty, jj and ssh fail rather than prompt unseen.
+        (process-connection-type nil))
+    (with-editor "JJ_EDITOR"
+      (let ((process (apply #'start-file-process "jj" buffer
+                            "jj" "--no-pager" "--color=never" argv)))
+        (set-process-sentinel
+         process
+         (lambda (process _event)
+           (unless (process-live-p process)
+             (let ((status (process-exit-status process))
+                   ;; The first line is emacsclient's, not jj's.
+                   (output (string-remove-prefix
+                            "Waiting for Emacs...\n"
+                            (with-current-buffer buffer
+                              (string-trim-right (buffer-string))))))
+               (kill-buffer buffer)
+               (config-jj-transient--log directory argv status output)
+               (message "%s" (if (string-empty-p output)
+                                 (format "jj %s: exit %s" (car argv) status)
+                               output))
+               (when (eq status 0)
+                 (config-jj-transient--refresh-views root))))))
+        process))))
+
+(cl-defun config-jj-transient--term-exited (buffer event)
+  "Close the terminal BUFFER if EVENT says jj succeeded, else keep it."
+  (if (not (string-prefix-p "finished" event))
+      (with-current-buffer buffer
+        (setq-local ghostel-kill-buffer-on-exit nil))
+    (let ((root (with-current-buffer buffer (config-jj-transient--root))))
+      (dolist (window (get-buffer-window-list buffer nil t))
+        (quit-restore-window window 'bury))
+      (config-jj-transient--refresh-views root))))
+
+(cl-defun config-jj-transient--term (argv)
+  "Run jj ARGV in a terminal, for its interactive interfaces."
+  (unless (require 'ghostel nil t)
+    (user-error "jj %s needs a terminal, but ghostel is not installed"
+                (car argv)))
+  (let ((directory default-directory)
+        ;; Not the name of a view: `resolve' has both.
+        (buffer (get-buffer-create
+                 (concat (config-jj-transient--buffer-name argv) " (terminal)"))))
+    ;; Display first: `ghostel-exec' sizes the terminal to the window.
+    (pop-to-buffer buffer)
+    (setq default-directory directory)
+    (with-editor "JJ_EDITOR"
+      (ghostel-exec buffer "jj" argv))
+    (with-current-buffer buffer
+      (add-hook 'ghostel-exit-functions #'config-jj-transient--term-exited
+                nil t))))
+
+(cl-defun config-jj-transient-process-log ()
+  "Show the log of the commands run from the jj menus."
+  (interactive)
+  (pop-to-buffer (get-buffer-create config-jj-transient--log-buffer))
+  (unless (derived-mode-p 'special-mode) (special-mode)))
+
+;;; Transient classes ─────────────────────────────────────────────────────────
+
+(defclass config-jj-transient-action (transient-suffix)
+  ((words   :initarg :words   :initform nil)
+   (accepts :initarg :accepts :initform t)
+   (read    :initarg :read    :initform nil)
+   (how     :initarg :how     :initform 'run)
+   (confirm :initarg :confirm :initform nil))
+  "A jj invocation; the slots are described at the top of this file.")
+
+(transient-define-suffix config-jj-transient-do ()
+  "Run the jj command described by the current suffix."
+  :class 'config-jj-transient-action
+  (interactive)
+  (let ((action (transient-suffix-object)))
+    ;; Transient tells suffixes sharing a command apart by key and falls
+    ;; back to the first one, which would run the wrong jj command.
+    (unless (and transient-current-command
+                 (equal (key-description (this-command-keys))
+                        (key-description (kbd (oref action key)))))
+      (user-error "Select jj actions by key, from their menu"))
+    (when-let* ((question (oref action confirm)))
+      (unless (yes-or-no-p question) (user-error "Aborted")))
+    (let ((argv (config-jj-transient--argv
+                 (oref action words)
+                 (transient-args transient-current-command)
+                 (oref action accepts)
+                 (oref action read))))
+      (pcase-exhaustive (oref action how)
+        ('run  (config-jj-transient--run argv))
+        ('view (config-jj-transient--view argv))
+        ('term (config-jj-transient--term argv))))))
+
+(defclass config-jj-transient-option (transient-option)
+  ((reader :initform #'config-jj-transient--read-option))
+  "An option completed by jj.
+The menu's scope must be the subcommand words the option belongs to.")
+
+(defvar config-jj-transient--flag nil
+  "The flag being read; transient does not pass it to readers.")
+
+(cl-defmethod transient-infix-read ((obj config-jj-transient-option))
+  "Let the reader of OBJ know which flag it is reading."
+  (let ((config-jj-transient--flag
+         (string-remove-suffix "=" (oref obj argument))))
+    (cl-call-next-method)))
+
+(cl-defun config-jj-transient--read-option (prompt initial _history)
+  "Read the value of `config-jj-transient--flag' with PROMPT and INITIAL."
+  (config-jj-transient--complete
+   (append (transient-scope) (list config-jj-transient--flag ""))
+   prompt initial))
+
+;;; Shared arguments ──────────────────────────────────────────────────────────
+
+;; `-r' rather than `--revision': only the short form is accepted by every
+;; subcommand, including those whose revisions are positional.
+(transient-define-argument config-jj-transient:-r ()
+  :class 'config-jj-transient-option
+  :description "Revisions" :key "-r" :argument "-r=")
+
+(transient-define-argument config-jj-transient:--from ()
+  :class 'config-jj-transient-option
+  :description "From" :key "-f" :argument "--from=")
+
+(transient-define-argument config-jj-transient:--into ()
+  :class 'config-jj-transient-option
+  :description "Into" :key "-t" :argument "--into=")
+
+(transient-define-argument config-jj-transient:--to ()
+  :class 'config-jj-transient-option
+  :description "To" :key "-t" :argument "--to=")
+
+(transient-define-argument config-jj-transient:--message ()
+  :class 'transient-option
+  :description "Message" :key "-m" :argument "--message=")
+
+(transient-define-argument config-jj-transient:--ignore-immutable ()
+  :class 'transient-switch
+  :description "Allow rewriting immutable commits"
+  :key "-I" :argument "--ignore-immutable")
+
+(transient-define-argument config-jj-transient:--restore-descendants ()
+  :class 'transient-switch
+  :description "Keep the content of descendants"
+  :key "-D" :argument "--restore-descendants")
+
+(transient-define-argument config-jj-transient:-- ()
+  :class 'transient-files
+  :description "Limit to filesets" :key "--" :argument "--"
+  :multi-value 'rest
+  :prompt "Filesets: "
+  :reader #'config-jj-transient--read-filesets)
+
+(transient-define-group config-jj-transient--diff-arguments
+  ["Diff format"
+   ("-F" "Format" "--"
+    :class transient-switches
+    :argument-format "--%s"
+    :argument-regexp "\\(--\\(git\\|color-words\\|stat\\|summary\\|types\\|name-only\\)\\)"
+    :choices ("git" "color-words" "stat" "summary" "types" "name-only"))
+   ("-U" "Context lines" "--context=" :reader transient-read-number-N0)
+   ("-w" "Ignore whitespace" "--ignore-"
+    :class transient-switches
+    :argument-format "--ignore-%s"
+    :argument-regexp "\\(--ignore-\\(all-space\\|space-change\\)\\)"
+    :choices ("all-space" "space-change"))])
+
+(transient-define-group config-jj-transient--log-arguments
+  ["Arguments"
+   (config-jj-transient:-r)
+   ("-n" "Limit" "--limit=" :reader transient-read-number-N+)
+   ("-R" "Oldest first" "--reversed")
+   ("-G" "No graph" "--no-graph")
+   ("-p" "Patch" "--patch")])
+
+;;; Creating and describing changes ───────────────────────────────────────────
+
+(transient-define-prefix config-jj-transient-new ()
+  "jj new: create a change."
+  :scope '("new")
+  ["Arguments"
+   ("-r" "Parents (not after, before)" config-jj-transient:-r)
+   (config-jj-transient:--message)
+   ("-e" "Do not edit the new change" "--no-edit")
+   (config-jj-transient:--ignore-immutable)]
+  ["jj new"
+   ("n" "New" config-jj-transient-do :words ("new"))
+   ("a" "After" config-jj-transient-do
+    :words ("new") :accepts ("--message=" "--no-edit" "--ignore-immutable")
+    :read ("--insert-after"))
+   ("b" "Before" config-jj-transient-do
+    :words ("new") :accepts ("--message=" "--no-edit" "--ignore-immutable")
+    :read ("--insert-before"))])
+
+(transient-define-prefix config-jj-transient-commit ()
+  "jj commit: describe the working copy and start a new change."
+  ["Arguments"
+   (config-jj-transient:--message)
+   (config-jj-transient:--)]
+  ["jj commit"
+   ("c" "Commit" config-jj-transient-do :words ("commit"))
+   ("i" "Interactively" config-jj-transient-do
+    :words ("commit" "--interactive") :how term)])
+
+(transient-define-prefix config-jj-transient-describe ()
+  "jj describe: edit descriptions."
+  :scope '("describe")
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--message)
+   (config-jj-transient:--ignore-immutable)]
+  ["jj describe"
+   ("d" "Describe" config-jj-transient-do :words ("describe"))])
+
+(transient-define-prefix config-jj-transient-metaedit ()
+  "jj metaedit: edit metadata other than the content."
+  :scope '("metaedit")
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--message)
+   ("-a" "Author" "--author=")
+   ("-A" "Reset author to me" "--update-author")
+   ("-d" "Author date" "--author-timestamp=")
+   ("-T" "Reset author date to now" "--update-author-timestamp")
+   ("-c" "New change id" "--update-change-id")
+   (config-jj-transient:--ignore-immutable)]
+  ["jj metaedit"
+   ("M" "Edit metadata" config-jj-transient-do :words ("metaedit"))])
+
+(transient-define-prefix config-jj-transient-duplicate ()
+  "jj duplicate: copy changes."
+  :scope '("duplicate")
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--ignore-immutable)]
+  ["jj duplicate"
+   ("y" "In place" config-jj-transient-do :words ("duplicate"))
+   ("o" "Onto" config-jj-transient-do :words ("duplicate") :read ("--onto"))
+   ("a" "After" config-jj-transient-do
+    :words ("duplicate") :read ("--insert-after"))
+   ("b" "Before" config-jj-transient-do
+    :words ("duplicate") :read ("--insert-before"))])
+
+(transient-define-prefix config-jj-transient-revert ()
+  "jj revert: apply the reverse of changes."
+  :scope '("revert")
+  :value '("-r=@")
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--ignore-immutable)]
+  ["jj revert"
+   ("o" "Onto" config-jj-transient-do :words ("revert") :read ("--onto"))
+   ("a" "After" config-jj-transient-do
+    :words ("revert") :read ("--insert-after"))
+   ("b" "Before" config-jj-transient-do
+    :words ("revert") :read ("--insert-before"))])
+
+(transient-define-prefix config-jj-transient-abandon ()
+  "jj abandon: drop changes."
+  :scope '("abandon")
+  ["Arguments"
+   (config-jj-transient:-r)
+   ("-b" "Keep bookmarks" "--retain-bookmarks")
+   (config-jj-transient:--restore-descendants)
+   (config-jj-transient:--ignore-immutable)]
+  ["jj abandon"
+   ("a" "Abandon" config-jj-transient-do :words ("abandon"))])
+
+(transient-define-prefix config-jj-transient-move ()
+  "jj next and jj prev: move the working copy."
+  ["Arguments"
+   ("-e" "Edit the target itself" "--edit")
+   ("-c" "Stop at conflicts" "--conflict")]
+  ;; At a fork jj asks which way to go, which `run' turns into an error;
+  ;; a terminal popping up at every step would be worse.
+  ["Move to"
+   ("n" "Next" config-jj-transient-do :words ("next"))
+   ("p" "Previous" config-jj-transient-do :words ("prev"))])
+
+;;; Rewriting changes ─────────────────────────────────────────────────────────
+
+(transient-define-prefix config-jj-transient-squash ()
+  "jj squash: move changes into another revision."
+  :scope '("squash")
+  :incompatible '(("-r=" "--from=") ("-r=" "--into=")
+                  ("--message=" "--use-destination-message"))
+  ["Arguments"
+   ("-r" "Revision, into its parent" config-jj-transient:-r)
+   (config-jj-transient:--from)
+   (config-jj-transient:--into)
+   (config-jj-transient:--message)
+   ("-u" "Use destination message" "--use-destination-message")
+   ("-k" "Keep emptied sources" "--keep-emptied")
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj squash"
+   ("s" "Squash" config-jj-transient-do :words ("squash"))
+   ("i" "Interactively" config-jj-transient-do
+    :words ("squash" "--interactive") :how term)])
+
+(transient-define-prefix config-jj-transient-split ()
+  "jj split: split a revision in two."
+  :scope '("split")
+  :incompatible '(("--parallel" "--onto=") ("--parallel" "--insert-after=")
+                  ("--parallel" "--insert-before=")
+                  ("--onto=" "--insert-after=") ("--onto=" "--insert-before="))
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--message)
+   ("-p" "Parallel instead of stacked" "--parallel")
+   ("-o" "Selected changes onto" "--onto=" :class config-jj-transient-option)
+   ("-A" "Selected changes after" "--insert-after="
+    :class config-jj-transient-option)
+   ("-B" "Selected changes before" "--insert-before="
+    :class config-jj-transient-option)
+   (config-jj-transient:--ignore-immutable)]
+  ["jj split"
+   ("S" "Interactively" config-jj-transient-do :words ("split") :how term)
+   ("f" "By filesets" config-jj-transient-do
+    :words ("split") :read (filesets))])
+
+(transient-define-prefix config-jj-transient-absorb ()
+  "jj absorb: distribute changes over the stack below."
+  :scope '("absorb")
+  ["Arguments"
+   (config-jj-transient:--from)
+   (config-jj-transient:--into)
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj absorb"
+   ("A" "Absorb" config-jj-transient-do :words ("absorb"))
+   ("i" "Interactively" config-jj-transient-do
+    :words ("absorb" "--interactive") :how term)])
+
+(transient-define-prefix config-jj-transient-rebase ()
+  "jj rebase: move revisions to different parents."
+  :scope '("rebase")
+  :incompatible '(("-b=" "-s=" "-r="))
+  ["What (default: the branch of @)"
+   ("-b" "Branch" "-b=" :class config-jj-transient-option)
+   ("-s" "Revision and descendants" "-s=" :class config-jj-transient-option)
+   ("-r" "Revisions only" config-jj-transient:-r)]
+  ["Arguments"
+   ("-e" "Skip emptied" "--skip-emptied")
+   ("-d" "Keep divergent" "--keep-divergent")
+   ("-p" "Simplify parents" "--simplify-parents")
+   (config-jj-transient:--ignore-immutable)]
+  ["jj rebase"
+   ("o" "Onto" config-jj-transient-do :words ("rebase") :read ("--onto"))
+   ("t" "Onto trunk()" config-jj-transient-do
+    :words ("rebase" "--onto=trunk()"))
+   ("a" "After" config-jj-transient-do
+    :words ("rebase") :read ("--insert-after"))
+   ("b" "Before" config-jj-transient-do
+    :words ("rebase") :read ("--insert-before"))])
+
+(transient-define-prefix config-jj-transient-parents ()
+  "jj parallelize and jj simplify-parents."
+  :scope '("simplify-parents")
+  ["Arguments"
+   (config-jj-transient:-r)
+   ("-s" "Revision and descendants (simplify only)" "-s="
+    :class config-jj-transient-option)
+   (config-jj-transient:--ignore-immutable)]
+  ["Parents"
+   ("p" "Parallelize" config-jj-transient-do
+    :words ("parallelize") :accepts ("-r=" "--ignore-immutable"))
+   ("s" "Simplify" config-jj-transient-do :words ("simplify-parents"))])
+
+(transient-define-prefix config-jj-transient-restore ()
+  "jj restore: restore paths from another revision."
+  :scope '("restore")
+  :incompatible '(("--changes-in=" "--from=") ("--changes-in=" "--into="))
+  ["Arguments"
+   (config-jj-transient:--from)
+   (config-jj-transient:--into)
+   ("-c" "Undo the changes in" "--changes-in="
+    :class config-jj-transient-option)
+   (config-jj-transient:--restore-descendants)
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj restore"
+   ("r" "Restore" config-jj-transient-do :words ("restore"))
+   ("i" "Interactively" config-jj-transient-do
+    :words ("restore" "--interactive") :how term)])
+
+(transient-define-prefix config-jj-transient-diffedit ()
+  "jj diffedit: touch up a revision in a diff editor."
+  :scope '("diffedit")
+  :incompatible '(("-r=" "--from=") ("-r=" "--to="))
+  ["Arguments"
+   (config-jj-transient:-r)
+   (config-jj-transient:--from)
+   (config-jj-transient:--to)
+   ("-T" "Diff editor" "--tool=" :class config-jj-transient-option)
+   (config-jj-transient:--restore-descendants)
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj diffedit"
+   ("E" "Edit the diff" config-jj-transient-do
+    :words ("diffedit") :how term)])
+
+(transient-define-prefix config-jj-transient-resolve ()
+  "jj resolve: resolve conflicts with a merge tool."
+  :scope '("resolve")
+  ["Arguments"
+   (config-jj-transient:-r)
+   ("-T" "Merge tool" "--tool=" :class config-jj-transient-option)
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj resolve"
+   ("x" "Resolve" config-jj-transient-do :words ("resolve") :how term)
+   ("l" "List conflicts" config-jj-transient-do
+    :words ("resolve" "--list") :accepts ("-r=" "--") :how view)])
+
+(transient-define-prefix config-jj-transient-fix ()
+  "jj fix: run the configured formatters."
+  :scope '("fix")
+  ["Arguments"
+   ("-s" "Revision and descendants" "-s=" :class config-jj-transient-option)
+   ("-a" "All lines" "--all-lines")
+   ("-u" "Unchanged files too" "--include-unchanged-files")
+   (config-jj-transient:--ignore-immutable)
+   (config-jj-transient:--)]
+  ["jj fix"
+   ("F" "Fix" config-jj-transient-do :words ("fix"))])
+
+;;; Looking at history ────────────────────────────────────────────────────────
+
+(transient-define-prefix config-jj-transient-log ()
+  "jj log: show revision history."
+  :scope '("log")
+  [config-jj-transient--log-arguments
+   config-jj-transient--diff-arguments]
+  [(config-jj-transient:--)]
+  ["jj log"
+   ("l" "Log" config-jj-transient-do :words ("log") :how view)
+   ("a" "All revisions" config-jj-transient-do
+    :words ("log" "-r=all()")
+    :accepts ("--limit=" "--reversed" "--no-graph" "--patch" diff "--")
+    :how view)])
+
+(transient-define-prefix config-jj-transient-evolog ()
+  "jj evolog: show how a change evolved."
+  :scope '("evolog")
+  [config-jj-transient--log-arguments
+   config-jj-transient--diff-arguments]
+  ["jj evolog"
+   ("v" "Evolog" config-jj-transient-do :words ("evolog") :how view)])
+
+(transient-define-prefix config-jj-transient-show ()
+  "jj show: show descriptions and diffs."
+  :scope '("show")
+  [["Arguments"
+    (config-jj-transient:-r)
+    ("-R" "Oldest first" "--reversed")]
+   config-jj-transient--diff-arguments]
+  ["jj show"
+   ("o" "Show" config-jj-transient-do :words ("show") :how view)
+   ("d" "Description only" config-jj-transient-do
+    :words ("show" "--no-patch") :accepts ("-r=" "--reversed") :how view)])
+
+(transient-define-prefix config-jj-transient-diff ()
+  "jj diff and jj interdiff: compare revisions."
+  :scope '("diff")
+  :incompatible '(("-r=" "--from=") ("-r=" "--to="))
+  [["Arguments"
+    (config-jj-transient:-r)
+    (config-jj-transient:--from)
+    (config-jj-transient:--to)
+    (config-jj-transient:--)]
+   config-jj-transient--diff-arguments]
+  ["Compare"
+   ("=" "Contents (diff)" config-jj-transient-do :words ("diff") :how view)
+   ("i" "Diffs (interdiff)" config-jj-transient-do
+    :words ("interdiff") :accepts ("--from=" "--to=" diff "--") :how view)])
+
+;;; Bookmarks, tags and files ─────────────────────────────────────────────────
+
+(transient-define-prefix config-jj-transient-bookmark ()
+  "jj bookmark: manage bookmarks."
+  :scope '("bookmark" "move")
+  ["Arguments"
+   ("-t" "Target (create, set, move, advance)" config-jj-transient:--to)
+   ("-a" "All remotes (list)" "--all-remotes")
+   ("-R" "Remote bookmarks too (forget)" "--include-remotes")]
+  [["Move"
+    ("s" "Set" config-jj-transient-do
+     :words ("bookmark" "set") :accepts ("--to=") :read ("Set bookmark: "))
+    ("c" "Create" config-jj-transient-do
+     :words ("bookmark" "create") :accepts ("--to=")
+     :read ("Create bookmark: "))
+    ("m" "Move" config-jj-transient-do
+     :words ("bookmark" "move") :accepts ("--to=") :read ("Move bookmark: "))
+    ("M" "Move from revision" config-jj-transient-do
+     :words ("bookmark" "move") :accepts ("--to=") :read ("--from"))
+    ("a" "Advance closest" config-jj-transient-do
+     :words ("bookmark" "advance") :accepts ("--to="))]
+   ["Manage"
+    ("b" "List" config-jj-transient-do
+     :words ("bookmark" "list") :accepts ("--all-remotes") :how view)
+    ("r" "Rename" config-jj-transient-do
+     :words ("bookmark" "rename") :accepts nil
+     :read ("Rename bookmark: " "New name: "))
+    ("d" "Delete" config-jj-transient-do
+     :words ("bookmark" "delete") :accepts nil :read ("Delete bookmark: "))
+    ("f" "Forget" config-jj-transient-do
+     :words ("bookmark" "forget") :accepts ("--include-remotes")
+     :read ("Forget bookmark: "))]
+   ["Remote"
+    ("t" "Track" config-jj-transient-do
+     :words ("bookmark" "track") :accepts nil :read ("Track bookmark: "))
+    ("u" "Untrack" config-jj-transient-do
+     :words ("bookmark" "untrack") :accepts nil
+     :read ("Untrack bookmark: "))]])
+
+(transient-define-prefix config-jj-transient-tag ()
+  "jj tag: manage tags."
+  :scope '("tag" "set")
+  ["Arguments (set)"
+   (config-jj-transient:-r)
+   ("-m" "Allow moving" "--allow-move")]
+  ["jj tag"
+   ("t" "List" config-jj-transient-do
+    :words ("tag" "list") :accepts nil :how view)
+   ("s" "Set" config-jj-transient-do :words ("tag" "set") :read ("Set tag: "))
+   ("d" "Delete" config-jj-transient-do
+    :words ("tag" "delete") :accepts nil :read ("Delete tag: "))])
+
+(transient-define-prefix config-jj-transient-file ()
+  "jj file: operate on files in a revision."
+  :scope '("file" "list")
+  ["Arguments"
+   ("-r" "Revision (not track, untrack)" config-jj-transient:-r)]
+  [["Look"
+    ("f" "List" config-jj-transient-do :words ("file" "list") :how view)
+    ("s" "Show" config-jj-transient-do
+     :words ("file" "show") :read (filesets) :how view)
+    ("a" "Annotate" config-jj-transient-do
+     :words ("file" "annotate") :read (path) :how view)
+    ("/" "Search" config-jj-transient-do
+     :words ("file" "search" "--line-number") :read ("--pattern") :how view)]
+   ["Change"
+    ("t" "Track" config-jj-transient-do
+     :words ("file" "track") :accepts nil :read ("Track fileset: "))
+    ("u" "Untrack" config-jj-transient-do
+     :words ("file" "untrack") :accepts nil :read (filesets))
+    ("x" "Set executable" config-jj-transient-do
+     :words ("file" "chmod" "x") :read (filesets))
+    ("n" "Set not executable" config-jj-transient-do
+     :words ("file" "chmod" "n") :read (filesets))
+    ("d" "Delete" config-jj-transient-do
+     :words ("file" "delete") :read (filesets))]])
+
+;;; Repository ────────────────────────────────────────────────────────────────
+
+(transient-define-prefix config-jj-transient-fetch ()
+  "jj git fetch: fetch from Git remotes."
+  :scope '("git" "fetch")
+  :incompatible '(("--remote=" "--all-remotes"))
+  ["Arguments"
+   ("-r" "Remote" "--remote=" :class config-jj-transient-option)
+   ("-a" "All remotes" "--all-remotes")
+   ("-t" "Tracked only" "--tracked")]
+  ["jj git fetch"
+   ("f" "Fetch" config-jj-transient-do :words ("git" "fetch"))
+   ("b" "Branch" config-jj-transient-do
+    :words ("git" "fetch") :accepts ("--remote=" "--all-remotes")
+    :read ("--branch"))])
+
+(transient-define-prefix config-jj-transient-push ()
+  "jj git push: push to a Git remote."
+  :scope '("git" "push")
+  ["Arguments"
+   ("-n" "Dry run" "--dry-run")
+   ("-r" "Remote" "--remote=" :class config-jj-transient-option)
+   ("-e" "Allow empty descriptions" "--allow-empty-description")
+   ("-p" "Allow private commits" "--allow-private")
+   ("-c" "Allow conflicts" "--allow-conflicts")]
+  [["Push"
+    ("p" "Default bookmarks" config-jj-transient-do :words ("git" "push"))
+    ("b" "Bookmark" config-jj-transient-do
+     :words ("git" "push") :read ("--bookmark"))
+    ("r" "Bookmarks at revisions" config-jj-transient-do
+     :words ("git" "push") :read ("-r"))
+    ("c" "Change, as a new bookmark" config-jj-transient-do
+     :words ("git" "push") :read ("--change"))
+    ("N" "NAME=REVISION" config-jj-transient-do
+     :words ("git" "push") :read ("--named"))]
+   ["Push every"
+    ("t" "Tracked bookmark" config-jj-transient-do
+     :words ("git" "push" "--tracked"))
+    ("d" "Deleted bookmark" config-jj-transient-do
+     :words ("git" "push" "--deleted"))
+    ("a" "Bookmark" config-jj-transient-do :words ("git" "push" "--all"))]])
+
+(transient-define-prefix config-jj-transient-git ()
+  "jj git: synchronize with Git remotes."
+  [["Sync"
+    ("f" "Fetch…" config-jj-transient-fetch)
+    ("p" "Push…" config-jj-transient-push)]
+   ["Remotes"
+    ("g" "List" config-jj-transient-do
+     :words ("git" "remote" "list") :how view)
+    ("a" "Add" config-jj-transient-do
+     :words ("git" "remote" "add") :read ("Remote name: " "URL: "))
+    ("r" "Rename" config-jj-transient-do
+     :words ("git" "remote" "rename") :read ("Rename remote: " "New name: "))
+    ("u" "Set URL" config-jj-transient-do
+     :words ("git" "remote" "set-url") :read ("Remote: " "URL: "))
+    ("k" "Remove" config-jj-transient-do
+     :words ("git" "remote" "remove") :read ("Remove remote: ")
+     :confirm "Remove a remote and forget its bookmarks? ")]])
+
+(transient-define-prefix config-jj-transient-workspace ()
+  "jj workspace: manage workspaces."
+  :scope '("workspace" "add")
+  ["Arguments (add)"
+   ("-r" "Parents" config-jj-transient:-r)
+   ("-n" "Name" "--name=")
+   (config-jj-transient:--message)
+   ("-c" "With a Git worktree" "--colocate")]
+  ["jj workspace"
+   ("w" "List" config-jj-transient-do
+    :words ("workspace" "list") :accepts nil :how view)
+   ("a" "Add" config-jj-transient-do
+    :words ("workspace" "add") :read (directory))
+   ("r" "Rename this one" config-jj-transient-do
+    :words ("workspace" "rename") :accepts nil :read ("New name: "))
+   ("u" "Update stale" config-jj-transient-do
+    :words ("workspace" "update-stale") :accepts nil)
+   ("f" "Forget, keeping its files" config-jj-transient-do
+    :words ("workspace" "forget") :accepts nil :read ("Forget workspace: "))
+   ("k" "Remove, deleting its files" config-jj-transient-do
+    :words ("workspace" "remove") :accepts nil :read ("Remove workspace: ")
+    :confirm "Remove a workspace and delete its files from disk? ")])
+
+(transient-define-prefix config-jj-transient-operation ()
+  "jj operation: inspect and rewind the operation log."
+  [["Arguments"
+    ("-n" "Limit (log)" "--limit=" :reader transient-read-number-N+)
+    ("-d" "Show what changed (log)" "--op-diff")
+    ("-G" "No graph" "--no-graph")
+    ("-p" "Patch" "--patch")]
+   config-jj-transient--diff-arguments]
+  [["Look"
+    ("p" "Log" config-jj-transient-do :words ("operation" "log") :how view)
+    ("s" "Show" config-jj-transient-do
+     :words ("operation" "show") :accepts ("--no-graph" "--patch" diff)
+     :read ("Show operation: ") :how view)
+    ("d" "Diff since" config-jj-transient-do
+     :words ("operation" "diff") :accepts ("--no-graph" "--patch" diff)
+     :read ("--from") :how view)]
+   ["Rewind"
+    ("r" "Restore" config-jj-transient-do
+     :words ("operation" "restore") :accepts nil
+     :read ("Restore operation: "))
+    ("v" "Revert" config-jj-transient-do
+     :words ("operation" "revert") :accepts nil
+     :read ("Revert operation: "))]])
+
+;;; Entry point ───────────────────────────────────────────────────────────────
+
+;; Keys follow the `--jj' menu where both have the command.
+(transient-define-prefix config-jj-transient ()
+  "Dispatch to the jj command line."
+  [["Change"
+    ("n" "New…" config-jj-transient-new)
+    ("c" "Commit…" config-jj-transient-commit)
+    ("d" "Describe…" config-jj-transient-describe)
+    ("e" "Edit" config-jj-transient-do :words ("edit") :read ("-r"))
+    ("a" "Abandon…" config-jj-transient-abandon)
+    ("y" "Duplicate…" config-jj-transient-duplicate)
+    ("V" "Revert…" config-jj-transient-revert)
+    ("M" "Metadata…" config-jj-transient-metaedit)
+    ("m" "Next, previous…" config-jj-transient-move)]
+   ["Rewrite"
+    ("s" "Squash…" config-jj-transient-squash)
+    ("S" "Split…" config-jj-transient-split)
+    ("A" "Absorb…" config-jj-transient-absorb)
+    ("R" "Rebase…" config-jj-transient-rebase)
+    ("r" "Restore…" config-jj-transient-restore)
+    ("E" "Diffedit…" config-jj-transient-diffedit)
+    ("P" "Parents…" config-jj-transient-parents)
+    ("@" "Arrange" config-jj-transient-do :words ("arrange") :how term)
+    ("F" "Fix…" config-jj-transient-fix)]
+   ["Look"
+    ("." "Status" config-jj-transient-do :words ("status") :how view)
+    ("l" "Log…" config-jj-transient-log)
+    ("o" "Show…" config-jj-transient-show)
+    ("=" "Diff…" config-jj-transient-diff)
+    ("v" "Evolog…" config-jj-transient-evolog)]
+   ["Conflicts"
+    ("x" "Resolve…" config-jj-transient-resolve)
+    ("C" "Converge" config-jj-transient-do :words ("converge") :how term)]
+   ["More"
+    ("u" "Undo" config-jj-transient-do :words ("undo"))
+    ("U" "Redo" config-jj-transient-do :words ("redo"))
+    ("b" "Bookmarks…" config-jj-transient-bookmark)
+    ("t" "Tags…" config-jj-transient-tag)
+    ("f" "Files…" config-jj-transient-file)
+    ("g" "Git…" config-jj-transient-git)
+    ("w" "Workspaces…" config-jj-transient-workspace)
+    ("p" "Operations…" config-jj-transient-operation)
+    ("!" "Run jj command" --evil-async-jj-command)
+    ("$" "Process log" config-jj-transient-process-log)]])
+
+(with-eval-after-load 'evil
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-view-mode-map
+   "q"  #'quit-window
+   "gr" #'revert-buffer))
+
+(provide 'config-jj-transient)
