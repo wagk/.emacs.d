@@ -339,124 +339,124 @@ git submodule)."
          (delq (assoc --m (get 'JJ 'vc-functions))
                (get 'JJ 'vc-functions)))))
 
-(use-package consult-jj
-  :ensure (:host github :repo "lanceberge/consult-jj")
-  :if (executable-find "jj")
-  :after (evil)
-  :init
-  (evil-ex-define-cmd "fjj" #'consult-jj-revision)
-  :config
-  (require 'transient)
-  (require 'ansi-color)
+;; (use-package consult-jj
+;;   :ensure (:host github :repo "lanceberge/consult-jj")
+;;   :if (executable-find "jj")
+;;   :after (evil)
+;;   :init
+;;   (evil-ex-define-cmd "fjj" #'consult-jj-revision)
+;;   :config
+;;   (require 'transient)
+;;   (require 'ansi-color)
 
-  (defun --jj-log-string ()
-    "Return colourised `jj log' output for the transient header."
-    (with-temp-buffer
-      (process-file "jj" nil t nil "log" "--limit" "15" "--reversed"
-                    "--color=always" "--no-pager")
-      ;; `face', not `font-lock-face': the menu buffer has no font-lock.
-      (let ((ansi-color-apply-face-function
-             (lambda (beg end face)
-               (when face (put-text-property beg end 'face face)))))
-        (ansi-color-apply-on-region (point-min) (point-max)))
-      (string-trim-right (buffer-string))))
+;;   (defun --jj-log-string ()
+;;     "Return colourised `jj log' output for the transient header."
+;;     (with-temp-buffer
+;;       (process-file "jj" nil t nil "log" "--limit" "15" "--reversed"
+;;                     "--color=always" "--no-pager")
+;;       ;; `face', not `font-lock-face': the menu buffer has no font-lock.
+;;       (let ((ansi-color-apply-face-function
+;;              (lambda (beg end face)
+;;                (when face (put-text-property beg end 'face face)))))
+;;         (ansi-color-apply-on-region (point-min) (point-max)))
+;;       (string-trim-right (buffer-string))))
 
-  ;; Sub-panels for consult-jj command families.  Placement variants
-  ;; (`consult-jj-new-after', `-rebase-onto', `-commit-duplicate-before',
-  ;; ...) are omitted: the base commands already prompt for placement.
-  ;; Target-only actions (`consult-jj-split', `consult-jj-squash',
-  ;; `consult-jj-diff-show', ...) need a candidate set, so they belong to
-  ;; embark rather than here.
-  (transient-define-prefix --jj-bookmark ()
-    ["jj bookmarks"
-     ("b" "Browse" consult-jj-bookmark)
-     ("s" "Set" consult-jj-bookmark-set)
-     ("m" "Move" consult-jj-bookmark-move)
-     ("a" "Advance" consult-jj-bookmark-advance)
-     ("p" "Push" consult-jj-bookmark-push)
-     ("d" "Delete" consult-jj-bookmark-delete)])
+;;   ;; Sub-panels for consult-jj command families.  Placement variants
+;;   ;; (`consult-jj-new-after', `-rebase-onto', `-commit-duplicate-before',
+;;   ;; ...) are omitted: the base commands already prompt for placement.
+;;   ;; Target-only actions (`consult-jj-split', `consult-jj-squash',
+;;   ;; `consult-jj-diff-show', ...) need a candidate set, so they belong to
+;;   ;; embark rather than here.
+;;   (transient-define-prefix --jj-bookmark ()
+;;     ["jj bookmarks"
+;;      ("b" "Browse" consult-jj-bookmark)
+;;      ("s" "Set" consult-jj-bookmark-set)
+;;      ("m" "Move" consult-jj-bookmark-move)
+;;      ("a" "Advance" consult-jj-bookmark-advance)
+;;      ("p" "Push" consult-jj-bookmark-push)
+;;      ("d" "Delete" consult-jj-bookmark-delete)])
 
-  (transient-define-prefix --jj-git ()
-    ["jj git"
-     ["Sync"
-      ("f" "Fetch" consult-jj-git-fetch)
-      ("p" "Push" consult-jj-git-push)]
-     ["Remotes"
-      ("r" "Browse" consult-jj-git-remote)
-      ("a" "Add" consult-jj-git-remote-add)
-      ("R" "Rename" consult-jj-git-remote-rename)
-      ("u" "Set URL" consult-jj-git-remote-set-url)
-      ("y" "Copy URL" consult-jj-git-remote-copy-url)
-      ("o" "Open" consult-jj-git-remote-open)
-      ("k" "Remove" consult-jj-git-remote-remove)]
-     ["Repository"
-      ("i" "Init" consult-jj-git-init)
-      ("c" "Clone" consult-jj-git-clone)]])
+;;   (transient-define-prefix --jj-git ()
+;;     ["jj git"
+;;      ["Sync"
+;;       ("f" "Fetch" consult-jj-git-fetch)
+;;       ("p" "Push" consult-jj-git-push)]
+;;      ["Remotes"
+;;       ("r" "Browse" consult-jj-git-remote)
+;;       ("a" "Add" consult-jj-git-remote-add)
+;;       ("R" "Rename" consult-jj-git-remote-rename)
+;;       ("u" "Set URL" consult-jj-git-remote-set-url)
+;;       ("y" "Copy URL" consult-jj-git-remote-copy-url)
+;;       ("o" "Open" consult-jj-git-remote-open)
+;;       ("k" "Remove" consult-jj-git-remote-remove)]
+;;      ["Repository"
+;;       ("i" "Init" consult-jj-git-init)
+;;       ("c" "Clone" consult-jj-git-clone)]])
 
-  (transient-define-prefix --jj-workspace ()
-    ["jj workspaces"
-     ("w" "Select" consult-jj-workspace-select)
-     ("l" "List" consult-jj-workspace-list)
-     ("a" "Add" consult-jj-workspace-add)
-     ("f" "Forget" consult-jj-workspace-forget)
-     ("u" "Update stale" consult-jj-workspace-update-stale)])
+;;   (transient-define-prefix --jj-workspace ()
+;;     ["jj workspaces"
+;;      ("w" "Select" consult-jj-workspace-select)
+;;      ("l" "List" consult-jj-workspace-list)
+;;      ("a" "Add" consult-jj-workspace-add)
+;;      ("f" "Forget" consult-jj-workspace-forget)
+;;      ("u" "Update stale" consult-jj-workspace-update-stale)])
 
-  (transient-define-prefix --jj-operation ()
-    ["jj operations"
-     ("l" "Log" consult-jj-op-log)
-     ("s" "Show" consult-jj-op-show)
-     ("d" "Diff" consult-jj-op-diff)
-     ("e" "Ediff" consult-jj-op-ediff)
-     ("v" "Revert" consult-jj-op-revert)
-     ("r" "Restore" consult-jj-op-restore)])
+;;   (transient-define-prefix --jj-operation ()
+;;     ["jj operations"
+;;      ("l" "Log" consult-jj-op-log)
+;;      ("s" "Show" consult-jj-op-show)
+;;      ("d" "Diff" consult-jj-op-diff)
+;;      ("e" "Ediff" consult-jj-op-ediff)
+;;      ("v" "Revert" consult-jj-op-revert)
+;;      ("r" "Restore" consult-jj-op-restore)])
 
-  (transient-define-prefix --jj ()
-    ;; Separate group: multi-line text inside a column breaks the layout.
-    [(:info (lambda () (transient-scope)) :format "%d")]
-    [["Change"
-      ("n" "New" consult-jj-new)
-      ("N" "New on @" consult-jj-new-dwim)
-      ("e" "Edit" consult-jj-edit)
-      ("d" "Describe" consult-jj-commit-describe)
-      ("s" "Squash" consult-jj-commit-squash)
-      ("R" "Rebase" consult-jj-rebase)
-      ("m" "Merge" consult-jj-merge)
-      ("y" "Duplicate" consult-jj-commit-duplicate)
-      ("V" "Revert" consult-jj-commit-revert)
-      ("a" "Abandon" consult-jj-commit-abandon)]
-     ["Browse"
-      ("r" "Revision" consult-jj-revision)
-      ("l" "Log" consult-jj-log)
-      ("L" "Revset" consult-jj-revset)
-      ("v" "Evolog" consult-jj-evolog)
-      ("t" "File history" consult-jj-timemachine)
-      ("T" "Tags" consult-jj-tag)
-      ("c" "Conflicted commits" consult-jj-conflicted-commits)]
-     ["Files"
-      ("f" "Modified files" consult-jj-modified-files)
-      ("F" "Files in commit" consult-jj-modified-files-in-commit)
-      ("h" "Modified hunks" consult-jj-modified-hunks)
-      ("H" "Hunks in commit" consult-jj-modified-hunks-in-commit)
-      ("x" "Conflicted files" consult-jj-conflicted-files)
-      ("X" "Conflicted hunks" consult-jj-conflicted-hunks)
-      ("o" "File at revision" consult-jj-view-file-in-revision)
-      ("O" "Restore file" consult-jj-restore-file-from-revision)]
-     ["Diff"
-      ("= =" "Diff" consult-jj-diff)
-      ("= f" "Diff file" consult-jj-diff-file)
-      ("= r" "File diff at revision" consult-jj-view-diff-in-revision)
-      ("= e" "Ediff" consult-jj-ediff)
-      ("= E" "Ediff file" consult-jj-ediff-file)]
-     ["More"
-      ("u" "Undo" consult-jj-undo)
-      ("U" "Redo" consult-jj-redo)
-      ("b" "Bookmarks…" --jj-bookmark)
-      ("g" "Git…" --jj-git)
-      ("w" "Workspaces…" --jj-workspace)
-      ("p" "Operations…" --jj-operation)
-      ("!" "Run jj command" --evil-async-jj-command)]]
-    (interactive)
-    ;; Scope caches the log; :info is otherwise re-run on every redisplay.
-    (transient-setup '--jj nil nil :scope (--jj-log-string))))
+;;   (transient-define-prefix --jj ()
+;;     ;; Separate group: multi-line text inside a column breaks the layout.
+;;     [(:info (lambda () (transient-scope)) :format "%d")]
+;;     [["Change"
+;;       ("n" "New" consult-jj-new)
+;;       ("N" "New on @" consult-jj-new-dwim)
+;;       ("e" "Edit" consult-jj-edit)
+;;       ("d" "Describe" consult-jj-commit-describe)
+;;       ("s" "Squash" consult-jj-commit-squash)
+;;       ("R" "Rebase" consult-jj-rebase)
+;;       ("m" "Merge" consult-jj-merge)
+;;       ("y" "Duplicate" consult-jj-commit-duplicate)
+;;       ("V" "Revert" consult-jj-commit-revert)
+;;       ("a" "Abandon" consult-jj-commit-abandon)]
+;;      ["Browse"
+;;       ("r" "Revision" consult-jj-revision)
+;;       ("l" "Log" consult-jj-log)
+;;       ("L" "Revset" consult-jj-revset)
+;;       ("v" "Evolog" consult-jj-evolog)
+;;       ("t" "File history" consult-jj-timemachine)
+;;       ("T" "Tags" consult-jj-tag)
+;;       ("c" "Conflicted commits" consult-jj-conflicted-commits)]
+;;      ["Files"
+;;       ("f" "Modified files" consult-jj-modified-files)
+;;       ("F" "Files in commit" consult-jj-modified-files-in-commit)
+;;       ("h" "Modified hunks" consult-jj-modified-hunks)
+;;       ("H" "Hunks in commit" consult-jj-modified-hunks-in-commit)
+;;       ("x" "Conflicted files" consult-jj-conflicted-files)
+;;       ("X" "Conflicted hunks" consult-jj-conflicted-hunks)
+;;       ("o" "File at revision" consult-jj-view-file-in-revision)
+;;       ("O" "Restore file" consult-jj-restore-file-from-revision)]
+;;      ["Diff"
+;;       ("= =" "Diff" consult-jj-diff)
+;;       ("= f" "Diff file" consult-jj-diff-file)
+;;       ("= r" "File diff at revision" consult-jj-view-diff-in-revision)
+;;       ("= e" "Ediff" consult-jj-ediff)
+;;       ("= E" "Ediff file" consult-jj-ediff-file)]
+;;      ["More"
+;;       ("u" "Undo" consult-jj-undo)
+;;       ("U" "Redo" consult-jj-redo)
+;;       ("b" "Bookmarks…" --jj-bookmark)
+;;       ("g" "Git…" --jj-git)
+;;       ("w" "Workspaces…" --jj-workspace)
+;;       ("p" "Operations…" --jj-operation)
+;;       ("!" "Run jj command" --evil-async-jj-command)]]
+;;     (interactive)
+;;     ;; Scope caches the log; :info is otherwise re-run on every redisplay.
+;;     (transient-setup '--jj nil nil :scope (--jj-log-string))))
 
 (provide 'config-jj)
