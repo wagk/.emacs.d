@@ -412,12 +412,7 @@
   :general
   (agent-shell-mode-map
    :states 'normal
-   "g t" nil
    "g f" #'agent-shell-open-transcript
-   ;; Unshadow evil-collection's `agent-shell-interrupt' (moved to C-c C-x)
-   ;; so the global binding (link-hint, else evil's `browse-url-at-point')
-   ;; applies.
-   "g x" nil
    ;; "TAB", not "<tab>": tty frames send C-i, which evil-collection
    ;; binds to `agent-shell-next-item'.
    ;; "TAB" #'--agent-shell-ui-toggle-fragment
@@ -428,6 +423,22 @@
   ;;  "C-c C-x" #'agent-shell-interrupt
   ;;  "C-c C-c" #'evil-collection-agent-shell-submit)
   :init
+  ;; [SLOP] Author: Claude. evil-collection binds these when agent-shell
+  ;; loads, after `:general' above; its setup hook runs later.
+  (defun --agent-shell-evil-override-keys (&optional mode &rest _)
+    (when (memq mode '(nil agent-shell))
+      (general-define-key
+       :keymaps 'agent-shell-mode-map
+       :states 'normal
+       "g t" nil ;; unbind `agent-shell-open-transcript' (on "g f" above)
+       ;; Unshadow evil-collection's `agent-shell-interrupt' (still on
+       ;; C-c C-c) so the global binding (link-hint, else evil's
+       ;; `browse-url-at-point') applies.
+       "g x" nil)))
+  (add-hook 'evil-collection-setup-hook #'--agent-shell-evil-override-keys)
+  ;; The hook has already fired if agent-shell was set up before this form.
+  (when (featurep 'evil-collection-agent-shell)
+    (--agent-shell-evil-override-keys))
   (require 'xdg)
   (defun --agent-shell-dot-subdir (subdir)
     "Return $XDG_DATA_HOME/agent-shell/PROJECT/SUBDIR, keeping data out of repos.
