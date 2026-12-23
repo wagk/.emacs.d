@@ -376,6 +376,43 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
           (should-not (derived-mode-p 'diff-mode))
           (should (derived-mode-p 'config-jj-transient-view-mode)))))))
 
+(ert-deftest config-jj-transient-log-shows-change ()
+  "From any line of a log entry one can show exactly that version."
+  (config-jj-transient-tests--with-repo
+    (cl-flet ((shown (argv text)
+                ;; The content line added by the change on the line of TEXT.
+                (with-current-buffer (config-jj-transient--view argv)
+                  (goto-char (point-min))
+                  (search-forward text)
+                  (config-jj-transient-show-at-point)
+                  (should (derived-mode-p 'diff-mode))
+                  (should (equal 1 (line-number-at-pos)))
+                  (re-search-forward (rx bol "+" (not "+") (* nonl)))
+                  (prog1 (match-string 0)
+                    ;; The next one must not open where this one was left.
+                    (goto-char (point-max))))))
+      (save-window-excursion
+        (cl-loop for (content . message) in
+                 ;; A description starting like a change id.
+                 '(("one" . "nonsupport") ("two" . "second"))
+                 do (write-region (concat content "\n") nil
+                                  (expand-file-name "f" dir) nil 'silent)
+                 do (config-jj-transient-tests--jj "commit" "-m" message))
+        (write-region "draft\n" nil (expand-file-name "f" dir) nil 'silent)
+        (config-jj-transient-tests--jj "describe" "-m" "wip")
+        (write-region "final\n" nil (expand-file-name "f" dir) nil 'silent)
+        (dolist (flags '(nil ("--no-graph") ("--patch" "--git")))
+          (let ((argv `("log" "-r=::@" ,@flags)))
+            (should (equal "+one" (shown argv "nonsupport")))
+            (should (equal "+two" (shown argv "second")))
+            (should (equal "+final" (shown argv "wip")))))
+        (should (equal "+draft" (shown '("evolog") "describe commit")))
+        (should (equal "+final" (shown '("status") "(@)")))
+        (with-current-buffer (config-jj-transient--view '("status"))
+          (goto-char (point-min))
+          (should-error (config-jj-transient-show-at-point)
+                        :type 'user-error))))))
+
 (ert-deftest config-jj-show-mode-description-face ()
   "Indented code in a hunk is not mistaken for the description."
   (with-temp-buffer

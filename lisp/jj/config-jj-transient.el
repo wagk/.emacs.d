@@ -71,20 +71,43 @@ exactly the content shown.")
   "The (DIRECTORY . ARGV) whose output the current buffer shows, if any.")
 (put 'config-jj-transient--view 'permanent-local t)
 
+(rx-define config-jj-transient-change-id ()
+  ;; The number tells the versions of a hidden or divergent change apart.
+  (seq bow (>= 8 (any "k-z")) (? "/" (+ digit)) eow))
+
+(cl-defun config-jj-transient--log-entry-revision ()
+  "Return the change id of the log entry that point is in, or nil.
+Its first line has the id, after any graph, and ends in a commit id."
+  (save-excursion
+    (forward-line 0)
+    (unless (looking-at-p (rx (* nonl) "(elided revisions)" eol))
+      (end-of-line)
+      (when (re-search-backward
+             (rx bol (* (not (any alnum "\n")))
+                 (group (config-jj-transient-change-id))
+                 (* nonl) bow (>= 8 hex) eow)
+             nil t)
+        (match-string-no-properties 1)))))
+
 (cl-defun config-jj-transient--revision-at-point ()
-  "Return the revision of a snapshot, or on this line of a jj view, or nil.
+  "Return the revision of a snapshot, or at point in a jj view, or nil.
 Change ids are spelled with the letters k to z only."
-  (cond
-   (config-jj-transient--snapshot (car config-jj-transient--snapshot))
-   (config-jj-transient--view
-    (save-excursion
-      (let ((case-fold-search nil))
-        (beginning-of-line)
-        (when (and (not (and (derived-mode-p 'diff-mode)
-                             ;; Code and file names, not jj's own words.
-                             (looking-at-p (rx (or (any "-+ @") "diff ")))))
-                   (re-search-forward (rx bow (>= 8 (any "k-z")) eow)
-                                      (line-end-position) t))
+  (let ((case-fold-search nil))
+    (cond
+     (config-jj-transient--snapshot (car config-jj-transient--snapshot))
+     ((null config-jj-transient--view) nil)
+     ((and (member (cadr config-jj-transient--view) '("log" "evolog"))
+           (config-jj-transient--log-entry-revision)))
+     ((and (derived-mode-p 'diff-mode)
+           ;; Code and file names, not jj's own words.
+           (save-excursion
+             (forward-line 0)
+             (looking-at-p (rx (or (any "-+ @") "diff ")))))
+      nil)
+     ((save-excursion
+        (forward-line 0)
+        (when (re-search-forward (rx (config-jj-transient-change-id))
+                                 (line-end-position) t)
           (match-string-no-properties 0)))))))
 
 (cl-defun config-jj-transient--candidates (argv)
@@ -348,9 +371,20 @@ Within a graph, diffs are indented."
         (buffer (get-buffer-create (config-jj-transient--buffer-name argv))))
     ;; Display first: the output is formatted to the width of the window.
     (pop-to-buffer buffer)
+    ;; Rendering keeps the line, which means nothing in other output.
+    (unless (equal config-jj-transient--view (cons directory argv))
+      (goto-char (point-min)))
     (setq config-jj-transient--view (cons directory argv))
     (config-jj-transient--render)
     buffer))
+
+(cl-defun config-jj-transient-show-at-point ()
+  "Show the description and diff of the change at point in a jj view."
+  (interactive)
+  (config-jj-transient--view
+   (list "show" "--git"
+         (concat "-r=" (or (config-jj-transient--revision-at-point)
+                           (user-error "No change here"))))))
 
 (cl-defun config-jj-transient--refresh-views (root)
   "Rerun the visible jj views belonging to the repository at ROOT."
@@ -1349,6 +1383,11 @@ Elsewhere, fall back to `config-jj-transient'."
               config-jj-transient-diff-mode-map)
    "q"  #'quit-window
    "gr" #'revert-buffer)
+  ;; In a diff, RET visits the changed line instead.
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-view-mode-map
+   "RET" #'config-jj-transient-show-at-point)
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-snapshot-mode-map
