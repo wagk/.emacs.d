@@ -404,7 +404,7 @@
                                  --agent-shell-bufferless-line-context
                                  line))
   (agent-shell-show-usage-at-turn-end t)
-  (agent-shell-usage-expand-by-default t)
+  (agent-shell-usage-expand-by-default nil)
   (agent-shell-thought-process-expand-by-default nil)
   (agent-shell-tool-use-expand-by-default nil)
   (agent-shell-user-message-expand-by-default nil)
