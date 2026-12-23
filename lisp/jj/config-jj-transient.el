@@ -328,26 +328,76 @@ Within a graph, diffs are indented."
                        " ")
           (abbreviate-file-name (config-jj-transient--root))))
 
+(defvar-local config-jj-transient--async nil
+  "Whether the command of this view runs in the background.")
+(put 'config-jj-transient--async 'permanent-local t)
+
+(defvar-local config-jj-transient--process nil
+  "The background jj about to fill this view, if any.")
+(put 'config-jj-transient--process 'permanent-local t)
+
+(cl-defun config-jj-transient--cancel ()
+  "Stop the background jj of the current view."
+  (when-let* ((process config-jj-transient--process))
+    (setq config-jj-transient--process nil)
+    (delete-process process)))
+
 (cl-defun config-jj-transient--render (&rest _)
   "Fill the current view buffer by running its jj command."
   (pcase-let*
       ((`(,directory . ,argv) config-jj-transient--view)
-       (diff (config-jj-transient--diff-view-p argv))
-       (inhibit-read-only t)
-       (windows (get-buffer-window-list nil nil t))
-       (lines (mapcar (lambda (window)
-                        (line-number-at-pos (window-point window)))
-                      windows))
+       (view (current-buffer))
+       (window (get-buffer-window nil t))
+       (argv `("--no-pager"
+               ,(if (config-jj-transient--diff-view-p argv)
+                    "--color=never" "--color=always")
+               ,@argv))
        (process-environment
         (cons (format "COLUMNS=%d"
-                      (if windows (window-max-chars-per-line (car windows)) 80))
+                      (if window (window-max-chars-per-line window) 80))
               process-environment)))
+    (config-jj-transient--cancel)
     (setq default-directory directory)
+    (if (not config-jj-transient--async)
+        (config-jj-transient--fill
+         (with-temp-buffer
+           (setq default-directory directory)
+           (apply #'process-file "jj" nil t nil argv)
+           (buffer-string)))
+      (let* ((process-connection-type nil)
+             (output (generate-new-buffer " *jj*"))
+             (process (apply #'start-file-process "jj" output "jj" argv)))
+        (setq config-jj-transient--process process)
+        (set-process-query-on-exit-flag process nil)
+        (add-hook 'kill-buffer-hook #'config-jj-transient--cancel nil t)
+        (set-process-sentinel
+         process
+         (lambda (process event)
+           (unless (process-live-p process)
+             (let ((text (with-current-buffer output (buffer-string))))
+               (kill-buffer output)
+               (when (and (buffer-live-p view)
+                          ;; Not if superseded or cancelled.
+                          (eq process (buffer-local-value
+                                       'config-jj-transient--process view)))
+                 (with-current-buffer view
+                   (setq config-jj-transient--process nil)
+                   (config-jj-transient--fill
+                    (cond ((not (string-empty-p text)) text)
+                          ((eq 0 (process-exit-status process)) "No matches\n")
+                          (t (concat "jj: " event))))))))))))))
+
+(cl-defun config-jj-transient--fill (text)
+  "Show TEXT, the output of its jj command, in the current view buffer."
+  (let* ((inhibit-read-only t)
+         (windows (get-buffer-window-list nil nil t))
+         (lines (mapcar (lambda (window)
+                          (line-number-at-pos (window-point window)))
+                        windows)))
     (erase-buffer)
-    (apply #'process-file "jj" nil t nil
-           "--no-pager" (if diff "--color=never" "--color=always") argv)
+    (insert text)
     ;; Only now: `diff-mode' looks at the text to tell what kind it is.
-    (if diff
+    (if (config-jj-transient--diff-view-p (cdr config-jj-transient--view))
         (progn
           (config-jj-transient-diff-mode)
           ;; The paths in the diff are relative to the root.
@@ -365,16 +415,20 @@ Within a graph, diffs are indented."
                                            (forward-line (1- line))
                                            (point))))))
 
-(cl-defun config-jj-transient--view (argv)
-  "Show the output of jj ARGV in a buffer, and return that buffer."
-  (let ((directory default-directory)
+(cl-defun config-jj-transient--view (argv &optional async)
+  "Show the output of jj ARGV in a buffer, and return that buffer.
+If ASYNC, for what may take long, the output only appears later."
+  (let ((view (cons default-directory argv))
         (buffer (get-buffer-create (config-jj-transient--buffer-name argv))))
     ;; Display first: the output is formatted to the width of the window.
     (pop-to-buffer buffer)
     ;; Rendering keeps the line, which means nothing in other output.
-    (unless (equal config-jj-transient--view (cons directory argv))
-      (goto-char (point-min)))
-    (setq config-jj-transient--view (cons directory argv))
+    (unless (equal config-jj-transient--view view)
+      (goto-char (point-min))
+      (setq config-jj-transient--view view)
+      (when async
+        (config-jj-transient--fill "Searching…\n")))
+    (setq config-jj-transient--async async)
     (config-jj-transient--render)
     buffer))
 
@@ -852,6 +906,53 @@ The menu's scope must be the subcommand words the option belongs to.")
 
 ;;; Looking at history ────────────────────────────────────────────────────────
 
+(defvar config-jj-transient--search-history nil)
+
+(cl-defun config-jj-transient--search (prompt &rest functions)
+  "Show the log of the revisions matching a regexp read with PROMPT.
+FUNCTIONS are the revset functions to match it with, any of which will
+do.  The arguments of the log menu apply, its revisions defaulting to all."
+  (let* ((args (transient-args 'config-jj-transient-log))
+         (revisions (or (transient-arg-value "-r=" args) "all()"))
+         (files (cdr (seq-find #'consp args)))
+         (pattern (read-string prompt nil 'config-jj-transient--search-history)))
+    (when (string-empty-p pattern)
+      (user-error "Nothing to search for"))
+    (config-jj-transient--view
+     (config-jj-transient--argv
+      (list "log"
+            (format "-r=(%s) & (%s)" revisions
+                    (mapconcat
+                     (lambda (function)
+                       ;; Lisp and jj strings share the escapes that matter.
+                       (format "%s(regex:%S%s)" function pattern
+                               (if (and files (equal function "diff_lines"))
+                                   (concat ", " (mapconcat
+                                                 (lambda (file) (format "(%s)" file))
+                                                 files " | "))
+                                 "")))
+                     functions " | ")))
+      (seq-remove (lambda (arg) (and (stringp arg) (string-prefix-p "-r=" arg)))
+                  args)
+      t nil)
+     ;; Searching every diff takes seconds.
+     t)))
+
+(transient-define-suffix config-jj-transient-search-contents ()
+  "Show the log of the revisions adding or removing matching lines."
+  (interactive)
+  (config-jj-transient--search "Changed lines matching: " "diff_lines"))
+
+(transient-define-suffix config-jj-transient-search-descriptions ()
+  "Show the log of the revisions with a matching description."
+  (interactive)
+  (config-jj-transient--search "Descriptions matching: " "description"))
+
+(transient-define-suffix config-jj-transient-search ()
+  "Show the log of the revisions matching in changed lines or description."
+  (interactive)
+  (config-jj-transient--search "Changes matching: " "diff_lines" "description"))
+
 (transient-define-prefix config-jj-transient-log ()
   "jj log: show revision history."
   :scope '("log")
@@ -863,7 +964,11 @@ The menu's scope must be the subcommand words the option belongs to.")
    ("a" "All revisions" config-jj-transient-do
     :words ("log" "-r=all()")
     :accepts ("--limit=" "--reversed" "--no-graph" "--patch" diff "--")
-    :how view)])
+    :how view)]
+  ["Search by regexp (default: all revisions)"
+   ("c" "Changed lines" config-jj-transient-search-contents)
+   ("d" "Descriptions" config-jj-transient-search-descriptions)
+   ("/" "Both" config-jj-transient-search)])
 
 (transient-define-prefix config-jj-transient-evolog ()
   "jj evolog: show how a change evolved."

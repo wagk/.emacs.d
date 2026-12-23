@@ -4,11 +4,9 @@
 (require 'ert)
 (require 'config-jj-transient)
 
-;; These run in the user's own Emacs, so none types through a menu, which
-;; could leave it open: suffixes are looked up by key and called instead.
-;;
-;; Tests tagged `:slow' run jj hundreds of times and freeze Emacs for
-;; many seconds.  Select the others with "(not (tag :slow))".
+;; Run these in a throwaway Emacs: they start jj many times, those tagged
+;; `:slow' hundreds, and switch windows.  None types through a menu, as
+;; that could leave it open: suffixes are looked up by key and called.
 
 (defmacro config-jj-transient-tests--with-repo (&rest body)
   "Run BODY in a throwaway jj repo holding one commit bookmarked `main'."
@@ -394,7 +392,7 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
       (save-window-excursion
         (cl-loop for (content . message) in
                  ;; A description starting like a change id.
-                 '(("one" . "nonsupport") ("two" . "second"))
+                 '(("one" . "nonsupport") ("two" . "middle"))
                  do (write-region (concat content "\n") nil
                                   (expand-file-name "f" dir) nil 'silent)
                  do (config-jj-transient-tests--jj "commit" "-m" message))
@@ -404,7 +402,7 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
         (dolist (flags '(nil ("--no-graph") ("--patch" "--git")))
           (let ((argv `("log" "-r=::@" ,@flags)))
             (should (equal "+one" (shown argv "nonsupport")))
-            (should (equal "+two" (shown argv "second")))
+            (should (equal "+two" (shown argv "middle")))
             (should (equal "+final" (shown argv "wip")))))
         (should (equal "+draft" (shown '("evolog") "describe commit")))
         (should (equal "+final" (shown '("status") "(@)")))
@@ -412,6 +410,68 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
           (goto-char (point-min))
           (should-error (config-jj-transient-show-at-point)
                         :type 'user-error))))))
+
+(ert-deftest config-jj-transient-log-search ()
+  "Searches find revisions by diff or description, without blocking."
+  (config-jj-transient-tests--with-repo
+    (cl-loop for (name content message) in
+             '(("f" "needle(\"x\")\n" "add")
+               ("g" "other\n" "about the needle")
+               ("f" "gone\n" "remove")
+               ("g" "needle\n" "elsewhere"))
+             do (write-region content nil (expand-file-name name dir) nil 'silent)
+             do (config-jj-transient-tests--jj "commit" "-m" message))
+    (cl-flet ((found (key pattern &rest args)
+                (cl-letf (((symbol-function 'read-string) (lambda (&rest _) pattern))
+                          ((symbol-function 'transient-args) (lambda (_) args)))
+                  (save-window-excursion
+                    (call-interactively
+                     (oref (config-jj-transient-tests--suffix
+                            'config-jj-transient-log key)
+                           command))
+                    (let ((process config-jj-transient--process))
+                      (should (process-live-p process))
+                      (with-timeout (10 (error "jj did not exit"))
+                        (while config-jj-transient--process
+                          (accept-process-output nil 0.05))))
+                    (cl-loop for message in '("add" "about" "remove" "elsewhere")
+                             when (save-excursion
+                                    (goto-char (point-min))
+                                    (re-search-forward
+                                     (rx bol (* (not (any alnum "\n")))
+                                         (literal message))
+                                     nil t))
+                             collect message)))))
+      (should (equal '("add" "remove" "elsewhere") (found "c" "needle")))
+      (should (equal '("about") (found "d" "needle")))
+      (should (equal '("add" "about" "remove" "elsewhere") (found "/" "needle")))
+      ;; Quotes, backslashes and regexp syntax reach jj intact.
+      (should (equal '("add" "remove") (found "c" "needle\\(\"[a-z]\"")))
+      (should (equal '("add") (found "c" "needle" "-r=subject('add') | subject('about*')")))
+      ;; The match must be in the given files, not merely in the same change.
+      (should (equal '("elsewhere") (found "c" "needle" '("--" "g"))))
+      (should (equal '("add" "remove" "elsewhere")
+                     (found "c" "needle" '("--" "f" "g"))))
+      (should (equal nil (found "c" "absent")))
+      (should-error (found "c" "") :type 'user-error))))
+
+(ert-deftest config-jj-transient-search-superseded ()
+  "A finished search does not overwrite what its buffer shows by then."
+  (config-jj-transient-tests--with-repo
+    (save-window-excursion
+      (let* ((buffer (config-jj-transient--view '("log" "-r=all()") t))
+             (process (buffer-local-value 'config-jj-transient--process buffer)))
+        (should (eq buffer (config-jj-transient--view
+                            '("log" "--no-graph" "-r=@-" "-T=description"))))
+        (while (process-live-p process) (accept-process-output nil 0.05))
+        (accept-process-output nil 0.1)
+        (should (equal "first\n" (buffer-string)))
+        ;; Nor does killing the buffer leave jj running.
+        (config-jj-transient--view '("log" "-r=all()") t)
+        (setq process config-jj-transient--process)
+        (kill-buffer)
+        (with-timeout (5 (error "jj still running"))
+          (while (process-live-p process) (accept-process-output nil 0.05)))))))
 
 (ert-deftest config-jj-show-mode-description-face ()
   "Indented code in a hunk is not mistaken for the description."
