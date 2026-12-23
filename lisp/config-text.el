@@ -664,4 +664,17 @@ COUNT selects the dictionary in `jinx--dicts', as with Vim's `zg'."
     (add-to-list 'embark-pre-action-hooks
                  '(jinx-correct-word embark--beginning-of-target))))
 
+(use-package dtrt-indent
+  :ensure (:host github :repo "jscheid/dtrt-indent" :branch "master")
+  :config
+  ;; When `rust-mode' derives from `rust-ts-mode', `rust-indent-offset'
+  ;; is never defined and dtrt-indent signals `void-variable'.
+  (with-eval-after-load 'rust-ts-mode
+    (add-to-list 'dtrt-indent-hook-mapping-list
+                 '(rust-mode c/c++/java rust-ts-indent-offset)))
+  ;; The formatter on save reads `tab-width'.
+  (add-to-list 'dtrt-indent-hook-mapping-list
+               '(yaml-ts-mode default (yaml-ts-indent-offset tab-width)))
+  (dtrt-indent-global-mode))
+
 (provide 'config-text)
