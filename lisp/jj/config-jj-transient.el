@@ -221,8 +221,12 @@ the current line, and (this-revision FORMAT) is the buffer's revision."
 
 ;;; Assembling the command ────────────────────────────────────────────────────
 
+(defconst config-jj-transient--diff-formats
+  '("--git" "--color-words" "--stat" "--summary" "--types" "--name-only")
+  "Flags choosing the format of a diff.")
+
 (defconst config-jj-transient--diff-flags
-  '("--git" "--color-words" "--stat" "--summary" "--types" "--name-only"
+  `(,@config-jj-transient--diff-formats
     "--context=" "--ignore-all-space" "--ignore-space-change")
   "Flags offered by `config-jj-transient--diff-arguments'.")
 
@@ -238,17 +242,29 @@ In a list, `diff' stands for `config-jj-transient--diff-flags'."
                               (string-prefix-p item flag))
                              (t (equal item flag))))))
 
+(cl-defun config-jj-transient--prefer-git (argv)
+  "Return ARGV with `--git' added if it prints a diff in no given format.
+Commands that only do so given `--patch' are left alone without it, as
+`--git' would imply it."
+  (if (and (or (member "--patch" argv)
+               (and (member (car argv) '("diff" "interdiff" "show"))
+                    (not (member "--no-patch" argv))))
+           (not (seq-intersection argv config-jj-transient--diff-formats)))
+      (append argv '("--git"))
+    argv))
+
 (cl-defun config-jj-transient--argv (words args accepts read)
   "Return the jj argument list for an action.
 WORDS, ACCEPTS and READ are its slots, ARGS the value of the menu.
 Filesets come last, as everything after \"--\" is positional."
   (let* ((filesets (seq-find #'consp args))
-         (argv (append words
-                       (seq-filter
-                        (lambda (arg)
-                          (and (stringp arg)
-                               (config-jj-transient--accepts-p accepts arg)))
-                        args))))
+         (argv (config-jj-transient--prefer-git
+                (append words
+                        (seq-filter
+                         (lambda (arg)
+                           (and (stringp arg)
+                                (config-jj-transient--accepts-p accepts arg)))
+                         args)))))
     (dolist (item read)
       (setq argv (append argv (config-jj-transient--read item argv))))
     (append argv
@@ -288,10 +304,7 @@ Filesets come last, as everything after \"--\" is positional."
                 process-environment)))
     (erase-buffer)
     (apply #'process-file "jj" nil t nil
-           "--no-pager" "--color=always"
-           ;; Not `--git', with which `log' would always show patches.
-           "--config=ui.diff-formatter=\":git\""
-           config-jj-transient--view-argv)
+           "--no-pager" "--color=always" config-jj-transient--view-argv)
     (let ((ansi-color-apply-face-function
            #'ansi-color-apply-text-property-face))
       (ansi-color-apply-on-region (point-min) (point-max)))

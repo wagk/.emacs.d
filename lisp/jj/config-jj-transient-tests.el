@@ -221,7 +221,7 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
            ("-rebase" "t" ("-r=main") run "rebase" "--onto=trunk()" "-r=main")
            ("-rebase" "o" nil run "rebase" "--onto=main")
            ("-log" "l" ("--git" "--no-graph") view "log" "--git" "--no-graph")
-           ("-diff" "i" ("-r=x" "--from=main") view "interdiff" "--from=main")
+           ("-diff" "i" ("-r=x" "--from=main") view "interdiff" "--from=main" "--git")
            ("-bookmark" "d" ("--to=main") run "bookmark" "delete" "main")
            ("-bookmark" "s" ("--to=main") run "bookmark" "set" "--to=main" "main")
            ("-push" "b" ("--dry-run") run "git" "push" "--dry-run" "--bookmark=main")
@@ -251,7 +251,7 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
                    '("bookmark" "delete" "main")))
     (should (equal (config-jj-transient--argv
                     '("diff") '("-r=@" "--from=x" ("--" "a")) '("--from=") nil)
-                   '("diff" "--from=x")))))
+                   '("diff" "--from=x" "--git")))))
 
 (ert-deftest config-jj-transient-empty-answer-aborts ()
   (cl-letf (((symbol-function 'completing-read) (lambda (&rest _) "")))
@@ -314,20 +314,29 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
               (should (equal "second\n" (buffer-string))))
           (kill-buffer buffer))))))
 
-(ert-deftest config-jj-transient-view-prefers-git ()
-  "Diffs are in Git format unless a flag asks for another one."
-  (config-jj-transient-tests--with-repo
-    (save-window-excursion
-      (cl-flet ((shown (&rest argv)
-                  (let ((buffer (config-jj-transient--view argv)))
-                    (unwind-protect
-                        (with-current-buffer buffer (buffer-string))
-                      (kill-buffer buffer)))))
-        (dolist (argv '(("diff" "-r=@-") ("show" "-r=@-") ("log" "-r=@-" "--patch")))
-          (should (string-search "diff --git" (apply #'shown argv))))
-        (should-not (string-search "diff --git" (shown "log" "-r=@-")))
-        (should-not (string-search "diff --git"
-                                   (shown "diff" "-r=@-" "--summary")))))))
+(ert-deftest config-jj-transient-prefers-git ()
+  "Actions printing a diff pass `--git' unless given another format."
+  (pcase-dolist
+      (`(,menu ,key ,args . ,git)
+       '(("-diff" "=" nil . t)
+         ("-diff" "=" ("--stat") . nil)
+         ("-diff" "=" ("--context=1") . t)
+         ("-diff" "i" nil . t)
+         ("-show" "o" nil . t)
+         ("-show" "d" nil . nil)
+         ("-log" "l" nil . nil)
+         ("-log" "l" ("--patch") . t)
+         ("-log" "a" ("--patch" "--summary") . nil)
+         ("-evolog" "v" ("--patch") . t)
+         ("-operation" "p" nil . nil)
+         ("-operation" "s" ("--patch") . t)
+         ("-operation" "d" nil . nil)))
+    (let ((prefix (intern (concat "config-jj-transient" menu))))
+      (should (equal (list prefix key args git)
+                     (list prefix key args
+                           (and (member "--git" (config-jj-transient-tests--press
+                                                 prefix key args))
+                                t)))))))
 
 ;;; The file menu
 
@@ -396,7 +405,7 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
              (", t" run "file" "track" "--" ,quoted)
              (", x" run "file" "untrack" "--" ,quoted)
              (", k" run "file" "delete" "--" ,quoted)
-             ("d" view "diff" "-r=@" "--" ,quoted)
+             ("d" view "diff" "--git" "-r=@" "--" ,quoted)
              ("D" config-jj-transient-diff "-r=@" ("--" ,quoted))
              ("l" view "log" "-r=::@" "--" ,quoted)
              ("L" config-jj-transient-log "-r=::@" ("--" ,quoted))
@@ -409,7 +418,7 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
         (pcase-dolist
             (`(,keys . ,expected)
              `((", c" run "restore" ,(concat "--from=" rev) "--" ,quoted)
-               ("d" view "diff" ,(concat "-r=" rev) "--" ,quoted)
+               ("d" view "diff" "--git" ,(concat "-r=" rev) "--" ,quoted)
                ("D" config-jj-transient-diff ,(concat "-r=" rev) ("--" ,quoted))
                ("L" config-jj-transient-log ,(concat "-r=::" rev) ("--" ,quoted))
                ("B" view "file" "annotate" ,(concat "-r=" rev)
@@ -490,7 +499,7 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
       (dired-goto-file (expand-file-name name dir))
       (dired-mark 1))
     (should (equal (config-jj-transient-tests--file "d")
-                   '(view "diff" "-r=@" "--" "a.txt" "other")))
+                   '(view "diff" "--git" "-r=@" "--" "a.txt" "other")))
     (should (equal '("--" "cwd:\"a b\"")
                    (cl-letf (((symbol-function 'dired-get-marked-files)
                               (lambda (&rest _) '("a b"))))
