@@ -984,8 +984,9 @@ Apheleia refuses remote buffers under `apheleia-remote-algorithm' `cancel'."
   ;; indicator kept showing e.g. a finished compile's [error].
   (advice-add 'ghostel-compile--finalize :after
               #'ghostel-status--update-indicator)
-  (ghostel-status-indicator-mode
-   (evil-ex-define-cmd "s[next]" #'ghostel-status-next)))
+  (ghostel-status-indicator-mode)
+  ;; [SLOP] Not "s[next]": that also claims `:s' (`evil-ex-substitute').
+  (evil-ex-define-cmd "sn[ext]" #'ghostel-status-next))
 
 (use-package ghostel-comint
   :ensure nil
