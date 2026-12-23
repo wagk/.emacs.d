@@ -165,7 +165,7 @@ stale\" marker, run `jj workspace update-stale' once in
 (with-eval-after-load 'evil
   (defvar --jj-command-history nil)
 
-  ;; From ex, ARGS is the ex argument; from the `--jj' transient (or M-x),
+  ;; From ex, ARGS is the ex argument; from `config-jj-transient' (or M-x),
   ;; prompt for it.
   (defun --evil-async-jj-command (&optional args)
     (interactive (list (if evil-called-from-ex-p
@@ -191,15 +191,14 @@ stale\" marker, run `jj workspace update-stale' once in
       (compilation-start run nil (lambda (_) buffer-name))))
   (evil-set-command-property #'--evil-async-jj-command :ex-arg t)
 
-  ;; `:jj ARGS' runs ARGS directly; bare `:jj' opens the `--jj' transient
-  ;; (defined in the consult-jj config), or prompts if consult-jj is absent.
+  ;; `:jj ARGS' runs ARGS directly; bare `:jj' opens the menu of the jj
+  ;; subcommands (autoloaded below).
   ;; Expanded `(interactive "<a>")'; :ex-arg attached below.
   (defun --evil-jj (&optional args)
     (interactive (list (when evil-called-from-ex-p evil-ex-argument)))
-    (cond ((not (string-empty-p (string-trim (or args ""))))
-           (--evil-async-jj-command args))
-          ((fboundp '--jj) (call-interactively #'--jj))
-          (t (call-interactively #'--evil-async-jj-command))))
+    (if (string-empty-p (string-trim (or args "")))
+        (call-interactively #'config-jj-transient)
+      (--evil-async-jj-command args)))
   (evil-set-command-property #'--evil-jj :ex-arg t)
   (evil-ex-define-cmd "jj" #'--evil-jj)
   (evil-ex-define-cmd "j" "jj"))
@@ -234,8 +233,7 @@ workgin copy and update the JJ op log after files have been modified:
   (autoload 'config-jj-transient "config-jj-transient" nil t)
   (autoload 'config-jj-transient-file-dispatch "config-jj-transient" nil t)
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "jjt" #'config-jj-transient)
-    (evil-ex-define-cmd "jjf" #'config-jj-transient-file-dispatch))
+    (evil-ex-define-cmd "jf" #'config-jj-transient-file-dispatch))
   (with-eval-after-load 'ol
     (require 'config-jj-org-link)))
 
