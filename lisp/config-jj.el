@@ -232,8 +232,10 @@ workgin copy and update the JJ op log after files have been modified:
   (require 'config-jj-git-link)
   ;; [SLOP] Autoloaded: elpaca has not activated transient yet at this point.
   (autoload 'config-jj-transient "config-jj-transient" nil t)
+  (autoload 'config-jj-transient-file-dispatch "config-jj-transient" nil t)
   (with-eval-after-load 'evil
-    (evil-ex-define-cmd "jjt" #'config-jj-transient))
+    (evil-ex-define-cmd "jjt" #'config-jj-transient)
+    (evil-ex-define-cmd "jjf" #'config-jj-transient-file-dispatch))
   (with-eval-after-load 'ol
     (require 'config-jj-org-link)))
 

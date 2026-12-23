@@ -14,7 +14,8 @@
 ;;   :words    argv prefix, e.g. ("git" "push" "--all")
 ;;   :accepts  t to pass every infix of the menu (the default), or a list
 ;;             of the ones this subcommand understands
-;;   :read     values to prompt for; see `config-jj-transient--read'
+;;   :read     values to prompt for, or to take from the current buffer;
+;;             see `config-jj-transient--read'
 ;;   :how      `run' (asynchronous, result echoed), `view' (output in a
 ;;             buffer) or `term' (for jj's own terminal interfaces)
 ;;   :confirm  question to ask first, for what `jj undo' cannot undo
@@ -27,6 +28,10 @@
 
 (eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
 
+(declare-function config-jj-org-link--fileset "config-jj-org-link")
+(declare-function config-jj-org-link--show-snapshot "config-jj-org-link")
+(declare-function dired-get-marked-files "dired")
+(declare-function evil-normalize-keymaps "evil-core")
 (declare-function ghostel-exec "ghostel")
 (defvar ghostel-kill-buffer-on-exit)
 (defvar ghostel-exit-functions)
@@ -52,16 +57,23 @@ Return nil if jj fails, so that prompts degrade to free text."
       (when (eq 0 (apply #'process-file "jj" nil '(t nil) nil args))
         (split-string (buffer-string) "\n" t)))))
 
+(defvar-local config-jj-transient--snapshot nil
+  "The (COMMIT . FILE) the current buffer shows, if it is a snapshot.
+FILE is relative to the root; COMMIT, unlike a change id, always names
+exactly the content shown.")
+
 (cl-defun config-jj-transient--revision-at-point ()
-  "Return the change id on the current line of a jj view, or nil.
+  "Return the revision of a snapshot, or on this line of a jj view, or nil.
 Change ids are spelled with the letters k to z only."
-  (when (derived-mode-p 'config-jj-transient-view-mode)
+  (cond
+   (config-jj-transient--snapshot (car config-jj-transient--snapshot))
+   ((derived-mode-p 'config-jj-transient-view-mode)
     (save-excursion
       (let ((case-fold-search nil))
         (beginning-of-line)
         (when (re-search-forward (rx bow (>= 8 (any "k-z")) eow)
                                  (line-end-position) t)
-          (match-string-no-properties 0))))))
+          (match-string-no-properties 0)))))))
 
 (cl-defun config-jj-transient--candidates (argv)
   "Return an alist of (VALUE . DESCRIPTION) completing the last of ARGV.
@@ -108,13 +120,51 @@ Any text is accepted: revsets and patterns are not enumerable."
 jj parses paths as expressions, so \"a (1).txt\" is a syntax error."
   (if (and (member name files)
            (not (string-match-p (rx bos (+ (any alnum "-_./")) eos) name)))
-      (format "file:%S" name)
+      ;; Not `file:', which would not match a directory marked in Dired.
+      (format "cwd:%S" name)
     name))
 
+(cl-defun config-jj-transient--visited-file ()
+  "Return the absolute name of the file being visited, or nil."
+  (buffer-file-name (buffer-base-buffer)))
+
+(cl-defun config-jj-transient--current-files ()
+  "Return the files the buffer is about, relative to `default-directory'.
+That is the visited file, the file of a snapshot, or those marked in Dired."
+  (cond
+   (config-jj-transient--snapshot
+    (list (file-relative-name
+           (expand-file-name (cdr config-jj-transient--snapshot)
+                             (config-jj-transient--root)))))
+   ((derived-mode-p 'dired-mode)
+    ;; Signals if there is no file on this line.
+    (ignore-errors (dired-get-marked-files t)))
+   ((config-jj-transient--visited-file)
+    (list (file-relative-name (config-jj-transient--visited-file))))))
+
 (cl-defun config-jj-transient--current-file ()
-  "Return the visited file relative to `default-directory', or nil."
-  (when buffer-file-name
-    (file-relative-name buffer-file-name)))
+  "Return the first of `config-jj-transient--current-files', or nil."
+  (car (config-jj-transient--current-files)))
+
+(cl-defun config-jj-transient--current-filesets ()
+  "Return `config-jj-transient--current-files' as (\"--\" FILESET...)."
+  (let ((files (or (config-jj-transient--current-files)
+                   (user-error "This buffer is not about a file"))))
+    (cons "--" (mapcar (lambda (file) (config-jj-transient--fileset file files))
+                       files))))
+
+(cl-defun config-jj-transient--current-revision ()
+  "Return the revision of the current buffer's content."
+  (or (car config-jj-transient--snapshot) "@"))
+
+(cl-defun config-jj-transient--line-revision ()
+  "Return the commit that introduced the current line, or nil."
+  (nth (1- (line-number-at-pos nil t))
+       (config-jj-transient--lines
+        nil "--no-pager" "--color=never" "file" "annotate"
+        (concat "-r=" (config-jj-transient--current-revision))
+        "--template=commit.commit_id() ++ \"\\n\""
+        "--" (config-jj-transient--current-file))))
 
 (cl-defun config-jj-transient--read-filesets (prompt &optional initial _history)
   "Read comma-separated filesets with PROMPT, starting from INITIAL.
@@ -130,7 +180,11 @@ INITIAL defaults to the visited file."
   "Prompt for ITEM of an action's :read slot; return a list of arguments.
 ARGV is the command so far, which jj uses to narrow the candidates.
 ITEM is a flag whose value to read, the prompt for a positional
-argument, or one of the symbols `filesets', `path' and `directory'."
+argument, or one of the symbols `filesets', `path' and `directory'.
+
+These ask nothing: `this-files' and `this-path' are the files or the
+only file of the buffer, `this-line' is the revision that introduced
+the current line, and (this-revision FORMAT) is the buffer's revision."
   (cl-flet ((required (value)
               (if (member value '(nil ""))
                   (user-error "jj %s: aborted, nothing entered"
@@ -144,6 +198,15 @@ argument, or one of the symbols `filesets', `path' and `directory'."
                         "File: " (config-jj-transient--files) nil nil
                         (config-jj-transient--current-file)
                         'config-jj-transient--history))))
+      ('this-files (config-jj-transient--current-filesets))
+      ('this-path
+       ;; A plain path, for the subcommands that do not take filesets.
+       (list "--" (required (config-jj-transient--current-file))))
+      ('this-line
+       (list (concat "-r=" (or (config-jj-transient--line-revision)
+                               (user-error "jj knows no change for this line")))))
+      (`(this-revision ,format)
+       (list (format format (config-jj-transient--current-revision))))
       ('directory
        (list (file-local-name
               (expand-file-name
@@ -357,6 +420,16 @@ Descriptions are edited in this Emacs, through `with-editor'."
       (user-error "Select jj actions by key, from their menu"))
     (when-let* ((question (oref action confirm)))
       (unless (yes-or-no-p question) (user-error "Aborted")))
+    ;; jj only sees what is on disk.
+    (when (and (seq-intersection (oref action read)
+                                 '(this-files this-path this-line))
+               (config-jj-transient--visited-file)
+               (buffer-modified-p))
+      (cond ((y-or-n-p (format "Save %s first? " (buffer-name)))
+             (save-buffer))
+            ;; Unsaved lines would shift it onto another change.
+            ((memq 'this-line (oref action read))
+             (user-error "Save first: jj cannot place an unsaved line"))))
     (let ((argv (config-jj-transient--argv
                  (oref action words)
                  (transient-args transient-current-command)
@@ -829,6 +902,220 @@ The menu's scope must be the subcommand words the option belongs to.")
     ("d" "Delete" config-jj-transient-do
      :words ("file" "delete") :read (filesets))]])
 
+;;; The current file ──────────────────────────────────────────────────────────
+
+(cl-defun config-jj-transient--version (revset file)
+  "Return (COMMIT LABEL PRESENT) for the first revision in REVSET, or nil.
+PRESENT is nil if FILE, relative to the root, does not exist there."
+  (when-let*
+      ((line (car (config-jj-transient--lines
+                   nil "--no-pager" "--color=never"
+                   "--config=ui.log-word-wrap=false" "log" "--no-graph"
+                   "--limit=1" (concat "-r=" revset)
+                   (format "--template=%s"
+                           (string-join
+                            `("commit_id"
+                              ,(format "if(self.files(%S), \"present\")"
+                                       (config-jj-org-link--fileset file))
+                              "change_id.short(8)"
+                              "author.timestamp().local().format(\"%Y-%m-%d\")"
+                              "author.name()"
+                              "description.first_line()")
+                            " ++ \"\\t\" ++ "))))))
+    (pcase-let ((`(,commit ,present . ,label) (split-string line "\t")))
+      (list commit (string-join label "  ") (not (string-empty-p present))))))
+
+(cl-defun config-jj-transient--adjacent-version (direction commit file)
+  "Return the version of FILE next to COMMIT, or nil.
+DIRECTION is `previous' or `next'; a nil COMMIT is the working copy.
+Only `@-' and its ancestors count, as `@' is the working-copy file, and
+revisions deleting FILE are skipped."
+  (cl-loop
+   for from = commit then (car version)
+   for version = (config-jj-transient--version
+                  (format (pcase-exhaustive direction
+                            ('previous "::%s- & files(%s)")
+                            ('next "roots((%1$s:: ~ %1$s) & ::@- & files(%2$s))"))
+                          (or from "@") (config-jj-org-link--fileset file))
+                  file)
+   while version
+   when (nth 2 version) return version))
+
+(cl-defun config-jj-transient--replace-snapshot (show)
+  "Call SHOW to select another version of the file, keeping the line.
+The snapshot being left is killed, so that stepping leaves no trail."
+  (let ((old (and config-jj-transient--snapshot (current-buffer)))
+        (line (line-number-at-pos nil t))
+        (column (current-column)))
+    (funcall show)
+    (save-restriction
+      (widen)
+      (goto-char (point-min))
+      (forward-line (1- line))
+      (move-to-column column))
+    (unless (or (null old) (eq old (current-buffer)) (get-buffer-window old t))
+      (kill-buffer old))))
+
+(cl-defun config-jj-transient--show-version (version file)
+  "Show FILE, relative to the root, as of VERSION in this window."
+  (pcase-let ((`(,commit ,label) version)
+              (root (expand-file-name (config-jj-transient--root))))
+    (config-jj-transient--replace-snapshot
+     (lambda ()
+       (let ((display-buffer-overriding-action '(display-buffer-same-window)))
+         (config-jj-org-link--show-snapshot root commit file))
+       (setq config-jj-transient--snapshot (cons commit file)
+             header-line-format (string-replace
+                                 "%" "%%" (format " %s  %s" file label)))
+       (config-jj-transient-snapshot-mode)))))
+
+(cl-defun config-jj-transient--root-file ()
+  "Return the current file relative to the root."
+  (require 'config-jj-org-link)
+  (or (cdr config-jj-transient--snapshot)
+      (file-relative-name (or (config-jj-transient--visited-file)
+                              (user-error "This buffer is not about a file"))
+                          (config-jj-transient--root))))
+
+(cl-defun config-jj-transient-previous-version ()
+  "Show the current file as of the previous change that touched it."
+  (interactive)
+  (let ((file (config-jj-transient--root-file)))
+    (config-jj-transient--show-version
+     (or (config-jj-transient--adjacent-version
+          'previous (car config-jj-transient--snapshot) file)
+         (user-error "No earlier version of %s" file))
+     file)))
+
+(cl-defun config-jj-transient-next-version ()
+  "Show the next version of a snapshot, the last being the file itself."
+  (interactive)
+  (let ((file (config-jj-transient--root-file)))
+    (if-let* ((commit (or (car config-jj-transient--snapshot)
+                          (user-error "This is the newest version of %s" file)))
+              (version (config-jj-transient--adjacent-version
+                        'next commit file)))
+        (config-jj-transient--show-version version file)
+      (config-jj-transient-visit-file))))
+
+(cl-defun config-jj-transient-goto-version (revset)
+  "Show the current file as of REVSET."
+  (interactive (list (config-jj-transient--complete
+                      '("file" "show" "-r" "") "Version at: ")))
+  (let* ((file (config-jj-transient--root-file))
+         (version (config-jj-transient--version revset file)))
+    (unless (nth 2 version)
+      (user-error "No %s at %s" file revset))
+    (config-jj-transient--show-version version file)))
+
+(cl-defun config-jj-transient-visit-file ()
+  "Visit the working-copy file of the current snapshot."
+  (interactive)
+  (let ((path (expand-file-name (config-jj-transient--root-file)
+                                (config-jj-transient--root))))
+    (unless (file-exists-p path)
+      (user-error "%s is not in the working copy" path))
+    (config-jj-transient--replace-snapshot (lambda () (find-file path)))))
+
+(defvar config-jj-transient-snapshot-mode-map (make-sparse-keymap)
+  "Keymap active while `config-jj-transient-snapshot-mode' is on.")
+
+(define-minor-mode config-jj-transient-snapshot-mode
+  "Minor mode for buffers showing a file as of some revision."
+  :lighter " jj-snapshot"
+  (when (fboundp 'evil-normalize-keymaps)
+    (evil-normalize-keymaps)))
+
+(cl-defun config-jj-transient--snapshot-p ()
+  "Return non-nil in a buffer showing a file as of some revision."
+  config-jj-transient--snapshot)
+
+(cl-defun config-jj-transient--one-file-p ()
+  "Return non-nil if the current buffer shows one file."
+  (or config-jj-transient--snapshot (config-jj-transient--visited-file)))
+
+(transient-define-suffix config-jj-transient-file-diff ()
+  "Open the diff menu, limited to the current file."
+  (interactive)
+  (transient-setup 'config-jj-transient-diff nil nil
+                   :value (list (concat "-r=" (config-jj-transient--current-revision))
+                                (config-jj-transient--current-filesets))))
+
+(transient-define-suffix config-jj-transient-file-log ()
+  "Open the log menu, limited to the current file."
+  (interactive)
+  (transient-setup 'config-jj-transient-log nil nil
+                   :value (list (concat "-r=::" (config-jj-transient--current-revision))
+                                (config-jj-transient--current-filesets))))
+
+;; Keys follow `magit-file-dispatch', then the main menu.
+(transient-define-prefix config-jj-transient-file-dispatch ()
+  "Invoke a jj command on the visited file, snapshot, or marked files.
+Elsewhere, fall back to `config-jj-transient'."
+  :refresh-suffixes t
+  [["Change"
+    :if-not config-jj-transient--snapshot-p
+    ("s" "Squash into parent" config-jj-transient-do
+     :words ("squash") :read (this-files))
+    ("m" "Squash into" config-jj-transient-do
+     :words ("squash") :read ("--into" this-files))
+    ("A" "Absorb" config-jj-transient-do :words ("absorb") :read (this-files))
+    ("S" "Split off" config-jj-transient-do :words ("split") :read (this-files))
+    ("c" "Commit" config-jj-transient-do :words ("commit") :read (this-files))
+    ("r" "Restore from parent" config-jj-transient-do
+     :words ("restore") :read (this-files))
+    ("E" "Diffedit" config-jj-transient-do
+     :words ("diffedit") :read (this-files) :how term)
+    ("x" "Resolve" config-jj-transient-do
+     :words ("resolve") :read (this-files) :how term)]
+   ["File"
+    :if-not config-jj-transient--snapshot-p
+    (", c" "Restore from" config-jj-transient-do
+     :words ("restore") :read ("--from" this-files))
+    (", t" "Track" config-jj-transient-do
+     :words ("file" "track") :read (this-files))
+    (", x" "Untrack" config-jj-transient-do
+     :words ("file" "untrack") :read (this-files))
+    ;; jj has no such command: it notices.
+    (", r" "Rename" rename-visited-file :if config-jj-transient--one-file-p)
+    (", k" "Delete" config-jj-transient-do
+     :words ("file" "delete") :read (this-files))]
+   ["File"
+    :if config-jj-transient--snapshot-p
+    (", c" "Restore this version" config-jj-transient-do
+     :words ("restore") :read ((this-revision "--from=%s") this-files))]
+   ["Inspect"
+    ("D" "Diff…" config-jj-transient-file-diff)
+    ("d" "Diff" config-jj-transient-do
+     :words ("diff") :read ((this-revision "-r=%s") this-files) :how view)
+    ("L" "Log…" config-jj-transient-file-log)
+    ("l" "Log" config-jj-transient-do
+     :words ("log") :read ((this-revision "-r=::%s") this-files) :how view)
+    ("g" "Status" config-jj-transient-do :words ("status") :how view)]
+   ["Blame"
+    :if config-jj-transient--one-file-p
+    ("b" "Blame" config-jj-blame-mode :if-not config-jj-transient--snapshot-p)
+    ("B" "Annotate" config-jj-transient-do
+     :words ("file" "annotate") :read ((this-revision "-r=%s") this-path)
+     :how view)
+    ("o" "Show change of line" config-jj-transient-do
+     :words ("show") :read (this-line) :how view)
+    ("e" "Edit change of line" config-jj-transient-do
+     :words ("edit") :read (this-line))]
+   ["Navigate"
+    :if config-jj-transient--one-file-p
+    ("p" "Previous version" config-jj-transient-previous-version :transient t)
+    ("n" "Next version" config-jj-transient-next-version :transient t
+     :if config-jj-transient--snapshot-p)
+    ("v" "Go to version" config-jj-transient-goto-version)
+    ("V" "Go to file" config-jj-transient-visit-file
+     :if config-jj-transient--snapshot-p)]]
+  (interactive)
+  (transient-setup (if (and (locate-dominating-file default-directory ".jj")
+                            (config-jj-transient--current-files))
+                       'config-jj-transient-file-dispatch
+                     'config-jj-transient)))
+
 ;;; Repository ────────────────────────────────────────────────────────────────
 
 (transient-define-prefix config-jj-transient-fetch ()
@@ -987,6 +1274,12 @@ The menu's scope must be the subcommand words the option belongs to.")
    :states 'normal
    :keymaps 'config-jj-transient-view-mode-map
    "q"  #'quit-window
-   "gr" #'revert-buffer))
+   "gr" #'revert-buffer)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-snapshot-mode-map
+   "q"  #'kill-current-buffer
+   "[[" #'config-jj-transient-previous-version
+   "]]" #'config-jj-transient-next-version))
 
 (provide 'config-jj-transient)

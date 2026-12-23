@@ -4,6 +4,12 @@
 (require 'ert)
 (require 'config-jj-transient)
 
+;; These run in the user's own Emacs, so none types through a menu, which
+;; could leave it open: suffixes are looked up by key and called instead.
+;;
+;; Tests tagged `:slow' run jj hundreds of times and freeze Emacs for
+;; many seconds.  Select the others with "(not (tag :slow))".
+
 (defmacro config-jj-transient-tests--with-repo (&rest body)
   "Run BODY in a throwaway jj repo holding one commit bookmarked `main'."
   (declare (indent 0) (debug t))
@@ -28,7 +34,8 @@
     (buffer-string)))
 
 (defun config-jj-transient-tests--prefixes ()
-  "Return every transient prefix defined by config-jj-transient."
+  "Return every transient prefix defined by config-jj-transient.
+The file menu depends on its buffer, so it has its own tests too."
   (let (acc)
     (mapatoms (lambda (sym)
                 (when (and (get sym 'transient--prefix)
@@ -53,8 +60,40 @@
                         ((cl-typep obj 'transient-argument)
                          (list (oref obj argument))))))
 
+(defun config-jj-transient-tests--suffix (prefix key)
+  "Return the suffix PREFIX shows on KEY in the current buffer."
+  (seq-find (lambda (obj) (and (equal key (oref obj key))
+                               (not (oref obj inactive))))
+            (transient-suffixes prefix)))
+
+(defun config-jj-transient-tests--press (prefix key &optional args)
+  "Call the suffix on KEY of PREFIX, whose value is ARGS.
+Return its (HOW . ARGV), or the (PREFIX . VALUE) of the menu it opens.
+Every prompt is answered with \"main\"."
+  (let* ((suffix (or (config-jj-transient-tests--suffix prefix key)
+                     (error "%s has no %s here" prefix key)))
+         (transient-current-command prefix)
+         result)
+    (cl-letf (((symbol-function 'transient-suffix-object)
+               (lambda (&rest _) suffix))
+              ((symbol-function 'transient-args) (lambda (_) args))
+              ((symbol-function 'this-command-keys) (lambda () (kbd key)))
+              ((symbol-function 'transient-setup)
+               (lambda (name &optional _ _ &rest params)
+                 (setq result (cons name (plist-get params :value)))))
+              ((symbol-function 'completing-read) (lambda (&rest _) "main"))
+              ((symbol-function 'config-jj-transient--run)
+               (lambda (argv) (setq result (cons 'run argv))))
+              ((symbol-function 'config-jj-transient--view)
+               (lambda (argv) (setq result (cons 'view argv))))
+              ((symbol-function 'config-jj-transient--term)
+               (lambda (argv) (setq result (cons 'term argv)))))
+      (call-interactively (oref suffix command)))
+    result))
+
 (ert-deftest config-jj-transient-flags-exist ()
   "Every flag an action can send is documented by `jj SUBCOMMAND --help'."
+  :tags '(:slow)
   (let ((help (make-hash-table :test #'equal))
         missing)
     (dolist (prefix (config-jj-transient-tests--prefixes))
@@ -64,9 +103,12 @@
                             (lambda (w) (not (string-prefix-p "-" w))) words))
                (flags (append
                        (seq-filter (lambda (w) (string-prefix-p "-" w)) words)
-                       (seq-filter (lambda (r) (and (stringp r)
-                                                    (string-prefix-p "-" r)))
-                                   (oref action read))
+                       (cl-loop for r in (oref action read)
+                                for flag = (pcase r
+                                             (`(this-revision ,format) format)
+                                             ((pred stringp) r))
+                                when (and flag (string-prefix-p "-" flag))
+                                collect flag)
                        (seq-filter (lambda (f)
                                      (config-jj-transient--accepts-p
                                       (oref action accepts) f))
@@ -84,70 +126,70 @@
                 (push (list prefix subcommand flag) missing)))))))
     (should-not missing)))
 
+(defun config-jj-transient-tests--flag-pairs ()
+  "Return an argv for every pair of flags a menu lets one set together.
+A bogus `--at-operation' stops jj after parsing, so none does anything."
+  (let (acc)
+    (dolist (prefix (config-jj-transient-tests--prefixes))
+      (let ((exclusive
+             (append (oref (get prefix 'transient--prefix) incompatible)
+                     ;; One infix cycles through its choices.
+                     (cl-loop for obj in (transient-suffixes prefix)
+                              when (cl-typep obj 'transient-switches)
+                              collect (mapcar
+                                       (lambda (choice)
+                                         (format (oref obj argument-format)
+                                                 choice))
+                                       (oref obj choices))))))
+        (dolist (action (config-jj-transient-tests--actions prefix))
+          (let ((flags (seq-filter
+                        (lambda (f)
+                          (config-jj-transient--accepts-p
+                           (oref action accepts) f))
+                        (config-jj-transient-tests--flags prefix)))
+                (read (cl-loop for item in (oref action read)
+                               collect (if (and (stringp item)
+                                                (string-prefix-p "-" item))
+                                           (concat item "=1=1")
+                                         "x")))
+                (value (lambda (f) (if (string-suffix-p "=" f) (concat f "1") f))))
+            (cl-loop
+             for (a . rest) on flags
+             do (dolist (b (or rest (list a)))
+                  (unless (seq-some (lambda (set)
+                                      (and (member a set) (member b set)))
+                                    exclusive)
+                    (push (append '("--at-operation=ffffffffffff")
+                                  (oref action words)
+                                  (mapcar value (seq-uniq (list a b)))
+                                  read)
+                          acc))))))))
+    (nreverse acc)))
+
 (ert-deftest config-jj-transient-flags-combine ()
-  "jj accepts together whatever flags a menu lets one set together.
-A bogus `--at-operation' stops jj after parsing, so nothing runs."
+  "jj accepts together whatever flags a menu lets one set together."
+  :tags '(:slow)
   (config-jj-transient-tests--with-repo
-    (let (clashes)
-      (dolist (prefix (config-jj-transient-tests--prefixes))
-        (let ((exclusive
-               (append (oref (get prefix 'transient--prefix) incompatible)
-                       ;; One infix cycles through its choices.
-                       (cl-loop for obj in (transient-suffixes prefix)
-                                when (cl-typep obj 'transient-switches)
-                                collect (mapcar
-                                         (lambda (choice)
-                                           (format (oref obj argument-format)
-                                                   choice))
-                                         (oref obj choices))))))
-          (dolist (action (config-jj-transient-tests--actions prefix))
-            (let* ((flags (seq-filter
-                           (lambda (f)
-                             (config-jj-transient--accepts-p
-                              (oref action accepts) f))
-                           (config-jj-transient-tests--flags prefix)))
-                   (read (cl-loop for item in (oref action read)
-                                  collect (if (and (stringp item)
-                                                   (string-prefix-p "-" item))
-                                              (concat item "=1=1")
-                                            "x")))
-                   (value (lambda (f) (if (string-suffix-p "=" f) (concat f "1") f))))
-              (cl-loop
-               for (a . rest) on flags
-               do (dolist (b (or rest (list a)))
-                    (unless (seq-some (lambda (set)
-                                        (and (member a set) (member b set)))
-                                      exclusive)
-                      (with-temp-buffer
-                        (setq default-directory dir)
-                        (apply #'process-file "jj" nil t nil
-                               "--at-operation=ffffffffffff"
-                               (append (oref action words)
-                                       (mapcar value (seq-uniq (list a b)))
-                                       read))
-                        (when (string-match-p "cannot be used with"
-                                              (buffer-string))
-                          (push (list (append (oref action words) (list a b) read)
-                                      (car (split-string (buffer-string) "\n\n")))
-                                clashes))))))))))
-      (should-not clashes))))
+    (should-not
+     (cl-loop for argv in (config-jj-transient-tests--flag-pairs)
+              when (with-temp-buffer
+                     (setq default-directory dir)
+                     (apply #'process-file "jj" nil t nil argv)
+                     (string-match-p "cannot be used with" (buffer-string)))
+              collect argv))))
 
 (ert-deftest config-jj-transient-option-completion-context ()
   "Reading an option asks jj about that flag of that subcommand."
-  (let ((transient-show-menu nil)
-        (buffer (generate-new-buffer "jj-transient-keys"))
-        asked)
-    (cl-letf (((symbol-function 'config-jj-transient--candidates)
-               (lambda (argv) (push argv asked) nil))
-              ((symbol-function 'completing-read) (lambda (&rest _) "x")))
-      (unwind-protect
-          (save-window-excursion
-            (switch-to-buffer buffer)
-            (when (fboundp 'evil-emacs-state) (evil-emacs-state))
-            (local-set-key [f13] #'config-jj-transient)
-            (execute-kbd-macro (vconcat [f13] (kbd "R - s C-g C-g")))
-            (execute-kbd-macro (vconcat [f13] (kbd "b - t C-g C-g"))))
-        (kill-buffer buffer)))
+  (let (asked)
+    (cl-letf (((symbol-function 'config-jj-transient--complete)
+               (lambda (argv &rest _) (push argv asked) "x")))
+      (pcase-dolist (`(,prefix ,key) '((config-jj-transient-rebase "-s")
+                                       (config-jj-transient-bookmark "-t")))
+        (let* ((transient--prefix (get prefix 'transient--prefix))
+               (scope (oref transient--prefix scope)))
+          (cl-letf (((symbol-function 'transient-scope) (lambda (&rest _) scope)))
+            (transient-infix-read
+             (config-jj-transient-tests--suffix prefix key))))))
     (should (equal asked '(("bookmark" "move" "--to" "")
                            ("rebase" "-s" ""))))))
 
@@ -164,50 +206,30 @@ A bogus `--at-operation' stops jj after parsing, so nothing runs."
           (should-not (and (not (equal a b))
                            (equal a (seq-take b (length a))))))))))
 
-(ert-deftest config-jj-transient-keystrokes ()
-  "Typing through the menus runs the command each key advertises."
+(ert-deftest config-jj-transient-actions ()
+  "Each key runs the command it advertises, with the flags it accepts."
   (config-jj-transient-tests--with-repo
-    (let ((buffer (generate-new-buffer "jj-transient-keys"))
-          (transient-show-menu nil)
-          argv)
-      (cl-letf (((symbol-function 'config-jj-transient--run)
-                 (lambda (args) (setq argv args)))
-                ((symbol-function 'config-jj-transient--view)
-                 (lambda (args) (setq argv (cons 'view args))))
-                ((symbol-function 'config-jj-transient--term)
-                 (lambda (args) (setq argv (cons 'term args))))
-                ((symbol-function 'completing-read)
-                 (lambda (&rest _) "main")))
-        (unwind-protect
-            (save-window-excursion
-              (switch-to-buffer buffer)
-              (setq default-directory dir)
-              (when (fboundp 'evil-emacs-state) (evil-emacs-state))
-              (local-set-key [f13] #'config-jj-transient)
-              (pcase-dolist
-                  (`(,keys . ,expected)
-                   '(("e" "edit" "-r=main")
-                     ("u" "undo")
-                     ("U" "redo")
-                     ("." view "status")
-                     ("@" term "arrange")
-                     ("n n" "new")
-                     ("n - e a" "new" "--no-edit" "--insert-after=main")
-                     ("n b" "new" "--insert-before=main")
-                     ("s i" term "squash" "--interactive")
-                     ("R - r t" "rebase" "--onto=trunk()" "-r=main")
-                     ("R o" "rebase" "--onto=main")
-                     ("V o" "revert" "-r=@" "--onto=main")
-                     ("l - F - G l" view "log" "--git" "--no-graph")
-                     ("= - f i" view "interdiff" "--from=main")
-                     ("b - t d" "bookmark" "delete" "main")
-                     ("b - t s" "bookmark" "set" "--to=main" "main")
-                     ("g p - n b" "git" "push" "--dry-run" "--bookmark=main")
-                     ("p d" view "operation" "diff" "--from=main")))
-                (setq argv nil)
-                (execute-kbd-macro (vconcat [f13] (kbd keys)))
-                (should (equal (cons keys expected) (cons keys argv)))))
-          (kill-buffer buffer))))))
+    (pcase-dolist
+        (`(,menu ,key ,args . ,expected)
+         '(("" "e" nil run "edit" "-r=main")
+           ("" "u" nil run "undo")
+           ("" "." nil view "status")
+           ("" "@" nil term "arrange")
+           ("-new" "n" nil run "new")
+           ("-new" "a" ("-r=x" "--no-edit") run "new" "--no-edit" "--insert-after=main")
+           ("-squash" "i" nil term "squash" "--interactive")
+           ("-rebase" "t" ("-r=main") run "rebase" "--onto=trunk()" "-r=main")
+           ("-rebase" "o" nil run "rebase" "--onto=main")
+           ("-log" "l" ("--git" "--no-graph") view "log" "--git" "--no-graph")
+           ("-diff" "i" ("-r=x" "--from=main") view "interdiff" "--from=main")
+           ("-bookmark" "d" ("--to=main") run "bookmark" "delete" "main")
+           ("-bookmark" "s" ("--to=main") run "bookmark" "set" "--to=main" "main")
+           ("-push" "b" ("--dry-run") run "git" "push" "--dry-run" "--bookmark=main")
+           ("-operation" "d" nil view "operation" "diff" "--from=main")))
+      (let ((prefix (intern (concat "config-jj-transient" menu))))
+        (should (equal (list prefix key expected)
+                       (list prefix key (config-jj-transient-tests--press
+                                         prefix key args))))))))
 
 (ert-deftest config-jj-transient-suffixes-are-commands ()
   "Every suffix resolves to a command, given the rest of config-jj."
@@ -291,5 +313,216 @@ A bogus `--at-operation' stops jj after parsing, so nothing runs."
               (config-jj-transient--refresh-views (config-jj-transient--root))
               (should (equal "second\n" (buffer-string))))
           (kill-buffer buffer))))))
+
+;;; The file menu
+
+(defmacro config-jj-transient-tests--with-history (&rest body)
+  "Run BODY visiting \"sub/f (1).txt\", which four changes touched.
+Oldest first: `one' adds line 1, `two' deletes the file, `three' adds it
+back with lines 1 and 2, `four' adds line 3.  A change to another file
+follows, and `@' adds line 4.  FILE is bound to the file's buffer."
+  (declare (indent 0) (debug t))
+  `(config-jj-transient-tests--with-repo
+     (let ((path (expand-file-name "sub/f (1).txt" dir))
+           (inhibit-message t))
+       (make-directory (file-name-directory path))
+       (cl-loop for (message . content) in '(("one" . "1\n") ("two")
+                                             ("three" . "1\n2\n")
+                                             ("four 100%" . "1\n2\n3\n"))
+                do (if content (write-region content nil path nil 'silent)
+                     (delete-file path))
+                do (config-jj-transient-tests--jj "commit" "-m" message))
+       (write-region "x" nil (expand-file-name "other" dir) nil 'silent)
+       (config-jj-transient-tests--jj "commit" "-m" "other")
+       (write-region "1\n2\n3\n4\n" nil path nil 'silent)
+       (let ((file (find-file-noselect path)))
+         (unwind-protect
+             (save-window-excursion
+               (switch-to-buffer file)
+               ,@body)
+           (dolist (buffer (buffer-list))
+             ;; Dired abbreviates its directory.
+             (when (string-prefix-p dir (expand-file-name
+                                         (buffer-local-value
+                                          'default-directory buffer)))
+               (with-current-buffer buffer (set-buffer-modified-p nil))
+               (kill-buffer buffer))))))))
+
+(defun config-jj-transient-tests--description (rev)
+  "Return the first line of the description of REV."
+  (config-jj-transient-tests--jj
+   "log" "--no-graph" "-r" rev "-T" "description.first_line()"))
+
+(defun config-jj-transient-tests--shown ()
+  "Return (DESCRIPTION CONTENT) of the snapshot in the current buffer."
+  (list (config-jj-transient-tests--description
+         (car config-jj-transient--snapshot))
+        (buffer-string)))
+
+(defun config-jj-transient-tests--file (key)
+  "Press KEY in the file menu; see `config-jj-transient-tests--press'."
+  (config-jj-transient-tests--press 'config-jj-transient-file-dispatch key))
+
+(ert-deftest config-jj-transient-file-actions ()
+  "The file menu passes the file, and in a snapshot its revision."
+  (config-jj-transient-tests--with-history
+    (let ((quoted "cwd:\"f (1).txt\""))
+      (pcase-dolist
+          (`(,keys . ,expected)
+           `(("s" run "squash" "--" ,quoted)
+             ("m" run "squash" "--into=main" "--" ,quoted)
+             ("A" run "absorb" "--" ,quoted)
+             ("S" run "split" "--" ,quoted)
+             ("c" run "commit" "--" ,quoted)
+             ("r" run "restore" "--" ,quoted)
+             ("E" term "diffedit" "--" ,quoted)
+             ("x" term "resolve" "--" ,quoted)
+             (", c" run "restore" "--from=main" "--" ,quoted)
+             (", t" run "file" "track" "--" ,quoted)
+             (", x" run "file" "untrack" "--" ,quoted)
+             (", k" run "file" "delete" "--" ,quoted)
+             ("d" view "diff" "-r=@" "--" ,quoted)
+             ("D" config-jj-transient-diff "-r=@" ("--" ,quoted))
+             ("l" view "log" "-r=::@" "--" ,quoted)
+             ("L" config-jj-transient-log "-r=::@" ("--" ,quoted))
+             ("B" view "file" "annotate" "-r=@" "--" "f (1).txt")
+             ("g" view "status")))
+        (should (equal (cons keys expected)
+                       (cons keys (config-jj-transient-tests--file keys)))))
+      (config-jj-transient-previous-version)
+      (let ((rev (car config-jj-transient--snapshot)))
+        (pcase-dolist
+            (`(,keys . ,expected)
+             `((", c" run "restore" ,(concat "--from=" rev) "--" ,quoted)
+               ("d" view "diff" ,(concat "-r=" rev) "--" ,quoted)
+               ("D" config-jj-transient-diff ,(concat "-r=" rev) ("--" ,quoted))
+               ("L" config-jj-transient-log ,(concat "-r=::" rev) ("--" ,quoted))
+               ("B" view "file" "annotate" ,(concat "-r=" rev)
+                "--" "f (1).txt")))
+          (should (equal (cons keys expected)
+                         (cons keys (config-jj-transient-tests--file keys)))))))))
+
+(ert-deftest config-jj-transient-file-arguments-accepted ()
+  "jj itself accepts the arguments built for the current file."
+  (config-jj-transient-tests--with-history
+    (cl-flet ((jj (words read)
+                (apply #'config-jj-transient-tests--jj
+                       (config-jj-transient--argv words nil t read))))
+      (should (string-match-p "f (1).txt" (jj '("diff" "--summary")
+                                              '((this-revision "-r=%s") this-files))))
+      (should (equal 5 (length (split-string
+                                (jj '("log" "--no-graph" "-T=change_id ++ '\n'")
+                                    '((this-revision "-r=::%s") this-files))
+                                "\n" t))))
+      (should (equal 4 (length (split-string
+                                (jj '("file" "annotate")
+                                    '((this-revision "-r=%s") this-path))
+                                "\n" t))))
+      (jj '("squash") '(this-files))
+      (should (equal "" (jj '("diff" "--summary") '(this-files)))))))
+
+(ert-deftest config-jj-transient-file-versions ()
+  "Stepping visits each version once, skips deletions, and keeps the line."
+  (config-jj-transient-tests--with-history
+    (goto-char (point-min))
+    (forward-line 1)
+    (config-jj-transient-previous-version)
+    (should (equal '("four 100%" "1\n2\n3\n") (config-jj-transient-tests--shown)))
+    (should (equal 2 (line-number-at-pos)))
+    (should buffer-read-only)
+    (should (string-search "four 100%" (format-mode-line header-line-format)))
+    (let ((left (current-buffer)))
+      (config-jj-transient-previous-version)
+      (should-not (buffer-live-p left)))
+    (should (equal '("three" "1\n2\n") (config-jj-transient-tests--shown)))
+    (config-jj-transient-previous-version)
+    (should (equal '("one" "1\n") (config-jj-transient-tests--shown)))
+    (should-error (config-jj-transient-previous-version) :type 'user-error)
+    (config-jj-transient-next-version)
+    (should (equal '("three" "1\n2\n") (config-jj-transient-tests--shown)))
+    (config-jj-transient-next-version)
+    (config-jj-transient-next-version)
+    (should (eq file (current-buffer)))
+    (should-error (config-jj-transient-next-version) :type 'user-error)
+    (config-jj-transient-goto-version "subject('three')")
+    (should (equal '("three" "1\n2\n") (config-jj-transient-tests--shown)))
+    (should-error (config-jj-transient-goto-version "subject('two')")
+                  :type 'user-error)
+    (config-jj-transient-visit-file)
+    (should (eq file (current-buffer)))))
+
+(ert-deftest config-jj-transient-file-line-revision ()
+  (config-jj-transient-tests--with-history
+    (cl-flet ((introduced (line)
+                (goto-char (point-min))
+                (forward-line (1- line))
+                (config-jj-transient-tests--description
+                 (config-jj-transient--line-revision))))
+      (should (equal "three" (introduced 2)))
+      (should (equal "four 100%" (introduced 3)))
+      (should (equal "" (introduced 4)))
+      (config-jj-transient-previous-version)
+      (should (equal "three" (introduced 2)))
+      (should-error (progn (goto-char (point-max))
+                           (config-jj-transient--read 'this-line nil))
+                    :type 'user-error))))
+
+(ert-deftest config-jj-transient-file-dired ()
+  "In Dired the menu acts on the marked files."
+  (config-jj-transient-tests--with-history
+    (switch-to-buffer (dired-noselect dir))
+    (dolist (name '("a.txt" "other"))
+      (dired-goto-file (expand-file-name name dir))
+      (dired-mark 1))
+    (should (equal (config-jj-transient-tests--file "d")
+                   '(view "diff" "-r=@" "--" "a.txt" "other")))
+    (should (equal '("--" "cwd:\"a b\"")
+                   (cl-letf (((symbol-function 'dired-get-marked-files)
+                              (lambda (&rest _) '("a b"))))
+                     (config-jj-transient--current-filesets))))
+    (goto-char (point-min))
+    (dired-unmark-all-marks)
+    (should-not (config-jj-transient--current-files))))
+
+(ert-deftest config-jj-transient-file-falls-back ()
+  "Where there is no file, the main menu opens instead."
+  (config-jj-transient-tests--with-repo
+    (with-temp-buffer
+      (setq default-directory dir)
+      (let (menu)
+        (cl-letf (((symbol-function 'transient-setup)
+                   (lambda (name &rest _) (setq menu name))))
+          (call-interactively #'config-jj-transient-file-dispatch))
+        (should (eq menu 'config-jj-transient))))))
+
+(ert-deftest config-jj-transient-file-saves-first ()
+  "An action on a modified file offers to save it, as jj reads the disk."
+  (config-jj-transient-tests--with-history
+    (goto-char (point-max))
+    (insert "5\n")
+    (let ((answer nil) (after-save-hook nil))
+      (cl-letf (((symbol-function 'y-or-n-p) (lambda (_) answer)))
+        (config-jj-transient-tests--file "d")
+        (should (buffer-modified-p))
+        (should-error (config-jj-transient-tests--file "o") :type 'user-error)
+        (setq answer t)
+        (config-jj-transient-tests--file "d")
+        (should-not (buffer-modified-p))))))
+
+(ert-deftest config-jj-transient-file-keys-unique ()
+  "No two suffixes shown together share a key, in any kind of buffer."
+  (config-jj-transient-tests--with-history
+    (cl-flet ((check ()
+                (let ((keys (cl-loop for obj in (transient-suffixes
+                                                 'config-jj-transient-file-dispatch)
+                                     unless (oref obj inactive)
+                                     collect (oref obj key))))
+                  (should (> (length keys) 5))
+                  (should (equal keys (seq-uniq keys))))))
+      (check)
+      (config-jj-transient-previous-version)
+      (check)
+      (switch-to-buffer (dired-noselect dir))
+      (check))))
 
 (provide 'config-jj-transient-tests)
