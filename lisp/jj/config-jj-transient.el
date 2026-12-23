@@ -1042,12 +1042,13 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
   (transient-setup 'config-jj-transient-rebase nil nil
                    :value (list (concat "-r=" (transient-scope)))))
 
-;; Keys follow the main menu.
+;; Keys follow the main menu, except for `s', `M' and `r'.
 (transient-define-prefix config-jj-transient-change ()
   "Invoke a jj command on the change at point in a jj view."
   [:description (lambda () (format "Change %s" (transient-scope)))
    ["Look"
     ("RET" "Show" config-jj-transient-show-at-point)
+    ("s" "Show" config-jj-transient-show-at-point)
     ("=" "Diff to @" config-jj-transient-do
      :words ("diff" "--to=@") :accepts nil
      :read ((this-change "--from=%s")) :how view)
@@ -1077,7 +1078,7 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
     ("V" "Revert onto @" config-jj-transient-do
      :words ("revert" "--onto=@") :read ((this-change "-r=%s")))]
    ["Rewrite"
-    ("s" "Squash into parent" config-jj-transient-do
+    ("M" "Squash into parent" config-jj-transient-do
      :words ("squash") :read ((this-change "-r=%s")))
     ("m" "Squash @ into it" config-jj-transient-do
      :words ("squash") :read ((this-change "--into=%s")))
@@ -1085,7 +1086,7 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
      :words ("split") :read ((this-change "-r=%s")) :how term)
     ("E" "Diffedit" config-jj-transient-do
      :words ("diffedit") :read ((this-change "-r=%s")) :how term)
-    ("R" "Rebase…" config-jj-transient-change-rebase)]]
+    ("r" "Rebase…" config-jj-transient-change-rebase)]]
   ["Arguments"
    (config-jj-transient:--ignore-immutable)]
   (interactive)

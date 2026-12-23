@@ -430,11 +430,11 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
              ("y" nil run "duplicate" "-r=xyz/1")
              ("V" nil run "revert" "--onto=@" "-r=xyz/1")
              ("a" nil run "abandon" "-r=xyz/1")
-             ("s" nil run "squash" "-r=xyz/1")
+             ("M" nil run "squash" "-r=xyz/1")
              ("m" nil run "squash" "--into=xyz/1")
              ("S" nil term "split" "-r=xyz/1")
              ("E" nil term "diffedit" "-r=xyz/1")
-             ("R" nil config-jj-transient-rebase "-r=xyz/1")
+             ("r" nil config-jj-transient-rebase "-r=xyz/1")
              ("b" nil run "bookmark" "set" "--to=xyz/1" "main")
              ("=" ("--ignore-immutable")
               view "diff" "--to=@" "--git" "--from=xyz/1")
@@ -442,7 +442,12 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
              ("l" nil view "log" "-r=::xyz/1")))
         (should (equal (cons key expected)
                        (cons key (config-jj-transient-tests--press
-                                  'config-jj-transient-change key args))))))))
+                                  'config-jj-transient-change key args)))))
+      (dolist (key '("RET" "s"))
+        (should (eq 'config-jj-transient-show-at-point
+                    (oref (config-jj-transient-tests--suffix
+                           'config-jj-transient-change key)
+                          command)))))))
 
 (ert-deftest config-jj-transient-change-of-entry ()
   "The menu opens for the entry at point, and only on one."
