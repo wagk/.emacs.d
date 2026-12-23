@@ -552,7 +552,7 @@ shell is busy instead of queueing."
                         :vsplit (--agent-shell-here #'agent-shell-new-shell))
   (evil-ex-define-cmd "cl" #'agent-shell-restart)
   :config
-
+  (evil-ex-define-cmd "cbr" #'agent-shell-rename-session)
   (defun --agent-shell-welcome (_config)
     "\n Once men turned their thinking over to machines in the hope that this
 would set them free. But that only permitted other men with machines to
