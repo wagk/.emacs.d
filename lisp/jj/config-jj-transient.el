@@ -288,7 +288,10 @@ Filesets come last, as everything after \"--\" is positional."
                 process-environment)))
     (erase-buffer)
     (apply #'process-file "jj" nil t nil
-           "--no-pager" "--color=always" config-jj-transient--view-argv)
+           "--no-pager" "--color=always"
+           ;; Not `--git', with which `log' would always show patches.
+           "--config=ui.diff-formatter=\":git\""
+           config-jj-transient--view-argv)
     (let ((ansi-color-apply-face-function
            #'ansi-color-apply-text-property-face))
       (ansi-color-apply-on-region (point-min) (point-max)))
@@ -502,7 +505,7 @@ The menu's scope must be the subcommand words the option belongs to.")
   :reader #'config-jj-transient--read-filesets)
 
 (transient-define-group config-jj-transient--diff-arguments
-  ["Diff format"
+  ["Diff format (default: git)"
    ("-F" "Format" "--"
     :class transient-switches
     :argument-format "--%s"

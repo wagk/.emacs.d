@@ -314,6 +314,21 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
               (should (equal "second\n" (buffer-string))))
           (kill-buffer buffer))))))
 
+(ert-deftest config-jj-transient-view-prefers-git ()
+  "Diffs are in Git format unless a flag asks for another one."
+  (config-jj-transient-tests--with-repo
+    (save-window-excursion
+      (cl-flet ((shown (&rest argv)
+                  (let ((buffer (config-jj-transient--view argv)))
+                    (unwind-protect
+                        (with-current-buffer buffer (buffer-string))
+                      (kill-buffer buffer)))))
+        (dolist (argv '(("diff" "-r=@-") ("show" "-r=@-") ("log" "-r=@-" "--patch")))
+          (should (string-search "diff --git" (apply #'shown argv))))
+        (should-not (string-search "diff --git" (shown "log" "-r=@-")))
+        (should-not (string-search "diff --git"
+                                   (shown "diff" "-r=@-" "--summary")))))))
+
 ;;; The file menu
 
 (defmacro config-jj-transient-tests--with-history (&rest body)
