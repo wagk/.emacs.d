@@ -17,7 +17,8 @@
 ;;   :read     values to prompt for, or to take from the current buffer;
 ;;             see `config-jj-transient--read'
 ;;   :how      `run' (asynchronous, result echoed), `view' (output in a
-;;             buffer) or `term' (for jj's own terminal interfaces)
+;;             buffer, in `diff-mode' where it parses as a diff) or `term'
+;;             (for jj's own terminal interfaces)
 ;;   :confirm  question to ask first, for what `jj undo' cannot undo
 
 (require 'cl-lib)
@@ -25,6 +26,7 @@
 (require 'ansi-color)
 (require 'transient)
 (require 'with-editor)
+(require 'config-jj-show-mode)
 
 (eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
 
@@ -65,17 +67,24 @@ Return nil if jj fails, so that prompts degrade to free text."
 FILE is relative to the root; COMMIT, unlike a change id, always names
 exactly the content shown.")
 
+(defvar-local config-jj-transient--view nil
+  "The (DIRECTORY . ARGV) whose output the current buffer shows, if any.")
+(put 'config-jj-transient--view 'permanent-local t)
+
 (cl-defun config-jj-transient--revision-at-point ()
   "Return the revision of a snapshot, or on this line of a jj view, or nil.
 Change ids are spelled with the letters k to z only."
   (cond
    (config-jj-transient--snapshot (car config-jj-transient--snapshot))
-   ((derived-mode-p 'config-jj-transient-view-mode)
+   (config-jj-transient--view
     (save-excursion
       (let ((case-fold-search nil))
         (beginning-of-line)
-        (when (re-search-forward (rx bow (>= 8 (any "k-z")) eow)
-                                 (line-end-position) t)
+        (when (and (not (and (derived-mode-p 'diff-mode)
+                             ;; Code and file names, not jj's own words.
+                             (looking-at-p (rx (or (any "-+ @") "diff ")))))
+                   (re-search-forward (rx bow (>= 8 (any "k-z")) eow)
+                                      (line-end-position) t))
           (match-string-no-properties 0)))))))
 
 (cl-defun config-jj-transient--candidates (argv)
@@ -276,12 +285,17 @@ Filesets come last, as everything after \"--\" is positional."
 
 (define-derived-mode config-jj-transient-view-mode special-mode "jj"
   "Major mode for the output of a jj command; reverting reruns it."
-  (setq-local revert-buffer-function #'config-jj-transient--render)
   (setq truncate-lines t))
 
-(defvar-local config-jj-transient--view-argv nil
-  "The jj arguments whose output the current buffer shows.")
-(put 'config-jj-transient--view-argv 'permanent-local t)
+(define-derived-mode config-jj-transient-diff-mode config-jj-show-mode "jj-diff"
+  "Major mode for the output of a jj command that `diff-mode' can parse.")
+
+(cl-defun config-jj-transient--diff-view-p (argv)
+  "Return non-nil if `diff-mode' can parse the output of jj ARGV.
+Within a graph, diffs are indented."
+  (and (member "--git" argv)
+       (or (member (car argv) '("diff" "interdiff" "show"))
+           (member "--no-graph" argv))))
 
 (cl-defun config-jj-transient--buffer-name (argv)
   "Return a buffer name for ARGV: its subcommand words and the repository."
@@ -293,21 +307,34 @@ Filesets come last, as everything after \"--\" is positional."
 
 (cl-defun config-jj-transient--render (&rest _)
   "Fill the current view buffer by running its jj command."
-  (let* ((inhibit-read-only t)
-         (windows (get-buffer-window-list nil nil t))
-         (lines (mapcar (lambda (window)
-                          (line-number-at-pos (window-point window)))
-                        windows))
-         (process-environment
-          (cons (format "COLUMNS=%d"
-                        (if windows (window-max-chars-per-line (car windows)) 80))
-                process-environment)))
+  (pcase-let*
+      ((`(,directory . ,argv) config-jj-transient--view)
+       (diff (config-jj-transient--diff-view-p argv))
+       (inhibit-read-only t)
+       (windows (get-buffer-window-list nil nil t))
+       (lines (mapcar (lambda (window)
+                        (line-number-at-pos (window-point window)))
+                      windows))
+       (process-environment
+        (cons (format "COLUMNS=%d"
+                      (if windows (window-max-chars-per-line (car windows)) 80))
+              process-environment)))
+    (setq default-directory directory)
     (erase-buffer)
     (apply #'process-file "jj" nil t nil
-           "--no-pager" "--color=always" config-jj-transient--view-argv)
-    (let ((ansi-color-apply-face-function
-           #'ansi-color-apply-text-property-face))
-      (ansi-color-apply-on-region (point-min) (point-max)))
+           "--no-pager" (if diff "--color=never" "--color=always") argv)
+    ;; Only now: `diff-mode' looks at the text to tell what kind it is.
+    (if diff
+        (progn
+          (config-jj-transient-diff-mode)
+          ;; The paths in the diff are relative to the root.
+          (setq default-directory (expand-file-name (config-jj-transient--root))))
+      (config-jj-transient-view-mode)
+      (let ((ansi-color-apply-face-function
+             #'ansi-color-apply-text-property-face))
+        (ansi-color-apply-on-region (point-min) (point-max))))
+    (setq-local revert-buffer-function #'config-jj-transient--render)
+    (set-buffer-modified-p nil)
     (goto-char (point-min))
     (cl-loop for window in windows
              for line in lines
@@ -321,9 +348,7 @@ Filesets come last, as everything after \"--\" is positional."
         (buffer (get-buffer-create (config-jj-transient--buffer-name argv))))
     ;; Display first: the output is formatted to the width of the window.
     (pop-to-buffer buffer)
-    (config-jj-transient-view-mode)
-    (setq default-directory directory
-          config-jj-transient--view-argv argv)
+    (setq config-jj-transient--view (cons directory argv))
     (config-jj-transient--render)
     buffer))
 
@@ -331,7 +356,7 @@ Filesets come last, as everything after \"--\" is positional."
   "Rerun the visible jj views belonging to the repository at ROOT."
   (dolist (buffer (buffer-list))
     (with-current-buffer buffer
-      (when (and (derived-mode-p 'config-jj-transient-view-mode)
+      (when (and config-jj-transient--view
                  (get-buffer-window buffer t)
                  (equal root (config-jj-transient--root)))
         (config-jj-transient--render)))))
@@ -1320,7 +1345,8 @@ Elsewhere, fall back to `config-jj-transient'."
 (with-eval-after-load 'evil
   (general-define-key
    :states 'normal
-   :keymaps 'config-jj-transient-view-mode-map
+   :keymaps '(config-jj-transient-view-mode-map
+              config-jj-transient-diff-mode-map)
    "q"  #'quit-window
    "gr" #'revert-buffer)
   (general-define-key

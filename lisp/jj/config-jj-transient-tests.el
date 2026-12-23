@@ -338,6 +338,58 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
                                                  prefix key args))
                                 t)))))))
 
+(ert-deftest config-jj-transient-diff-views ()
+  "Git diffs open in `diff-mode', which finds the changed file and line."
+  (config-jj-transient-tests--with-history
+    ;; Paths in the output are relative to the root, filesets are not.
+    (let ((default-directory (file-name-directory path)))
+      (dolist (argv '(("diff" "--git" "--" "cwd:\"f (1).txt\"")
+                      ("show" "--git")
+                      ("log" "--no-graph" "--patch" "--git" "-r=@")))
+        (with-current-buffer (config-jj-transient--view argv)
+          (dotimes (_ 2)
+            (should (derived-mode-p 'diff-mode))
+            (should buffer-read-only)
+            (goto-char (point-min))
+            (re-search-forward (rx bol "+4"))
+            (save-window-excursion
+              (diff-goto-source)
+              (should (eq file (current-buffer)))
+              (should (equal 4 (line-number-at-pos))))
+            ;; Rerunning still resolves the fileset.
+            (revert-buffer))))
+      (with-current-buffer (config-jj-transient--view '("show" "--git"))
+        (goto-char (point-min))
+        (re-search-forward "^Change ID")
+        (should (equal "" (config-jj-transient-tests--description
+                           (config-jj-transient--revision-at-point)))))
+      ;; A word of the diff can look like a change id.
+      (write-region "nonsupport\n" nil path nil 'silent)
+      (with-current-buffer (config-jj-transient--view '("diff" "--git"))
+        (goto-char (point-min))
+        (re-search-forward "nonsupport")
+        (should-not (config-jj-transient--revision-at-point)))
+      ;; The graph indents diffs, and other formats are not diffs.
+      (dolist (argv '(("log" "--patch" "--git" "-r=@") ("diff" "--stat")
+                      ("status")))
+        (with-current-buffer (config-jj-transient--view argv)
+          (should-not (derived-mode-p 'diff-mode))
+          (should (derived-mode-p 'config-jj-transient-view-mode)))))))
+
+(ert-deftest config-jj-show-mode-description-face ()
+  "Indented code in a hunk is not mistaken for the description."
+  (with-temp-buffer
+    (insert "Commit ID: 12ab\n\n    about\n\ndiff --git a/f b/f\n"
+            "--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n     code\n-2\n+X\n")
+    (config-jj-show-mode)
+    (font-lock-ensure)
+    (cl-flet ((face (text)
+                (goto-char (point-min))
+                (search-forward text)
+                (get-text-property (1- (point)) 'face)))
+      (should (eq 'config-jj-show-description (face "about")))
+      (should-not (eq 'config-jj-show-description (face "code"))))))
+
 ;;; The file menu
 
 (defmacro config-jj-transient-tests--with-history (&rest body)

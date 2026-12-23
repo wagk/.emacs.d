@@ -1,5 +1,6 @@
 ;; -*- lexical-binding: t; -*-
 
+(require 'cl-lib)
 (require 'diff-mode)
 
 (eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
@@ -41,12 +42,23 @@
   "Template for `jj show'.
 Produces header lines compatible with `config-jj-show-mode' font-lock.")
 
+(cl-defun config-jj-show--match-description (limit)
+  "Font-lock matcher for a description line before LIMIT.
+Context lines of a hunk may be indented as much, so skip those."
+  (cl-loop while (re-search-forward (rx bol (>= 4 " ") (group (+ nonl))) limit t)
+           thereis (save-match-data
+                     (save-excursion
+                       (forward-line 0)
+                       (or (not (re-search-backward
+                                 (rx bol (or "@@ " "Commit ID:")) nil t))
+                           (not (looking-at-p "@@ ")))))))
+
 (defvar config-jj-show-mode-font-lock-keywords
   `((,(rx bol (group (or "Commit ID" "Change ID" "Author" "Committer" "Bookmarks")
                      (* nonl) ":") (group (* nonl)))
      (1 'config-jj-show-header-key)
      (2 'config-jj-show-header-value))
-    (,(rx bol (>= 4 " ") (group (+ nonl)))
+    (config-jj-show--match-description
      (1 'config-jj-show-description)))
   "Font-lock keywords for jj show header lines.")
 
