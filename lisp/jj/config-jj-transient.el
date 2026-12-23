@@ -28,11 +28,14 @@
 
 (eval-when-compile (require 'general nil t)) ;; `general-define-key' macro
 
+(declare-function config-jj-blame-mode "config-jj-blame-mode")
 (declare-function config-jj-org-link--fileset "config-jj-org-link")
 (declare-function config-jj-org-link--show-snapshot "config-jj-org-link")
 (declare-function dired-get-marked-files "dired")
 (declare-function evil-normalize-keymaps "evil-core")
 (declare-function ghostel-exec "ghostel")
+(defvar config-jj-blame-mode)
+(defvar config-jj-blame-source)
 (defvar ghostel-kill-buffer-on-exit)
 (defvar ghostel-exit-functions)
 
@@ -182,9 +185,9 @@ ARGV is the command so far, which jj uses to narrow the candidates.
 ITEM is a flag whose value to read, the prompt for a positional
 argument, or one of the symbols `filesets', `path' and `directory'.
 
-These ask nothing: `this-files' and `this-path' are the files or the
-only file of the buffer, `this-line' is the revision that introduced
-the current line, and (this-revision FORMAT) is the buffer's revision."
+These ask nothing: `this-files' are the files of the buffer, `this-line'
+is the revision that introduced the current line, and
+(this-revision FORMAT) is the buffer's revision."
   (cl-flet ((required (value)
               (if (member value '(nil ""))
                   (user-error "jj %s: aborted, nothing entered"
@@ -199,9 +202,6 @@ the current line, and (this-revision FORMAT) is the buffer's revision."
                         (config-jj-transient--current-file)
                         'config-jj-transient--history))))
       ('this-files (config-jj-transient--current-filesets))
-      ('this-path
-       ;; A plain path, for the subcommands that do not take filesets.
-       (list "--" (required (config-jj-transient--current-file))))
       ('this-line
        (list (concat "-r=" (or (config-jj-transient--line-revision)
                                (user-error "jj knows no change for this line")))))
@@ -438,7 +438,7 @@ Descriptions are edited in this Emacs, through `with-editor'."
       (unless (yes-or-no-p question) (user-error "Aborted")))
     ;; jj only sees what is on disk.
     (when (and (seq-intersection (oref action read)
-                                 '(this-files this-path this-line))
+                                 '(this-files this-line))
                (config-jj-transient--visited-file)
                (buffer-modified-p))
       (cond ((y-or-n-p (format "Save %s first? " (buffer-name)))
@@ -902,8 +902,7 @@ The menu's scope must be the subcommand words the option belongs to.")
     ("f" "List" config-jj-transient-do :words ("file" "list") :how view)
     ("s" "Show" config-jj-transient-do
      :words ("file" "show") :read (filesets) :how view)
-    ("a" "Annotate" config-jj-transient-do
-     :words ("file" "annotate") :read (path) :how view)
+    ("a" "Blame" config-jj-transient-blame-file)
     ("/" "Search" config-jj-transient-do
      :words ("file" "search" "--line-number") :read ("--pattern") :how view)]
    ["Change"
@@ -959,11 +958,15 @@ revisions deleting FILE are skipped."
 
 (cl-defun config-jj-transient--replace-snapshot (show)
   "Call SHOW to select another version of the file, keeping the line.
-The snapshot being left is killed, so that stepping leaves no trail."
+The snapshot being left is killed, so that stepping leaves no trail.
+If it was being blamed, so is the one shown instead."
   (let ((old (and config-jj-transient--snapshot (current-buffer)))
+        (blame (bound-and-true-p config-jj-blame-mode))
         (line (line-number-at-pos nil t))
         (column (current-column)))
     (funcall show)
+    (when (and blame config-jj-transient--snapshot)
+      (config-jj-blame-mode))
     (save-restriction
       (widen)
       (goto-char (point-min))
@@ -975,15 +978,28 @@ The snapshot being left is killed, so that stepping leaves no trail."
 (cl-defun config-jj-transient--show-version (version file)
   "Show FILE, relative to the root, as of VERSION in this window."
   (pcase-let ((`(,commit ,label) version)
-              (root (expand-file-name (config-jj-transient--root))))
-    (config-jj-transient--replace-snapshot
-     (lambda ()
-       (let ((display-buffer-overriding-action '(display-buffer-same-window)))
-         (config-jj-org-link--show-snapshot root commit file))
-       (setq config-jj-transient--snapshot (cons commit file)
-             header-line-format (string-replace
-                                 "%" "%%" (format " %s  %s" file label)))
-       (config-jj-transient-snapshot-mode)))))
+              (root (expand-file-name (config-jj-transient--root)))
+              (display-buffer-overriding-action '(display-buffer-same-window)))
+    (config-jj-org-link--show-snapshot root commit file)
+    ;; A reused buffer has lost its blame mode, but not the overlays.
+    (remove-overlays (point-min) (point-max) 'config-jj-blame t)
+    (setq config-jj-transient--snapshot (cons commit file)
+          header-line-format (string-replace
+                              "%" "%%" (format " %s  %s" file label)))
+    (setq-local config-jj-blame-source (cons (expand-file-name file root) commit))
+    (config-jj-transient-snapshot-mode)))
+
+(cl-defun config-jj-transient--version-at (revset file)
+  "Return the version of FILE at REVSET, or signal if it has none."
+  (let ((version (config-jj-transient--version revset file)))
+    (unless (nth 2 version)
+      (user-error "No %s at %s" file revset))
+    version))
+
+(cl-defun config-jj-transient--step-to-version (version file)
+  "Show VERSION of FILE instead of the version in this window."
+  (config-jj-transient--replace-snapshot
+   (lambda () (config-jj-transient--show-version version file))))
 
 (cl-defun config-jj-transient--root-file ()
   "Return the current file relative to the root."
@@ -997,7 +1013,7 @@ The snapshot being left is killed, so that stepping leaves no trail."
   "Show the current file as of the previous change that touched it."
   (interactive)
   (let ((file (config-jj-transient--root-file)))
-    (config-jj-transient--show-version
+    (config-jj-transient--step-to-version
      (or (config-jj-transient--adjacent-version
           'previous (car config-jj-transient--snapshot) file)
          (user-error "No earlier version of %s" file))
@@ -1011,18 +1027,16 @@ The snapshot being left is killed, so that stepping leaves no trail."
                           (user-error "This is the newest version of %s" file)))
               (version (config-jj-transient--adjacent-version
                         'next commit file)))
-        (config-jj-transient--show-version version file)
+        (config-jj-transient--step-to-version version file)
       (config-jj-transient-visit-file))))
 
 (cl-defun config-jj-transient-goto-version (revset)
   "Show the current file as of REVSET."
   (interactive (list (config-jj-transient--complete
                       '("file" "show" "-r" "") "Version at: ")))
-  (let* ((file (config-jj-transient--root-file))
-         (version (config-jj-transient--version revset file)))
-    (unless (nth 2 version)
-      (user-error "No %s at %s" file revset))
-    (config-jj-transient--show-version version file)))
+  (let ((file (config-jj-transient--root-file)))
+    (config-jj-transient--step-to-version
+     (config-jj-transient--version-at revset file) file)))
 
 (cl-defun config-jj-transient-visit-file ()
   "Visit the working-copy file of the current snapshot."
@@ -1032,6 +1046,27 @@ The snapshot being left is killed, so that stepping leaves no trail."
     (unless (file-exists-p path)
       (user-error "%s is not in the working copy" path))
     (config-jj-transient--replace-snapshot (lambda () (find-file path)))))
+
+(transient-define-suffix config-jj-transient-blame-file (path &optional revset)
+  "Blame PATH, as of REVSET if the menu has a revision."
+  (interactive
+   (list (car (config-jj-transient--read 'path '("file" "annotate")))
+         (transient-arg-value "-r=" (transient-args 'config-jj-transient-file))))
+  (require 'config-jj-blame-mode)
+  (require 'config-jj-org-link)
+  (let ((file (file-relative-name path (config-jj-transient--root))))
+    (if revset
+        (config-jj-transient--show-version
+         (config-jj-transient--version-at revset file) file)
+      (find-file path))
+    (unless config-jj-blame-mode (config-jj-blame-mode))))
+
+(cl-defun config-jj-transient-quit-snapshot ()
+  "Leave the blame of a snapshot, or else the snapshot itself."
+  (interactive)
+  (if (bound-and-true-p config-jj-blame-mode)
+      (config-jj-blame-mode -1)
+    (kill-current-buffer)))
 
 (defvar config-jj-transient-snapshot-mode-map (make-sparse-keymap)
   "Keymap active while `config-jj-transient-snapshot-mode' is on.")
@@ -1110,10 +1145,7 @@ Elsewhere, fall back to `config-jj-transient'."
     ("g" "Status" config-jj-transient-do :words ("status") :how view)]
    ["Blame"
     :if config-jj-transient--one-file-p
-    ("b" "Blame" config-jj-blame-mode :if-not config-jj-transient--snapshot-p)
-    ("B" "Annotate" config-jj-transient-do
-     :words ("file" "annotate") :read ((this-revision "-r=%s") this-path)
-     :how view)
+    ("b" "Blame" config-jj-blame-mode)
     ("o" "Show change of line" config-jj-transient-do
      :words ("show") :read (this-line) :how view)
     ("e" "Edit change of line" config-jj-transient-do
@@ -1294,7 +1326,7 @@ Elsewhere, fall back to `config-jj-transient'."
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-snapshot-mode-map
-   "q"  #'kill-current-buffer
+   "q"  #'config-jj-transient-quit-snapshot
    "[[" #'config-jj-transient-previous-version
    "]]" #'config-jj-transient-next-version))
 

@@ -107,16 +107,29 @@ Returns a plist (:line-num :change-id :prefix-len :author :date) or nil."
               :author (substring line 9 17)
               :date (substring line 18 37))))))
 
-(cl-defun config-jj-blame--get-annotations (file)
-  "Run `jj file annotate' on FILE and return parsed annotations.
+(defvar-local config-jj-blame-source nil
+  "The (FILE . REVISION) shown by a buffer that visits no file, or nil.
+Set by whatever shows FILE as of REVISION, so that it can be blamed.")
+
+(defvar-local config-jj-blame--was-read-only nil
+  "Whether the buffer was read-only before being blamed.")
+
+(cl-defun config-jj-blame--directory (file)
+  "Return the directory of FILE, or `default-directory' if it is gone."
+  (let ((directory (file-name-directory file)))
+    (if (file-directory-p directory) directory default-directory)))
+
+(cl-defun config-jj-blame--get-annotations (file &optional (revision "@"))
+  "Run `jj file annotate' on FILE at REVISION and return parsed annotations.
 Each entry is a plist; see `config-jj-blame--parse-line'."
-  (let ((default-directory (file-name-directory file)))
+  (let ((default-directory (config-jj-blame--directory file)))
     (with-temp-buffer
       (let ((exit-code (call-process "jj" nil t nil
                                      "--no-pager" "file" "annotate"
                                      "--color=never"
+                                     "-r" revision
                                      "-T" config-jj-blame--template
-                                     (file-name-nondirectory file))))
+                                     (file-relative-name file))))
         (unless (zerop exit-code)
           (error "jj file annotate failed: %s" (buffer-string)))
         (goto-char (point-min))
@@ -229,22 +242,28 @@ ANNOTATIONS must be sorted by line number (ascending)."
 (cl-defun config-jj-blame-enable ()
   "Activate jj blame overlays in the current buffer."
   (interactive)
-  (let ((file (or buffer-file-name
-                  (user-error "Buffer is not visiting a file"))))
+  (pcase-let ((`(,file . ,revision)
+               (or config-jj-blame-source
+                   (list (or buffer-file-name
+                             (user-error "Buffer is not visiting a file"))))))
     (unless (locate-dominating-file file ".jj")
       (user-error "Not in a jj repository"))
     (when (buffer-modified-p)
       (message "Saving buffer before applying jj annotation overlay")
       (save-buffer))
     (let ((wc-id (when config-jj-blame-mark-working-copy
-                   (config-jj-blame--working-copy-id (file-name-directory file)))))
-      (config-jj-blame--add-overlays (config-jj-blame--get-annotations file) wc-id))
+                   (config-jj-blame--working-copy-id
+                    (config-jj-blame--directory file)))))
+      (config-jj-blame--add-overlays
+       (config-jj-blame--get-annotations file (or revision "@")) wc-id))
+    (setq config-jj-blame--was-read-only buffer-read-only)
     (read-only-mode 1)))
 
 (cl-defun config-jj-blame-disable ()
   "Deactivate jj blame overlays in the current buffer."
   (config-jj-blame--remove-overlays)
-  (read-only-mode -1))
+  (unless config-jj-blame--was-read-only
+    (read-only-mode -1)))
 
 (defvar config-jj-blame-mode-map (make-sparse-keymap)
   "Keymap active while `config-jj-blame-mode' is on.")

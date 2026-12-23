@@ -409,7 +409,6 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
              ("D" config-jj-transient-diff "-r=@" ("--" ,quoted))
              ("l" view "log" "-r=::@" "--" ,quoted)
              ("L" config-jj-transient-log "-r=::@" ("--" ,quoted))
-             ("B" view "file" "annotate" "-r=@" "--" "f (1).txt")
              ("g" view "status")))
         (should (equal (cons keys expected)
                        (cons keys (config-jj-transient-tests--file keys)))))
@@ -420,9 +419,7 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
              `((", c" run "restore" ,(concat "--from=" rev) "--" ,quoted)
                ("d" view "diff" "--git" ,(concat "-r=" rev) "--" ,quoted)
                ("D" config-jj-transient-diff ,(concat "-r=" rev) ("--" ,quoted))
-               ("L" config-jj-transient-log ,(concat "-r=::" rev) ("--" ,quoted))
-               ("B" view "file" "annotate" ,(concat "-r=" rev)
-                "--" "f (1).txt")))
+               ("L" config-jj-transient-log ,(concat "-r=::" rev) ("--" ,quoted))))
           (should (equal (cons keys expected)
                          (cons keys (config-jj-transient-tests--file keys)))))))))
 
@@ -437,10 +434,6 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
       (should (equal 5 (length (split-string
                                 (jj '("log" "--no-graph" "-T=change_id ++ '\n'")
                                     '((this-revision "-r=::%s") this-files))
-                                "\n" t))))
-      (should (equal 4 (length (split-string
-                                (jj '("file" "annotate")
-                                    '((this-revision "-r=%s") this-path))
                                 "\n" t))))
       (jj '("squash") '(this-files))
       (should (equal "" (jj '("diff" "--summary") '(this-files)))))))
@@ -474,6 +467,50 @@ follows, and `@' adds line 4.  FILE is bound to the file's buffer."
                   :type 'user-error)
     (config-jj-transient-visit-file)
     (should (eq file (current-buffer)))))
+
+(defun config-jj-transient-tests--blamed ()
+  "Return the description of the change blamed for each line."
+  (mapcar (lambda (ov) (config-jj-transient-tests--description
+                        (overlay-get ov 'config-jj-blame-change-id)))
+          (sort (seq-filter (lambda (ov) (overlay-get ov 'config-jj-blame))
+                            (overlays-in (point-min) (point-max)))
+                :key #'overlay-start)))
+
+(ert-deftest config-jj-transient-file-blame ()
+  "Blame works in snapshots, as of their revision, and follows stepping."
+  (config-jj-transient-tests--with-history
+    (config-jj-transient-tests--file "b")
+    (should (equal '("three" "three" "four 100%" "")
+                   (config-jj-transient-tests--blamed)))
+    (config-jj-transient-previous-version)
+    (should (equal '("three" "three" "four 100%")
+                   (config-jj-transient-tests--blamed)))
+    (config-jj-transient-previous-version)
+    (should (equal '("three" "three") (config-jj-transient-tests--blamed)))
+    (config-jj-transient-quit-snapshot)
+    (should-not (config-jj-transient-tests--blamed))
+    (should buffer-read-only)
+    (config-jj-transient-tests--file "b")
+    (should (equal '("three" "three") (config-jj-transient-tests--blamed)))
+    (config-jj-transient-visit-file)
+    (config-jj-blame-mode -1)
+    (should-not buffer-read-only)))
+
+(ert-deftest config-jj-transient-blame-from-files-menu ()
+  "The Files menu blames the chosen file, at the menu's revision."
+  (config-jj-transient-tests--with-history
+    (cl-letf (((symbol-function 'transient-args) (lambda (_) nil)))
+      (config-jj-transient-blame-file "f (1).txt")
+      (should (eq file (current-buffer)))
+      (should (equal 4 (length (config-jj-transient-tests--blamed)))))
+    (config-jj-transient-blame-file "f (1).txt" "subject('three')")
+    (should (equal "three" (car (config-jj-transient-tests--shown))))
+    (should (equal 2 (length (config-jj-transient-tests--blamed))))
+    ;; The same version again reuses the buffer.
+    (config-jj-transient-goto-version "subject('three')")
+    (should (equal 2 (length (config-jj-transient-tests--blamed))))
+    (should-error (config-jj-transient-blame-file "f (1).txt" "subject('two')")
+                  :type 'user-error)))
 
 (ert-deftest config-jj-transient-file-line-revision ()
   (config-jj-transient-tests--with-history
