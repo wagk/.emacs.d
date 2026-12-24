@@ -103,7 +103,7 @@ Every prompt is answered with \"main\"."
                        (seq-filter (lambda (w) (string-prefix-p "-" w)) words)
                        (cl-loop for r in (oref action read)
                                 for flag = (pcase r
-                                             (`(,(or 'this-revision 'this-change)
+                                             (`(,(or 'this-revision 'this-item)
                                                 ,format)
                                               format)
                                              ((pred stringp) r))
@@ -497,7 +497,7 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
 
 ;; [SLOP] Written by Claude.
 (ert-deftest config-jj-transient-view-modes ()
-  "Only output about changes gets the mode whose keys act on a change."
+  "The mode of a view follows from what its lines are."
   (config-jj-transient-tests--with-repo
     (config-jj-transient-tests--jj "git" "remote" "add" "origin" "/nonexistent")
     (save-window-excursion
@@ -507,28 +507,306 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
               ("log") ("evolog") ("status") ("show" "--no-patch")
               ("show" "--stat") ("operation" "show") ("operation" "diff"))
              (config-jj-transient-diff-mode ("show" "--git") ("diff" "--git"))
+             (config-jj-transient-workspace-mode ("workspace" "list"))
+             (config-jj-transient-bookmark-mode ("bookmark" "list"))
+             (config-jj-transient-tag-mode ("tag" "list"))
+             (config-jj-transient-operation-mode ("operation" "log"))
+             (config-jj-transient-remote-mode ("git" "remote" "list"))
+             (config-jj-transient-file-mode
+              ("file" "list") ("resolve" "--list") ("diff" "--summary")
+              ("diff" "--types") ("diff" "--name-only"))
+             (config-jj-transient-grep-mode
+              ("file" "search" "--pattern=a")
+              ("file" "search" "--pattern=a" "-r=@"))
+             ;; The working copy may not have these lines.
              (config-jj-transient-view-mode
-              ("workspace" "list") ("bookmark" "list") ("tag" "list")
-              ("operation" "log") ("git" "remote" "list") ("file" "list")
-              ("diff" "--stat") ("diff" "--color-words"))))
+              ("file" "search" "--pattern=a" "-r=main")
+              ("diff" "--stat") ("diff" "--color-words") ("version"))))
         (dolist (argv argvs)
           (with-current-buffer (config-jj-transient--view argv)
-            (should (equal (list argv mode) (list argv major-mode)))))))))
+            (should (equal (list argv mode) (list argv major-mode)))
+            (should buffer-read-only)
+            (should (eq revert-buffer-function
+                        #'config-jj-transient--render))))))))
 
 ;; [SLOP] Written by Claude.
 (ert-deftest config-jj-transient-view-keys ()
-  "Views share some keys, but only those about changes have the change menu."
+  "Views share some keys; what RET and SPC do depends on their lines."
   (skip-unless (require 'evil nil t))
-  (cl-flet ((key (map key)
-              (lookup-key (symbol-value map) (vconcat [normal-state] (kbd key)))))
-    (dolist (map '(config-jj-transient-view-mode-map
-                   config-jj-transient-change-mode-map))
-      (should (eq 'quit-window (key map "q")))
-      (should (eq 'revert-buffer (key map "g r"))))
-    (dolist (key '("RET" "SPC"))
-      (should-not (commandp (key 'config-jj-transient-view-mode-map key)))
-      (should (eq 'config-jj-transient-change
-                  (key 'config-jj-transient-change-mode-map key))))))
+  (pcase-dolist
+      (`(,kind ,ret ,spc)
+       '(("view" nil nil)
+         ("change" config-jj-transient-change config-jj-transient-change)
+         ("workspace" config-jj-transient-open-workspace
+          config-jj-transient-this-workspace)
+         ("bookmark" config-jj-transient-show-at-point
+          config-jj-transient-this-bookmark)
+         ("tag" config-jj-transient-show-at-point config-jj-transient-this-tag)
+         ("operation" config-jj-transient-show-operation
+          config-jj-transient-this-operation)
+         ("remote" config-jj-transient-this-remote config-jj-transient-this-remote)
+         ("file" config-jj-transient-visit-listed-file
+          config-jj-transient-file-dispatch)
+         ("grep" compile-goto-error nil)))
+    (let ((map (symbol-value
+                (intern (format "config-jj-transient-%s-mode-map" kind)))))
+      (cl-flet ((key (key)
+                  (let ((command (lookup-key
+                                  map (vconcat [normal-state] (kbd key)))))
+                    (and (symbolp command) command))))
+        (should (equal (list kind 'quit-window 'revert-buffer ret spc)
+                       (list kind (key "q") (key "g r")
+                             (key "RET") (key "SPC"))))))))
+
+(defmacro config-jj-transient-tests--at (argv text &rest body)
+  "Run BODY in the view of jj ARGV, with point after TEXT."
+  (declare (indent 2) (debug t))
+  `(save-window-excursion
+     (with-current-buffer (config-jj-transient--view ,argv)
+       (goto-char (point-min))
+       (search-forward ,text)
+       ,@body)))
+
+(defun config-jj-transient-tests--press-item (prefix key)
+  "Press KEY in PREFIX as opened on the item at point."
+  (let ((item (config-jj-transient--item-at-point)))
+    (cl-letf (((symbol-function 'transient-scope) (lambda (&rest _) item)))
+      (config-jj-transient-tests--press prefix key))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-items ()
+  "Each listing yields the name on the line, as jj prints it."
+  (config-jj-transient-tests--with-repo
+    (let ((workspace (make-temp-file "jj-workspace-" t)))
+      (unwind-protect
+          (cl-flet ((item (argv text)
+                      (config-jj-transient-tests--at argv text
+                        (condition-case nil
+                            (config-jj-transient--item-at-point)
+                          (user-error nil)))))
+            (config-jj-transient-tests--jj "git" "remote" "add" "origin" "/x")
+            (config-jj-transient-tests--jj
+             "bookmark" "create" "\"fix(x)\"" "gone" "--to=main")
+            (config-jj-transient-tests--jj "tag" "set" "v1.0" "-r=main")
+            (config-jj-transient-tests--jj
+             "workspace" "add" "--name=ws 2" (expand-file-name "w" workspace))
+            (should (equal "default" (item '("workspace" "list") "default")))
+            (should (equal "ws 2" (item '("workspace" "list") "ws 2")))
+            (should (equal "main" (item '("bookmark" "list") "main")))
+            (should (equal "fix(x)" (item '("bookmark" "list") "fix(x)")))
+            (should (equal "v1.0" (item '("tag" "list") "v1.0")))
+            (should (equal "origin" (item '("git" "remote" "list") "/x")))
+            ;; Errors are no names.
+            (should-not (item '("bookmark" "list" "-r=nonexistent") "Error"))
+            (config-jj-transient-tests--at '("workspace" "list") "ws 2"
+              (config-jj-transient-open-workspace)
+              (should (derived-mode-p 'dired-mode))
+              (should (file-equal-p default-directory
+                                    (expand-file-name "w" workspace)))
+              (kill-buffer))
+            (let ((ids (split-string
+                        (config-jj-transient-tests--jj
+                         "operation" "log" "--no-graph" "--limit=2"
+                         "-T" "id.short() ++ \"\\n\"")
+                        "\n" t)))
+              (dolist (flags '(nil ("--no-graph") ("--op-diff")))
+                (dolist (id ids)
+                  (config-jj-transient-tests--at
+                      `("operation" "log" "--limit=2" ,@flags) id
+                    (should (equal id (config-jj-transient--item-at-point)))
+                    ;; Its description is on the next line.
+                    (forward-line 1)
+                    (should (equal id (config-jj-transient--item-at-point))))))))
+        (delete-directory workspace t)))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-remote-bookmark-items ()
+  "A tracked remote belongs to its bookmark, an untracked one to none."
+  (config-jj-transient-tests--with-repo
+    (cl-letf (((symbol-function 'config-jj-transient--output)
+               (lambda (_) "main: kkkkkkkk 01234567 first
+  @origin (behind by 1 commits): llllllll 89abcdef second
+other@origin: mmmmmmmm 01234567 third
+gone (deleted)
+Rebased 1 descendant commits
+Warning: Some warning:
+  some file\n")))
+      (dolist (text '("main" "@origin"))
+        (config-jj-transient-tests--at '("bookmark" "list") text
+          (should (equal "main" (config-jj-transient--item-at-point)))))
+      (config-jj-transient-tests--at '("bookmark" "list") "gone"
+        (should (equal "gone" (config-jj-transient--item-at-point))))
+      ;; Neither are jj's messages, nor what is indented below them.
+      (dolist (text '("other" "Rebased" "Warning" "some file"))
+        (config-jj-transient-tests--at '("bookmark" "list") text
+          (should-error (config-jj-transient--item-at-point)
+                        :type 'user-error))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-item-actions ()
+  "The menu of each item acts on it, matching its name exactly."
+  (config-jj-transient-tests--with-repo
+    (config-jj-transient-tests--jj "git" "remote" "add" "origin" "/x")
+    (config-jj-transient-tests--jj "tag" "set" "v1" "-r=main")
+    (pcase-dolist
+        (`(,argv ,text ,menu . ,actions)
+         '((("workspace" "list") "default" "workspace"
+            ("f" run "workspace" "forget" "default"))
+           (("bookmark" "list") "main" "bookmark"
+            ("l" view "log" "-r=::\"main\"")
+            ("m" run "bookmark" "move" "exact:\"main\"" "--to=main")
+            ("r" run "bookmark" "rename" "\"main\"" "main")
+            ("d" run "bookmark" "delete" "exact:\"main\"")
+            ("f" run "bookmark" "forget" "exact:\"main\""))
+           (("tag" "list") "v1" "tag"
+            ("l" view "log" "-r=::\"v1\"")
+            ("m" run "tag" "set" "--allow-move" "-r=main" "\"v1\"")
+            ("d" run "tag" "delete" "exact:\"v1\""))
+           (("git" "remote" "list") "origin" "remote"
+            ("f" run "git" "fetch" "--remote=exact:\"origin\"")
+            ("p" config-jj-transient-push "--remote=origin")
+            ("r" run "git" "remote" "rename" "origin" "main")
+            ("u" run "git" "remote" "set-url" "origin" "main"))))
+      (config-jj-transient-tests--at argv text
+        (pcase-dolist (`(,key . ,expected) actions)
+          (should (equal (list menu key expected)
+                         (list menu key
+                               (config-jj-transient-tests--press-item
+                                (intern (concat "config-jj-transient-this-" menu))
+                                key)))))))
+    (config-jj-transient-tests--at '("operation" "log" "--limit=1") "@"
+      (let ((id (config-jj-transient--item-at-point)))
+        (pcase-dolist
+            (`(,key . ,expected)
+             `(("RET" view "operation" "show" ,id)
+               ("d" view "operation" "diff" ,(concat "--from=" id))
+               ("r" run "operation" "restore" ,id)
+               ("v" run "operation" "revert" ,id)))
+          (should (equal (cons key expected)
+                         (cons key (config-jj-transient-tests--press-item
+                                    'config-jj-transient-this-operation
+                                    key)))))))
+    ;; What deletes for good asks first.
+    (pcase-dolist (`(,argv ,text ,menu)
+                   '((("workspace" "list") "default" "workspace")
+                     (("git" "remote" "list") "origin" "remote")))
+      (config-jj-transient-tests--at argv text
+        (cl-letf (((symbol-function 'yes-or-no-p) #'ignore))
+          (should-error (config-jj-transient-tests--press-item
+                         (intern (concat "config-jj-transient-this-" menu)) "k")
+                        :type 'user-error))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-show-operation-reuses-buffer ()
+  (config-jj-transient-tests--with-repo
+    (cl-flet ((show (line)
+                (config-jj-transient-tests--at
+                    '("operation" "log" "--no-graph" "--limit=2") ""
+                  (forward-line line)
+                  (config-jj-transient-show-operation)
+                  (cons (current-buffer) (buffer-string)))))
+      (let ((new (show 0)) (old (show 3)))
+        (should (eq (car new) (car old)))
+        (should-not (equal (cdr new) (cdr old)))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-item-names-accepted ()
+  "jj itself accepts the arguments built for a name needing quotes."
+  (config-jj-transient-tests--with-repo
+    (cl-flet ((press (argv menu key)
+                (config-jj-transient-tests--at argv "x(1)"
+                  (apply #'config-jj-transient-tests--jj
+                         (cdr (config-jj-transient-tests--press-item menu key))))))
+      (config-jj-transient-tests--jj "bookmark" "create" "\"x(1)\"" "--to=@")
+      (config-jj-transient-tests--jj "tag" "set" "\"x(1)\"" "-r=@")
+      (let ((bookmarks '("bookmark" "list")) (tags '("tag" "list")))
+        (press bookmarks 'config-jj-transient-this-bookmark "l")
+        (press tags 'config-jj-transient-this-tag "l")
+        (config-jj-transient-tests--jj "bookmark" "create" "other" "--to=@-")
+        ;; The helper answers "main", which is the parent.
+        (press tags 'config-jj-transient-this-tag "m")
+        (should (string-match-p "first" (config-jj-transient-tests--jj
+                                         "tag" "list")))
+        (press tags 'config-jj-transient-this-tag "d")
+        (should (equal "" (config-jj-transient-tests--jj "tag" "list")))
+        (press bookmarks 'config-jj-transient-this-bookmark "d")
+        (let ((left (config-jj-transient-tests--jj "bookmark" "list")))
+          (should-not (string-search "x(1)" left))
+          (should (string-search "main" left))
+          (should (string-search "other" left)))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-listed-files ()
+  "Files are visited from their line, as of the listed revision."
+  (config-jj-transient-tests--with-history
+    (cl-flet ((visit (argv text)
+                (config-jj-transient-tests--at argv text
+                  (config-jj-transient-visit-listed-file)
+                  (if config-jj-transient--snapshot
+                      (config-jj-transient-tests--shown)
+                    (buffer-file-name)))))
+      (dolist (argv '(("file" "list") ("diff" "--summary") ("diff" "--types")
+                      ("diff" "--name-only")))
+        (should (equal (list argv path)
+                       (list argv (visit argv "f (1).txt")))))
+      (dolist (argv '(("file" "list" "-r=subject('three')")
+                      ("diff" "--summary" "-r=subject('three')")))
+        (should (equal '("three" "1\n2\n") (visit argv "f (1).txt"))))
+      ;; Paths are relative to where the command ran.
+      (let ((default-directory dir))
+        (should (equal path (visit '("file" "list") "sub/f (1).txt"))))
+      (should-error (visit '("diff" "--summary" "-r=nonexistent") "Error")
+                    :type 'user-error)
+      ;; The file menu acts on the working copy, so only there.
+      (config-jj-transient-tests--at '("file" "list") "f (1).txt"
+        (should (equal '(view "diff" "--git" "-r=@" "--" "cwd:\"f (1).txt\"")
+                       (config-jj-transient-tests--file "d"))))
+      (config-jj-transient-tests--at '("file" "list" "-r=main") "a.txt"
+        (should-not (config-jj-transient--current-files))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-listed-renames-and-conflicts ()
+  (config-jj-transient-tests--with-repo
+    (make-directory "d")
+    (rename-file "a.txt" "d/a.txt")
+    (dolist (argv '(("diff" "--summary") ("diff" "--types")
+                    ("diff" "--name-only")))
+      (config-jj-transient-tests--at argv "a.txt"
+        (should (equal (list argv '("d/a.txt"))
+                       (list argv (config-jj-transient--current-files))))))
+    (dolist (content '("x\n" "y\n"))
+      (config-jj-transient-tests--jj "new" "main" "-m" content)
+      (write-region content nil "b (1).txt" nil 'silent))
+    (config-jj-transient-tests--jj "new" "subject(x)" "subject(y)")
+    (config-jj-transient-tests--at '("resolve" "--list") "b (1).txt"
+      (should (equal '("b (1).txt") (config-jj-transient--current-files))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-file-search ()
+  "Matches of a search can be visited, the first one too."
+  (config-jj-transient-tests--with-history
+    (dolist (visit (list (lambda ()
+                           (goto-char (point-min))
+                           (search-forward "f (1).txt")
+                           (compile-goto-error))
+                         (lambda () (next-error 1 t))))
+      (with-current-buffer
+          (config-jj-transient--view
+           '("file" "search" "--line-number" "--pattern=^3$"))
+        (funcall visit))
+      (with-current-buffer (window-buffer)
+        (should (equal path (buffer-file-name)))
+        (should (equal 3 (line-number-at-pos)))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-show-file-from-menu ()
+  "The Files menu shows a file as a snapshot, at the menu's revision."
+  (config-jj-transient-tests--with-history
+    (cl-letf (((symbol-function 'transient-args) (lambda (_) nil)))
+      (config-jj-transient-show-file "f (1).txt"))
+    (should (equal '("" "1\n2\n3\n4\n") (config-jj-transient-tests--shown)))
+    (config-jj-transient-show-file "f (1).txt" "subject('three')")
+    (should (equal '("three" "1\n2\n") (config-jj-transient-tests--shown)))))
 
 ;; [SLOP] Written by Claude.
 (ert-deftest config-jj-transient-file-name-like-change ()

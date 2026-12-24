@@ -24,6 +24,7 @@
 (require 'cl-lib)
 (require 'crm)
 (require 'ansi-color)
+(require 'grep)
 (require 'transient)
 (require 'with-editor)
 (require 'config-jj-show-mode)
@@ -115,6 +116,80 @@ Change ids are spelled with the letters k to z only."
                (line-end-position) t)
           (match-string-no-properties 1)))))))
 
+(rx-define config-jj-transient-symbol ()
+  ;; jj quotes the names that a revset could not contain as they are.
+  (or (seq "\"" (* (or (not (any "\"\\\n")) (seq "\\" nonl))) "\"")
+      (+ (not (any " :@\"\n")))))
+
+(cl-defun config-jj-transient--item-at-point ()
+  "Return the name or id of what a jj view lists at point, or signal.
+This relies on jj's default templates."
+  (let* ((case-fold-search nil)
+         (item
+          (save-excursion
+            (forward-line 0)
+            (unless (looking-at-p (rx (or "Error" "Warning" "Hint") ": "))
+              (pcase major-mode
+                ('config-jj-transient-workspace-mode
+                 (and (looking-at (rx (group (config-jj-transient-symbol))
+                                      (? " (current)") ": "))
+                      (match-string-no-properties 1)))
+                ((or 'config-jj-transient-bookmark-mode
+                     'config-jj-transient-tag-mode)
+                 ;; Below a name, its remotes and conflicts are indented.
+                 (end-of-line)
+                 (and (re-search-backward (rx bol (not (any " \n"))) nil t)
+                      (not (looking-at-p (rx (or "Error" "Warning" "Hint") ": ")))
+                      ;; NAME@REMOTE is not the local NAME.
+                      (looking-at (rx (group (config-jj-transient-symbol))
+                                      (or ":" " (")))
+                      (match-string-no-properties 1)))
+                ('config-jj-transient-operation-mode
+                 (end-of-line)
+                 (and (re-search-backward
+                       (rx bol (* (not (any alnum "\n")))
+                           (group (= 12 hex)) (or " " eol))
+                       nil t)
+                      (match-string-no-properties 1)))
+                ('config-jj-transient-remote-mode
+                 (and (looking-at (rx (group (+ (not (any " \n")))) " "))
+                      (match-string-no-properties 1))))))))
+    (cond ((null item) (user-error "Nothing to act on here"))
+          ((string-prefix-p "\"" item) (read item))
+          (t item))))
+
+(cl-defun config-jj-transient--listed-file ()
+  "Return the file that a jj view lists at point, or nil.
+Like jj prints it, it is relative to `default-directory'."
+  (let ((case-fold-search nil)
+        (argv (cdr config-jj-transient--view)))
+    (save-excursion
+      (forward-line 0)
+      (when (and (not (looking-at-p (rx (or "Error" "Warning" "Hint") ": ")))
+                 (looking-at
+                  (cond ((equal "resolve" (car argv))
+                         (rx (group (+? nonl)) (+ " ") (+ digit) "-sided conflict"))
+                        ((member "--summary" argv) (rx nonl " " (group (+ nonl))))
+                        ((member "--types" argv) (rx nonl nonl " " (group (+ nonl))))
+                        (t (rx (group (+ nonl)))))))
+        (let ((file (match-string-no-properties 1)))
+          (if (seq-intersection argv '("--summary" "--types"))
+              ;; A rename is DIRECTORY/{OLD => NEW}/FILE, any part being empty.
+              (string-remove-prefix
+               "/" (replace-regexp-in-string
+                    (rx "{" (* (not (any "{}"))) " => "
+                        (group (* (not (any "{}")))) "}")
+                    "\\1" file))
+            file))))))
+
+(cl-defun config-jj-transient--listed-revset
+    (&optional (argv (cdr config-jj-transient--view)))
+  "Return the revset whose files jj ARGV lists, or nil if it is `@'.
+ARGV defaults to that of the current view."
+  (let ((revset (or (transient-arg-value "-r=" argv)
+                    (transient-arg-value "--to=" argv))))
+    (unless (equal "@" revset) revset)))
+
 (cl-defun config-jj-transient--candidates (argv)
   "Return an alist of (VALUE . DESCRIPTION) completing the last of ARGV.
 The last element is the word being completed, normally empty."
@@ -170,7 +245,8 @@ jj parses paths as expressions, so \"a (1).txt\" is a syntax error."
 
 (cl-defun config-jj-transient--current-files ()
   "Return the files the buffer is about, relative to `default-directory'.
-That is the visited file, the file of a snapshot, or those marked in Dired."
+That is the visited file, the file of a snapshot, those marked in Dired,
+or the one at point in a listing of the working copy."
   (cond
    (config-jj-transient--snapshot
     (list (file-relative-name
@@ -179,6 +255,9 @@ That is the visited file, the file of a snapshot, or those marked in Dired."
    ((derived-mode-p 'dired-mode)
     ;; Signals if there is no file on this line.
     (ignore-errors (dired-get-marked-files t)))
+   ((derived-mode-p 'config-jj-transient-file-mode)
+    (unless (config-jj-transient--listed-revset)
+      (ensure-list (config-jj-transient--listed-file))))
    ((config-jj-transient--visited-file)
     (list (file-relative-name (config-jj-transient--visited-file))))))
 
@@ -225,7 +304,7 @@ argument, or one of the symbols `filesets', `path' and `directory'.
 These ask nothing: `this-files' are the files of the buffer, `this-line'
 is the revision that introduced the current line,
 (this-revision FORMAT) is the buffer's revision, and
-(this-change FORMAT) is the scope of `config-jj-transient-change'."
+(this-item FORMAT) is the scope of a menu about the item at point."
   (cl-flet ((required (value)
                       (if (member value '(nil ""))
                           (user-error "jj %s: aborted, nothing entered"
@@ -245,7 +324,7 @@ is the revision that introduced the current line,
                                (user-error "jj knows no change for this line")))))
       (`(this-revision ,format)
        (list (format format (config-jj-transient--current-revision))))
-      (`(this-change ,format) (list (format format (transient-scope))))
+      (`(this-item ,format) (list (format format (transient-scope))))
       ('directory
        (list (file-local-name
               (expand-file-name
@@ -321,18 +400,66 @@ Filesets come last, as everything after \"--\" is positional."
   config-jj-transient-view-mode "jj-change"
   "Major mode for the output of a jj command that is about changes.")
 
-(defconst config-jj-transient--change-views
-  '(("log") ("evolog") ("status") ("show")
-    ("operation" "show") ("operation" "diff"))
-  "Subcommands whose output is about changes.")
+(define-derived-mode config-jj-transient-workspace-mode
+  config-jj-transient-view-mode "jj-workspace"
+  "Major mode for a list of jj workspaces.")
+
+(define-derived-mode config-jj-transient-bookmark-mode
+  config-jj-transient-view-mode "jj-bookmark"
+  "Major mode for a list of jj bookmarks.")
+
+(define-derived-mode config-jj-transient-tag-mode
+  config-jj-transient-view-mode "jj-tag"
+  "Major mode for a list of jj tags.")
+
+(define-derived-mode config-jj-transient-operation-mode
+  config-jj-transient-view-mode "jj-operation"
+  "Major mode for the jj operation log.")
+
+(define-derived-mode config-jj-transient-remote-mode
+  config-jj-transient-view-mode "jj-remote"
+  "Major mode for a list of Git remotes.")
+
+(define-derived-mode config-jj-transient-file-mode
+  config-jj-transient-view-mode "jj-file"
+  "Major mode for jj output with a file on each line.")
+
+(define-derived-mode config-jj-transient-grep-mode grep-mode "jj-grep"
+  "Major mode for lines of the working copy found by jj.")
+
+(defconst config-jj-transient--view-modes
+  '((("log")                 . config-jj-transient-change-mode)
+    (("evolog")              . config-jj-transient-change-mode)
+    (("status")              . config-jj-transient-change-mode)
+    (("show")                . config-jj-transient-change-mode)
+    (("operation" "show")    . config-jj-transient-change-mode)
+    (("operation" "diff")    . config-jj-transient-change-mode)
+    (("operation" "log")     . config-jj-transient-operation-mode)
+    (("workspace" "list")    . config-jj-transient-workspace-mode)
+    (("bookmark" "list")     . config-jj-transient-bookmark-mode)
+    (("tag" "list")          . config-jj-transient-tag-mode)
+    (("git" "remote" "list") . config-jj-transient-remote-mode)
+    (("file" "list")         . config-jj-transient-file-mode)
+    (("resolve" "--list")    . config-jj-transient-file-mode)
+    (("file" "search")       . config-jj-transient-grep-mode))
+  "Alist from subcommand words to the mode for what their output lists.")
 
 (cl-defun config-jj-transient--view-mode (argv)
-  "Return the major mode for the output of jj ARGV, unless it is a diff.
-What is not known to be about changes has no keys acting on one."
-  (if (seq-some (lambda (words) (equal words (seq-take argv (length words))))
-                config-jj-transient--change-views)
-      #'config-jj-transient-change-mode
-    #'config-jj-transient-view-mode))
+  "Return the major mode for the output of jj ARGV, unless it is a Git diff.
+Output not known to list anything gets no keys that act on a line."
+  (let ((mode (cl-loop for (words . mode) in config-jj-transient--view-modes
+                       when (equal words (seq-take argv (length words)))
+                       return mode)))
+    (cond
+     ;; Not `--stat', which abbreviates long names.
+     ((and (member (car argv) '("diff" "interdiff"))
+           (seq-intersection argv '("--summary" "--types" "--name-only")))
+      'config-jj-transient-file-mode)
+     ;; Visiting a match shows the working copy.
+     ((and (eq mode 'config-jj-transient-grep-mode)
+           (config-jj-transient--listed-revset argv))
+      'config-jj-transient-view-mode)
+     (t (or mode 'config-jj-transient-view-mode)))))
 
 (define-derived-mode config-jj-transient-diff-mode config-jj-show-mode "jj-diff"
   "Major mode for the output of a jj command that `diff-mode' can parse.")
@@ -348,7 +475,10 @@ Within a graph, diffs are indented."
   "Return a buffer name for ARGV: its subcommand words and the repository."
   (format "*jj %s <%s>*"
           (string-join (seq-take-while
-                        (lambda (word) (not (string-prefix-p "-" word))) argv)
+                        ;; Up to the flags, or the id of an operation.
+                        (lambda (word)
+                          (not (string-match-p (rx bos (or "-" (= 12 hex))) word)))
+                        argv)
                        " ")
           (abbreviate-file-name (config-jj-transient--root))))
 
@@ -478,7 +608,11 @@ A successful status is followed by the latest ancestors of `@'."
       (funcall (config-jj-transient--view-mode (cdr config-jj-transient--view)))
       (let ((ansi-color-apply-face-function
              #'ansi-color-apply-text-property-face))
-        (ansi-color-apply-on-region (point-min) (point-max))))
+        (ansi-color-apply-on-region (point-min) (point-max)))
+      (when (derived-mode-p 'grep-mode)
+        ;; `next-error' skips a match on the first line.
+        (goto-char (point-min))
+        (insert "\n")))
     ;; After the mode, which resets it.
     (when (equal "log" (cadr config-jj-transient--view))
       (setq header-line-format
@@ -1102,41 +1236,41 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
     ("s" "Show" config-jj-transient-show-at-point)
     ("=" "Diff to @" config-jj-transient-do
      :words ("diff" "--to=@") :accepts nil
-     :read ((this-change "--from=%s")) :how view)
+     :read ((this-item "--from=%s")) :how view)
     ("l" "Log up to it" config-jj-transient-do
-     :words ("log") :accepts nil :read ((this-change "-r=::%s")) :how view)
+     :words ("log") :accepts nil :read ((this-item "-r=::%s")) :how view)
     ("v" "Evolog" config-jj-transient-do
-     :words ("evolog") :accepts nil :read ((this-change "-r=%s")) :how view)]
+     :words ("evolog") :accepts nil :read ((this-item "-r=%s")) :how view)]
    ["Work on"
     ("e" "Edit" config-jj-transient-do
-     :words ("edit") :read ((this-change "-r=%s")))
+     :words ("edit") :read ((this-item "-r=%s")))
     ("n" "New on it" config-jj-transient-do
-     :words ("new") :read ((this-change "-r=%s")))
+     :words ("new") :read ((this-item "-r=%s")))
     ("N" "New after, inserted" config-jj-transient-do
-     :words ("new") :read ((this-change "--insert-after=%s")))
+     :words ("new") :read ((this-item "--insert-after=%s")))
     ("B" "New before, inserted" config-jj-transient-do
-     :words ("new") :read ((this-change "--insert-before=%s")))
+     :words ("new") :read ((this-item "--insert-before=%s")))
     ("b" "Set bookmark" config-jj-transient-do
      :words ("bookmark" "set") :accepts nil
-     :read ((this-change "--to=%s") "Set bookmark: "))]
+     :read ((this-item "--to=%s") "Set bookmark: "))]
    ["Change"
     ("d" "Describe" config-jj-transient-do
-     :words ("describe") :read ((this-change "-r=%s")))
+     :words ("describe") :read ((this-item "-r=%s")))
     ("a" "Abandon" config-jj-transient-do
-     :words ("abandon") :read ((this-change "-r=%s")))
+     :words ("abandon") :read ((this-item "-r=%s")))
     ("y" "Duplicate" config-jj-transient-do
-     :words ("duplicate") :read ((this-change "-r=%s")))
+     :words ("duplicate") :read ((this-item "-r=%s")))
     ("V" "Revert onto @" config-jj-transient-do
-     :words ("revert" "--onto=@") :read ((this-change "-r=%s")))]
+     :words ("revert" "--onto=@") :read ((this-item "-r=%s")))]
    ["Rewrite"
     ("M" "Squash into parent" config-jj-transient-do
-     :words ("squash") :read ((this-change "-r=%s")))
+     :words ("squash") :read ((this-item "-r=%s")))
     ("m" "Squash @ into it" config-jj-transient-do
-     :words ("squash") :read ((this-change "--into=%s")))
+     :words ("squash") :read ((this-item "--into=%s")))
     ("S" "Split" config-jj-transient-do
-     :words ("split") :read ((this-change "-r=%s")) :how term)
+     :words ("split") :read ((this-item "-r=%s")) :how term)
     ("E" "Diffedit" config-jj-transient-do
-     :words ("diffedit") :read ((this-change "-r=%s")) :how term)
+     :words ("diffedit") :read ((this-item "-r=%s")) :how term)
     ("r" "Rebase…" config-jj-transient-change-rebase)]]
   ["Arguments"
    (config-jj-transient:--ignore-immutable)]
@@ -1144,6 +1278,134 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
   (transient-setup 'config-jj-transient-change nil nil
                    :scope (or (config-jj-transient--revision-at-point)
                               (user-error "No change here"))))
+
+;;; Other items at point ───────────────────────────────────────────────────────
+
+(cl-defun config-jj-transient-open-workspace ()
+  "Open the root of the workspace at point."
+  (interactive)
+  (dired (config-jj-transient--workspace-root)))
+
+(cl-defun config-jj-transient--workspace-root ()
+  "Return the root of the workspace at point, or signal if it is gone."
+  (let* ((name (config-jj-transient--item-at-point))
+         (root (car (config-jj-transient--lines
+                     nil "--no-pager" "--color=never"
+                     "workspace" "root" (concat "--name=" name)))))
+    (unless (and root (file-directory-p root))
+      (user-error "jj knows no directory of workspace %s" name))
+    (file-name-as-directory root)))
+
+(transient-define-suffix config-jj-transient-update-workspace ()
+  "Update the workspace at point if it is stale."
+  (interactive)
+  ;; jj only updates the workspace it runs in.
+  (let ((default-directory (config-jj-transient--workspace-root)))
+    (config-jj-transient--run '("workspace" "update-stale"))))
+
+(cl-defun config-jj-transient-show-operation ()
+  "Show the operation at point."
+  (interactive)
+  (config-jj-transient--view
+   (list "operation" "show" (config-jj-transient--item-at-point))))
+
+(transient-define-suffix config-jj-transient-push-to-remote ()
+  "Open the push menu for the remote at point."
+  (interactive)
+  (transient-setup 'config-jj-transient-push nil nil
+                   :value (list (concat "--remote=" (transient-scope)))))
+
+;; Names are quoted for jj as each subcommand parses them: as a pattern,
+;; where a bare name is a glob, as a symbol, or not at all.
+(transient-define-prefix config-jj-transient-this-workspace ()
+  "Invoke a jj command on the workspace at point."
+  [:description (lambda () (format "Workspace %s" (transient-scope)))
+   ["Look"
+    ("RET" "Open" config-jj-transient-open-workspace)
+    ("c" "Its change…" config-jj-transient-change)]
+   ["Manage"
+    ("u" "Update stale" config-jj-transient-update-workspace)
+    ("f" "Forget, keeping its files" config-jj-transient-do
+     :words ("workspace" "forget") :read ((this-item "%s")))
+    ("k" "Remove, deleting its files" config-jj-transient-do
+     :words ("workspace" "remove") :read ((this-item "%s"))
+     :confirm "Remove this workspace and delete its files from disk? ")]]
+  (interactive)
+  (transient-setup 'config-jj-transient-this-workspace nil nil
+                   :scope (config-jj-transient--item-at-point)))
+
+(transient-define-prefix config-jj-transient-this-bookmark ()
+  "Invoke a jj command on the bookmark at point."
+  [:description (lambda () (format "Bookmark %s" (transient-scope)))
+   ["Look"
+    ("RET" "Show" config-jj-transient-show-at-point)
+    ("l" "Log up to it" config-jj-transient-do
+     :words ("log") :read ((this-item "-r=::%S")) :how view)
+    ("c" "Its change…" config-jj-transient-change)]
+   ["Manage"
+    ("m" "Move to" config-jj-transient-do
+     :words ("bookmark" "move") :read ((this-item "exact:%S") "--to"))
+    ("r" "Rename" config-jj-transient-do
+     :words ("bookmark" "rename") :read ((this-item "%S") "New name: "))
+    ("d" "Delete" config-jj-transient-do
+     :words ("bookmark" "delete") :read ((this-item "exact:%S")))
+    ("f" "Forget" config-jj-transient-do
+     :words ("bookmark" "forget") :read ((this-item "exact:%S")))]]
+  (interactive)
+  (transient-setup 'config-jj-transient-this-bookmark nil nil
+                   :scope (config-jj-transient--item-at-point)))
+
+(transient-define-prefix config-jj-transient-this-tag ()
+  "Invoke a jj command on the tag at point."
+  [:description (lambda () (format "Tag %s" (transient-scope)))
+   ["Look"
+    ("RET" "Show" config-jj-transient-show-at-point)
+    ("l" "Log up to it" config-jj-transient-do
+     :words ("log") :read ((this-item "-r=::%S")) :how view)
+    ("c" "Its change…" config-jj-transient-change)]
+   ["Manage"
+    ("m" "Move to" config-jj-transient-do
+     :words ("tag" "set" "--allow-move") :read ("-r" (this-item "%S")))
+    ("d" "Delete" config-jj-transient-do
+     :words ("tag" "delete") :read ((this-item "exact:%S")))]]
+  (interactive)
+  (transient-setup 'config-jj-transient-this-tag nil nil
+                   :scope (config-jj-transient--item-at-point)))
+
+(transient-define-prefix config-jj-transient-this-operation ()
+  "Invoke a jj command on the operation at point."
+  [:description (lambda () (format "Operation %s" (transient-scope)))
+   ["Look"
+    ("RET" "Show" config-jj-transient-show-operation)
+    ("d" "Diff since" config-jj-transient-do
+     :words ("operation" "diff") :read ((this-item "--from=%s")) :how view)]
+   ["Rewind"
+    ("r" "Restore" config-jj-transient-do
+     :words ("operation" "restore") :read ((this-item "%s")))
+    ("v" "Revert" config-jj-transient-do
+     :words ("operation" "revert") :read ((this-item "%s")))]]
+  (interactive)
+  (transient-setup 'config-jj-transient-this-operation nil nil
+                   :scope (config-jj-transient--item-at-point)))
+
+(transient-define-prefix config-jj-transient-this-remote ()
+  "Invoke a jj command on the Git remote at point."
+  [:description (lambda () (format "Remote %s" (transient-scope)))
+   ["Sync"
+    ("f" "Fetch" config-jj-transient-do
+     :words ("git" "fetch") :read ((this-item "--remote=exact:%S")))
+    ("p" "Push…" config-jj-transient-push-to-remote)]
+   ["Manage"
+    ("r" "Rename" config-jj-transient-do
+     :words ("git" "remote" "rename") :read ((this-item "%s") "New name: "))
+    ("u" "Set URL" config-jj-transient-do
+     :words ("git" "remote" "set-url") :read ((this-item "%s") "URL: "))
+    ("k" "Remove" config-jj-transient-do
+     :words ("git" "remote" "remove") :read ((this-item "%s"))
+     :confirm "Remove this remote and forget its bookmarks? ")]]
+  (interactive)
+  (transient-setup 'config-jj-transient-this-remote nil nil
+                   :scope (config-jj-transient--item-at-point)))
 
 ;;; Bookmarks, tags and files ─────────────────────────────────────────────────
 
@@ -1204,8 +1466,7 @@ do.  The arguments of the log menu apply, its revisions defaulting to all."
    ("-r" "Revision (not track, untrack)" config-jj-transient:-r)]
   [["Look"
     ("f" "List" config-jj-transient-do :words ("file" "list") :how view)
-    ("s" "Show" config-jj-transient-do
-     :words ("file" "show") :read (filesets) :how view)
+    ("s" "Show" config-jj-transient-show-file)
     ("a" "Blame" config-jj-transient-blame-file)
     ("/" "Search" config-jj-transient-do
      :words ("file" "search" "--line-number") :read ("--pattern") :how view)]
@@ -1351,19 +1612,40 @@ If it was being blamed, so is the one shown instead."
       (user-error "%s is not in the working copy" path))
     (config-jj-transient--replace-snapshot (lambda () (find-file path)))))
 
+(cl-defun config-jj-transient--open-file (path revset)
+  "Show the file at PATH as of REVSET, or visit it if that is nil."
+  (require 'config-jj-org-link)
+  (if (null revset)
+      (find-file path)
+    (let ((file (file-relative-name path (config-jj-transient--root))))
+      (config-jj-transient--show-version
+       (config-jj-transient--version-at revset file) file))))
+
+(cl-defun config-jj-transient-visit-listed-file ()
+  "Visit the file at point in a jj view, as of the revision it lists."
+  (interactive)
+  (let ((path (expand-file-name (or (config-jj-transient--listed-file)
+                                    (user-error "No file here"))))
+        (revset (config-jj-transient--listed-revset)))
+    (unless (or revset (file-exists-p path))
+      (user-error "%s is not in the working copy" path))
+    (config-jj-transient--open-file path revset)))
+
+(transient-define-suffix config-jj-transient-show-file (path &optional revset)
+  "Show PATH as of REVSET, by default the working copy, as a snapshot."
+  (interactive
+   (list (car (config-jj-transient--read 'path '("file" "show")))
+         (transient-arg-value "-r=" (transient-args 'config-jj-transient-file))))
+  (config-jj-transient--open-file path (or revset "@")))
+
 (transient-define-suffix config-jj-transient-blame-file (path &optional revset)
   "Blame PATH, as of REVSET if the menu has a revision."
   (interactive
    (list (car (config-jj-transient--read 'path '("file" "annotate")))
          (transient-arg-value "-r=" (transient-args 'config-jj-transient-file))))
   (require 'config-jj-blame-mode)
-  (require 'config-jj-org-link)
-  (let ((file (file-relative-name path (config-jj-transient--root))))
-    (if revset
-        (config-jj-transient--show-version
-         (config-jj-transient--version-at revset file) file)
-      (find-file path))
-    (unless config-jj-blame-mode (config-jj-blame-mode))))
+  (config-jj-transient--open-file path revset)
+  (unless config-jj-blame-mode (config-jj-blame-mode)))
 
 (cl-defun config-jj-transient-quit-snapshot ()
   "Leave the blame of a snapshot, or else the snapshot itself."
@@ -1405,7 +1687,7 @@ If it was being blamed, so is the one shown instead."
 
 ;; Keys follow `magit-file-dispatch', then the main menu.
 (transient-define-prefix config-jj-transient-file-dispatch ()
-  "Invoke a jj command on the visited file, snapshot, or marked files.
+  "Invoke a jj command on the visited, listed or marked files, or snapshot.
 Elsewhere, fall back to `config-jj-transient'."
   :refresh-suffixes t
   [["Change"
@@ -1625,7 +1907,8 @@ Elsewhere, fall back to `config-jj-transient'."
   (general-define-key
    :states 'normal
    :keymaps '(config-jj-transient-view-mode-map
-              config-jj-transient-diff-mode-map)
+              config-jj-transient-diff-mode-map
+              config-jj-transient-grep-mode-map)
    "q"  #'quit-window
    "gr" #'revert-buffer)
   ;; In a diff, RET visits the changed line instead.
@@ -1634,6 +1917,40 @@ Elsewhere, fall back to `config-jj-transient'."
    :keymaps 'config-jj-transient-change-mode-map
    "RET" #'config-jj-transient-change
    "SPC" #'config-jj-transient-change)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-workspace-mode-map
+   "RET" #'config-jj-transient-open-workspace
+   "SPC" #'config-jj-transient-this-workspace)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-bookmark-mode-map
+   "RET" #'config-jj-transient-show-at-point
+   "SPC" #'config-jj-transient-this-bookmark)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-tag-mode-map
+   "RET" #'config-jj-transient-show-at-point
+   "SPC" #'config-jj-transient-this-tag)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-operation-mode-map
+   "RET" #'config-jj-transient-show-operation
+   "SPC" #'config-jj-transient-this-operation)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-remote-mode-map
+   "RET" #'config-jj-transient-this-remote
+   "SPC" #'config-jj-transient-this-remote)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-file-mode-map
+   "RET" #'config-jj-transient-visit-listed-file
+   "SPC" #'config-jj-transient-file-dispatch)
+  (general-define-key
+   :states 'normal
+   :keymaps 'config-jj-transient-grep-mode-map
+   "RET" #'compile-goto-error)
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-snapshot-mode-map
