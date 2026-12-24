@@ -551,16 +551,20 @@ shell is busy instead of queueing."
       (cl-letf (((symbol-function 'agent-shell--shell-buffer)
                  (lambda (&rest _) shell)))
         (agent-shell-send-dwim))))
+  (defun --agent-shell-maybe-new ()
+    (interactive)
+    (require 'agent-shell)
+    (call-interactively (if (bound-and-true-p evil-ex-bang)
+                            #'agent-shell-new-shell
+                          #'agent-shell)))
   (--evil-define-splits "cc" #'--agent-shell-send-dwim-insert
                         :bang t
                         :split (--agent-shell-here #'--agent-shell-send-dwim-insert)
                         :vsplit (--agent-shell-here #'--agent-shell-send-dwim-insert))
-  (--evil-define-splits "cb" #'agent-shell
-                        :split (--agent-shell-here #'agent-shell)
-                        :vsplit (--agent-shell-here #'agent-shell))
-  (--evil-define-splits "cbn" #'agent-shell-new-shell
-                        :split (--agent-shell-here #'agent-shell-new-shell)
-                        :vsplit (--agent-shell-here #'agent-shell-new-shell))
+  (--evil-define-splits "cb" #'--agent-shell-maybe-new
+                        :bang t
+                        :split (--agent-shell-here #'--agent-shell-maybe-new)
+                        :vsplit (--agent-shell-here #'--agent-shell-maybe-new))
   (evil-ex-define-cmd "cl" #'agent-shell-restart)
   :config
   (evil-ex-define-cmd "cbr" #'agent-shell-rename-session)

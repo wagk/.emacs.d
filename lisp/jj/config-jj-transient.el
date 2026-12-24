@@ -222,10 +222,10 @@ is the revision that introduced the current line,
 (this-revision FORMAT) is the buffer's revision, and
 (this-change FORMAT) is the scope of `config-jj-transient-change'."
   (cl-flet ((required (value)
-              (if (member value '(nil ""))
-                  (user-error "jj %s: aborted, nothing entered"
-                              (string-join argv " "))
-                value)))
+                      (if (member value '(nil ""))
+                          (user-error "jj %s: aborted, nothing entered"
+                                      (string-join argv " "))
+                        value)))
     (pcase item
       ('filesets
        (required (config-jj-transient--read-filesets "Filesets: ")))
@@ -418,9 +418,9 @@ A successful status is followed by the latest ancestors of `@'."
 (cl-defun config-jj-transient--default-revset ()
   "Return the revset jj logs by default, spelled out if it is an alias."
   (cl-flet ((config (name)
-              (when-let* ((lines (config-jj-transient--lines
-                                  nil "config" "get" name)))
-                (mapconcat #'string-trim lines " "))))
+                    (when-let* ((lines (config-jj-transient--lines
+                                        nil "config" "get" name)))
+                      (mapconcat #'string-trim lines " "))))
     (let* ((revset (config "revsets.log"))
            (definition (config (format "revset-aliases.%S" revset))))
       (if definition (format "%s = %s" revset definition) revset))))
@@ -1610,7 +1610,8 @@ Elsewhere, fall back to `config-jj-transient'."
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-view-mode-map
-   "RET" #'config-jj-transient-change)
+   "RET" #'config-jj-transient-change
+   "SPC" #'config-jj-transient-change)
   (general-define-key
    :states 'normal
    :keymaps 'config-jj-transient-snapshot-mode-map
