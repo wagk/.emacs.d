@@ -106,9 +106,14 @@ Change ids are spelled with the letters k to z only."
       nil)
      ((save-excursion
         (forward-line 0)
-        (when (re-search-forward (rx (config-jj-transient-change-id))
-                                 (line-end-position) t)
-          (match-string-no-properties 0)))))))
+        ;; Alone, a word of a file name can look like an id.
+        (when (re-search-forward
+               (rx (or (seq bol "Change ID: "
+                            (group-n 1 (config-jj-transient-change-id)))
+                       (seq (group-n 1 (config-jj-transient-change-id))
+                            " " (>= 8 hex) eow)))
+               (line-end-position) t)
+          (match-string-no-properties 1)))))))
 
 (cl-defun config-jj-transient--candidates (argv)
   "Return an alist of (VALUE . DESCRIPTION) completing the last of ARGV.
@@ -312,6 +317,23 @@ Filesets come last, as everything after \"--\" is positional."
   "Major mode for the output of a jj command; reverting reruns it."
   (setq truncate-lines t))
 
+(define-derived-mode config-jj-transient-change-mode
+  config-jj-transient-view-mode "jj-change"
+  "Major mode for the output of a jj command that is about changes.")
+
+(defconst config-jj-transient--change-views
+  '(("log") ("evolog") ("status") ("show")
+    ("operation" "show") ("operation" "diff"))
+  "Subcommands whose output is about changes.")
+
+(cl-defun config-jj-transient--view-mode (argv)
+  "Return the major mode for the output of jj ARGV, unless it is a diff.
+What is not known to be about changes has no keys acting on one."
+  (if (seq-some (lambda (words) (equal words (seq-take argv (length words))))
+                config-jj-transient--change-views)
+      #'config-jj-transient-change-mode
+    #'config-jj-transient-view-mode))
+
 (define-derived-mode config-jj-transient-diff-mode config-jj-show-mode "jj-diff"
   "Major mode for the output of a jj command that `diff-mode' can parse.")
 
@@ -453,7 +475,7 @@ A successful status is followed by the latest ancestors of `@'."
           (config-jj-transient-diff-mode)
           ;; The paths in the diff are relative to the root.
           (setq default-directory (expand-file-name (config-jj-transient--root))))
-      (config-jj-transient-view-mode)
+      (funcall (config-jj-transient--view-mode (cdr config-jj-transient--view)))
       (let ((ansi-color-apply-face-function
              #'ansi-color-apply-text-property-face))
         (ansi-color-apply-on-region (point-min) (point-max))))
@@ -1609,7 +1631,7 @@ Elsewhere, fall back to `config-jj-transient'."
   ;; In a diff, RET visits the changed line instead.
   (general-define-key
    :states 'normal
-   :keymaps 'config-jj-transient-view-mode-map
+   :keymaps 'config-jj-transient-change-mode-map
    "RET" #'config-jj-transient-change
    "SPC" #'config-jj-transient-change)
   (general-define-key

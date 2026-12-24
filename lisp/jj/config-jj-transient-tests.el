@@ -496,6 +496,62 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
         (kill-buffer)))))
 
 ;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-view-modes ()
+  "Only output about changes gets the mode whose keys act on a change."
+  (config-jj-transient-tests--with-repo
+    (config-jj-transient-tests--jj "git" "remote" "add" "origin" "/nonexistent")
+    (save-window-excursion
+      (pcase-dolist
+          (`(,mode . ,argvs)
+           '((config-jj-transient-change-mode
+              ("log") ("evolog") ("status") ("show" "--no-patch")
+              ("show" "--stat") ("operation" "show") ("operation" "diff"))
+             (config-jj-transient-diff-mode ("show" "--git") ("diff" "--git"))
+             (config-jj-transient-view-mode
+              ("workspace" "list") ("bookmark" "list") ("tag" "list")
+              ("operation" "log") ("git" "remote" "list") ("file" "list")
+              ("diff" "--stat") ("diff" "--color-words"))))
+        (dolist (argv argvs)
+          (with-current-buffer (config-jj-transient--view argv)
+            (should (equal (list argv mode) (list argv major-mode)))))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-view-keys ()
+  "Views share some keys, but only those about changes have the change menu."
+  (skip-unless (require 'evil nil t))
+  (cl-flet ((key (map key)
+              (lookup-key (symbol-value map) (vconcat [normal-state] (kbd key)))))
+    (dolist (map '(config-jj-transient-view-mode-map
+                   config-jj-transient-change-mode-map))
+      (should (eq 'quit-window (key map "q")))
+      (should (eq 'revert-buffer (key map "g r"))))
+    (dolist (key '("RET" "SPC"))
+      (should-not (commandp (key 'config-jj-transient-view-mode-map key)))
+      (should (eq 'config-jj-transient-change
+                  (key 'config-jj-transient-change-mode-map key))))))
+
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-file-name-like-change ()
+  "A file name spelled like a change id is not one."
+  (config-jj-transient-tests--with-repo
+    (write-region "x\n" nil (expand-file-name "nonsupport.txt") nil 'silent)
+    (save-window-excursion
+      (dolist (argv '(("status") ("file" "list") ("diff" "--summary")
+                      ("show" "--summary")))
+        (with-current-buffer (config-jj-transient--view argv)
+          (goto-char (point-min))
+          (search-forward "nonsupport")
+          (should (equal (list argv nil)
+                         (list argv (config-jj-transient--revision-at-point))))))
+      ;; The id in the header of the detailed template has a line of its own.
+      (with-current-buffer (config-jj-transient--view
+                            '("show" "--no-patch" "-r=main"))
+        (goto-char (point-min))
+        (search-forward "Change ID")
+        (should (equal "first" (config-jj-transient-tests--description
+                                (config-jj-transient--revision-at-point))))))))
+
+;; [SLOP] Written by Claude.
 (ert-deftest config-jj-transient-log-header ()
   "The header of a log says which changes it lists, as jj understood it."
   (config-jj-transient-tests--with-repo
