@@ -415,6 +415,29 @@ A successful status is followed by the latest ancestors of `@'."
                           ((eq 0 (process-exit-status process)) "No matches\n")
                           (t (concat "jj: " event))))))))))))))
 
+(cl-defun config-jj-transient--default-revset ()
+  "Return the revset jj logs by default, spelled out if it is an alias."
+  (cl-flet ((config (name)
+              (when-let* ((lines (config-jj-transient--lines
+                                  nil "config" "get" name)))
+                (mapconcat #'string-trim lines " "))))
+    (let* ((revset (config "revsets.log"))
+           (definition (config (format "revset-aliases.%S" revset))))
+      (if definition (format "%s = %s" revset definition) revset))))
+
+(cl-defun config-jj-transient--log-header (argv)
+  "Describe the changes listed by jj ARGV, a log, like `magit-log-mode' does."
+  (let* ((flags (seq-take-while (lambda (arg) (not (equal arg "--"))) argv))
+         (files (cdr (member "--" argv)))
+         (limit (transient-arg-value "--limit=" flags)))
+    (concat (if limit (format "At most %s changes in " limit) "Changes in ")
+            (cond ((transient-arg-value "-r=" flags))
+                  ;; Given files, jj ignores its default.
+                  (files "all()")
+                  (t (config-jj-transient--default-revset)))
+            (when files (concat ", touching " (string-join files " ")))
+            (when (member "--reversed" flags) ", oldest first"))))
+
 (cl-defun config-jj-transient--fill (text)
   "Show TEXT, the output of its jj command, in the current view buffer."
   (let* ((inhibit-read-only t)
@@ -434,6 +457,12 @@ A successful status is followed by the latest ancestors of `@'."
       (let ((ansi-color-apply-face-function
              #'ansi-color-apply-text-property-face))
         (ansi-color-apply-on-region (point-min) (point-max))))
+    ;; After the mode, which resets it.
+    (when (equal "log" (cadr config-jj-transient--view))
+      (setq header-line-format
+            (concat " " (string-replace
+                         "%" "%%" (config-jj-transient--log-header
+                                   (cdr config-jj-transient--view))))))
     (setq-local revert-buffer-function #'config-jj-transient--render)
     (set-buffer-modified-p nil)
     (goto-char (point-min))

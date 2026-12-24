@@ -495,6 +495,42 @@ A bogus `--at-operation' stops jj after parsing, so none does anything."
         (should-not (string-search "Recent changes" (buffer-string)))
         (kill-buffer)))))
 
+;; [SLOP] Written by Claude.
+(ert-deftest config-jj-transient-log-header ()
+  "The header of a log says which changes it lists, as jj understood it."
+  (config-jj-transient-tests--with-repo
+    (config-jj-transient-tests--jj "commit" "--message=second 100%")
+    (save-window-excursion
+      (cl-flet ((header (&rest argv)
+                  (with-current-buffer (config-jj-transient--view argv)
+                    (format-mode-line header-line-format))))
+        (should (equal " Changes in ::@" (header "log" "-r=::@")))
+        (should (equal " At most 2 changes in ::@, oldest first"
+                       (header "log" "-r=::@" "--limit=2" "--reversed")))
+        (should (equal " Changes in ::@"
+                       (header "log" "-r=::@" "--no-graph" "--patch" "--git")))
+        (should (equal " Changes in subject(\"*100%\")"
+                       (header "log" "-r=subject(\"*100%\")")))
+        ;; Given files, jj no longer defaults to `revsets.log'.
+        (should (equal " Changes in all(), touching a.txt cwd:\"b (1).txt\""
+                       (header "log" "--" "a.txt" "cwd:\"b (1).txt\"")))
+        ;; What follows "--" is not a flag.
+        (should (equal " Changes in all(), touching -r=main"
+                       (header "log" "--" "-r=main")))
+        ;; An alias is spelled out, as its name says little.
+        ;; Not by `jj config set --repo', which writes to the user's directory.
+        (let* ((config (expand-file-name ".jj/test.toml"))
+               (process-environment (cons (concat "JJ_CONFIG=" config)
+                                          process-environment)))
+          (write-region "revsets.log = 'x()'
+revset-aliases.'x()' = '''
+@ |
+  @-'''" nil config nil 'silent)
+          (should (equal " Changes in x() = @ | @-" (header "log")))
+          (write-region "revsets.log = '@-'" nil config nil 'silent)
+          (should (equal " Changes in @-" (header "log"))))
+        (should (equal "" (header "status")))))))
+
 (ert-deftest config-jj-transient-view-directory-gone ()
   "A view survives moving to a change without the directory it ran in."
   (config-jj-transient-tests--with-history
