@@ -715,9 +715,11 @@ Returns a string, or nil if there is no path associated with the buffer."
   (dired-create-destination-dirs 'ask)
   (dired-vc-rename-file t)
   (dired-recursive-copies 'always)
-  (dired-recursive-deletes 'always)
+  (dired-recursive-deletes 'top)
   (dired-dwim-target t)
   (dired-filter-stack nil)
+  (dired-kill-when-opening-new-dired-buffer t)
+  (dired-auto-revert-buffer t)
   (dired-always-read-filesystem t)
   :custom-face
   (dired-header
@@ -783,6 +785,11 @@ Returns a string, or nil if there is no path associated with the buffer."
     (evil-ex-define-cmd "Tex[plore]" #'(lambda () (interactive)
                                          (tab-bar-new-tab)
                                          (dired-jump)))))
+
+(use-package wdired
+  :ensure nil
+  :custom
+  (wdired-allow-to-change-permissions t))
 
 (use-package outline
   :ensure nil
@@ -1274,13 +1281,13 @@ Returns a string, or nil if there is no path associated with the buffer."
     "Refetch CodeLens in SERVER's buffers, now or once selected."
     (dolist (buf (eglot--managed-buffers server))
       (eglot--when-live-buffer buf
-        (when eglot-codelens-mode
-          (if (eq (window-buffer (selected-window)) buf)
-              (eglot-codelens--fetch-codelens)
-            (add-hook 'window-selection-change-functions
-                      #'--eglot-codelens-refetch-when-selected nil t)
-            (add-hook 'window-buffer-change-functions
-                      #'--eglot-codelens-refetch-when-selected nil t))))))
+                               (when eglot-codelens-mode
+                                 (if (eq (window-buffer (selected-window)) buf)
+                                     (eglot-codelens--fetch-codelens)
+                                   (add-hook 'window-selection-change-functions
+                                             #'--eglot-codelens-refetch-when-selected nil t)
+                                   (add-hook 'window-buffer-change-functions
+                                             #'--eglot-codelens-refetch-when-selected nil t))))))
 
   ;; [SLOP] eglot-codelens hardcodes "|" between lenses on a line.
   ;; `setq', not a valued `defvar', so re-evaluating picks up edits.
